@@ -35,7 +35,7 @@ function biomeAt(x,y){return biomeInfo(x,y).b;}
 function swampWaterAt(x,y,h){return false;}
 function waterAt(x,y,h){return h<.33;}
 function isWater(x,y){const h=heightAt(x,y),wat=waterAt(x,y,h);if(!wat)return false;if(bridgeAt(x,y,h,true))return false;return true;}
-function isIce(x,y){if(!isWater(x,y))return false;if(climateAt(x,y).t>=.28)return false;if(typeof iceHoles==='undefined')return true;return !iceHoles.some(h=>h.life>0&&dist2(x,y,h.x,h.y)<h.r*h.r);}
+function isIce(x,y){if(!isWater(x,y))return false;if(typeof iceHoles!=='undefined'&&iceHoles.some(h=>h.life>0&&dist2(x,y,h.x,h.y)<h.r*h.r))return false;if(climateAt(x,y).t<.28)return true;return typeof icePatches!=='undefined'&&icePatches.some(p=>p.life>0&&dist2(x,y,p.x,p.y)<p.r*p.r);}
 function isShore(x,y){const h=heightAt(x,y);return h>=.315&&h<.345;}
 function pathField(x,y){
 const wx=x+(vnoise(x,y,760,seed+301)-.5)*320+(vnoise(x,y,340,seed+302)-.5)*48;

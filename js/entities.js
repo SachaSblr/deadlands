@@ -82,13 +82,13 @@ if(player){player.maxhp=st.maxHp;player.hp=Math.min(player.hp,st.maxHp);}
 while(drones.length<st.droneN)drones.push({a:rand(TAU),cd:rand(.2,.9)});
 while(drones.length>st.droneN)drones.pop();}
 const magSize=w=>Math.max(1,Math.round(w.mag*st.mag));
-function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,onIce:false,iceVx:0,iceVy:0,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null,shieldT:0};}
+function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,onIce:false,iceVx:0,iceVy:0,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null,shieldT:0,chillT:0,bleed:0,bleedDmg:0};}
 function loadoutW(){
   const src=(run&&Array.isArray(run.loadout))?run.loadout:S.loadout;
   return[WMAP[src[0]]||WEAPONS[0],WMAP[src[1]]||WEAPONS[1],WMAP[src[2]]||WMAP[SLOT3_DEFAULT]||WMAP.bat];
 }
 function resetW(){ws=loadoutW().map(w=>({ammo:Math.max(1,Math.round(w.mag*(st.mag||1))),res:w.res===null?null:Math.round(w.res),rel:0,cd:0}));curW=0;swapCd=0;bloom=0;}
-function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];iceHoles=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
+function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];iceHoles=[];icePatches=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
 function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
@@ -99,15 +99,16 @@ rerolls=2;for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;
 tut=S.account.games===0?[{t:1,m:isTouch?'Левый стик — движение':'WASD — движение, мышь — прицел'},{t:5,m:isTouch?'Правый стик — прицел и огонь':'ЛКМ — огонь · R — перезарядка'},{t:9,m:'SHIFT — рывок даёт неуязвимость'},{t:14,m:'После волны — выбор улучшения. Собирай билд!'},{t:19,m:'Рекорд уходит в мировой онлайн-топ после смерти'}]:null;}
 function makeEnemy(type,x,y,wave){const t=ET[type],d=DIFFS[run?run.diff:'normal'],hm=(1+.075*(wave-1))*d.hp,sm=1+Math.min(.35,.015*(wave-1));
-return{type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0,elite:false};}
-function makeBoss(idx,x,y,wave){const b=BOSSES[idx%BOSSES.length],d=DIFFS[run.diff],tier=Math.floor((wave-1)/5),hp=b.hp*(1+tier*.85)*d.hp;
-return{type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x,y,r:b.r,hp,maxhp:hp,spd:b.spd*(1+tier*.06),dmg:26,score:400+120*tier,xp:220+60*tier,step:0,atkCd:2.4,spawnT:1.1,flash:0,kx:0,ky:0,ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:99,isBoss:true,state:'idle',stateT:0,atk:null,tele:null,phase:1,tier,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0};}
-function pickType(w){const r=Math.random();if(w>=8&&r<.1)return'bloater';if(w>=7&&r<.22)return'spitter';if(w>=5&&r<.34)return'brute';if(w>=3&&r<.58)return'runner';return'walker';}
+return{type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0,elite:false,iceCd:rand(.5,1.4),arm:null,gunCd:rand(3.2,4.5),lungeCd:rand(1,3.5),blasted:false};}
+function makeBoss(idx,x,y,wave){const b=BOSSES[Math.max(0,Math.min(BOSSES.length-1,idx))],d=DIFFS[run.diff],tier=Math.floor((wave-1)/5),hp=b.hp*(1+tier*.85)*d.hp;
+return{type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x,y,r:b.r,hp,maxhp:hp,spd:b.spd*(1+tier*.06),dmg:26,score:400+120*tier,xp:220+60*tier,step:0,atkCd:2.4,spawnT:1.1,flash:0,kx:0,ky:0,ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:99,isBoss:true,state:'idle',stateT:0,atk:null,tele:null,phase:1,tier,rams:0,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0};}
+function pickType(w){const r=Math.random();if(w>=9&&r<.08)return'bomber';if(w>=6&&r<.18)return'cryo';if(w>=8&&r<.28)return'bloater';if(w>=7&&r<.4)return'spitter';if(w>=5&&r<.54)return'brute';if(w>=3&&r<.74)return'runner';return'walker';}
 function spawnEnemy(type){for(let i=0;i<12;i++){const a=rand(TAU),d=rand(620,830),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
 if(isWater(x,y))continue;
 eachSolid(x,y,34,()=>{bl=true;return true;});
 if(!bl){const e=makeEnemy(type,x,y,run.wave);
 if(run.wave>=4&&Math.random()<.09){e.elite=true;e.hp*=2.4;e.maxhp=e.hp;e.r*=1.14;e.score=Math.round(e.score*2.5);e.xp=Math.round(e.xp*2.5);e.dmg*=1.2;}
+if(run.wave>=4&&(type==='walker'||type==='runner')&&Math.random()<.2)e.arm=Math.random()<.55?'pipe':'gun';
 enemies.push(e);burst(x,y,'dirt',6,90,.5,4,'#4a3a22');return;}}}
 function spawnBoss(){const idx=Math.floor(run.wave/5)-1;let bx=null,by=null;
 for(let i=0;i<12;i++){const a=rand(TAU),d=rand(600,760),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
@@ -314,6 +315,7 @@ if(!o.frost&&!onWater&&dist2(x,y,obj.x,obj.y)<r*r)igniteFoliage(obj,!o.small);}
 else if(obj.kind==='lamp'&&dist2(x,y,obj.x,obj.y)<r*r)damageProp(obj,dmg*.6,'blast');}
 for(const k of pickups){if(k.kind!=='medkit'&&k.kind!=='ammo')continue;const d=Math.hypot(k.x-x,k.y-y);
 if(d>0&&d<r*1.2){const push=(1-d/(r*1.2))*42;k.x+=(k.x-x)/d*push;k.y+=(k.y-y)/d*push;}}}
+function detonateBomber(e){if(e.blasted)return;e.blasted=true;explode(e.x,e.y,95,75,'Подрывник',{hurt:22,col:'#ff6a2a'});}
 function hurtEnemy(e,dmg,weapon,dx,dy,noChain){if(e.dead)return;let d=dmg,crit=false;
 if(!noChain&&Math.random()<st.crit){d*=st.critMul;crit=true;}
 if(e.freeze>0)d*=1.4;
@@ -339,6 +341,7 @@ stamp(e.x,e.y,e.isBoss||e.type==='brute');A.play(e.freeze>0?'freeze':'kill');kil
 if(e.type==='brute'||e.isBoss)hitStop=e.isBoss?.12:.06;
   if(run.chain>0&&run.chain%10===0){BAN('СЕРИЯ ×'+run.chain,'Множитель очков ×'+(1+.25*Math.min(run.chain-1,8)).toFixed(2),'#ffb020');A.play('clear');}
   if(e.type==='bloater'){pool(e.x,e.y,64,7,'acid');explode(e.x,e.y,72,26,'Гнилец',{hurt:16,col:'#a8d84f'});}
+if(e.type==='bomber')detonateBomber(e);
 if(e.isBoss)bossDown(e);
 else{const r=Math.random();if(e.elite){drop('medkit',e.x,e.y);drop('ammo',e.x+18,e.y);}
 else if(r<.07)drop('medkit',e.x,e.y);else if(r<.21)drop('ammo',e.x,e.y);}
@@ -454,8 +457,10 @@ if(isBossWave(run.wave)){run.phase='active';run.toSpawn=Math.round(4*d.budget);r
 else{const b=Math.min(58,Math.round((6+3*run.wave)*d.budget));run.phase='active';run.toSpawn=b;run.spawnT=.4;
 let sub=b+' врагов';
   if(run.wave===3)sub='Новый враг: Бегун — очень быстрый';else if(run.wave===4)sub='Появились элитные враги — золотая аура';
-  else if(run.wave===5)sub='Впереди босс…';else if(run.wave===7)sub='Новый враг: Плевун — кислота издалека';
+  else if(run.wave===5)sub='Впереди босс…';else if(run.wave===6)sub='Новый враг: Криомант — замораживает озеро';
+  else if(run.wave===7)sub='Новый враг: Плевун — кислота издалека';
   else if(run.wave===8)sub='Новый враг: Гнилец — взрывается при смерти';
+  else if(run.wave===9)sub='Новый враг: Подрывник — взрывная бочка';
 BAN('ВОЛНА '+run.wave,sub);A.play('wave');}}
 function waveDone(){const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');if(!run.boss)openUpgrade(isBossWave(run.wave),bonus);}
 function rollCards(fr){const glass=!!(build.glass_cannon||0),lowHp=st.maxHp<=35;
@@ -499,35 +504,88 @@ function updateBoss(e,dt,night){const p=player,dx=p.x-e.x,dy=p.y-e.y,d=Math.hypo
 e.phase=e.hp/e.maxhp<.4?2:1;e.kx*=Math.exp(-5*dt);e.ky*=Math.exp(-5*dt);
 if(e.tele){e.tele.t+=dt;if(e.tele.t>e.tele.dur)e.tele=null;}
 let mx=dx/d,my=dy/d,sp=e.spd*(e.inWater?.6:1)*night*(e.phase===2?1.18:1)*(e.freeze>0?.5:1);
+const fire=(a,speed,dmg,life,extra)=>eshots.push(Object.assign({x:e.x+Math.cos(a)*e.r*.65,y:e.y+Math.sin(a)*e.r*.65,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:life||2,ph:rand(TAU),dmg:dmg||12,dead:false,friendly:false},extra||{}));
+const freezeWater=(x,y,r)=>{for(let i=0;i<7;i++){const a=TAU/7*i,wx=x+Math.cos(a)*r*.55,wy=y+Math.sin(a)*r*.55;
+if(isWater(wx,wy)&&!isIce(wx,wy))icePatches.push({x:wx,y:wy,r:72,life:14,max:14});}
+if(isWater(x,y)&&!isIce(x,y))icePatches.push({x,y,r:90,life:14,max:14});};
+const optsMap={butcher:['charge','slam','summon'],hive:['fan','pool','summon'],colossus:['burst','slam','summon'],frostlord:['icefan','freezezone','summon'],pyro:['firering','firevolley','ignite'],necromancer:['voidwave','raise','summon'],behemoth:['ram','shockwave','summon'],storm:['chain','bolt','summon'],plague:['acid','raise','burst'],omega:['laser','shockwave','elite']};
+const opts=optsMap[e.boss]||optsMap.colossus;
+const smap={butcher:'walker',hive:'runner',colossus:'bloater',frostlord:'cryo',pyro:'bomber',necromancer:'spitter',behemoth:'brute',storm:'runner',plague:'runner',omega:'brute'};
 if(e.state==='idle'){e.atkCd-=dt*(e.phase===2?1.35:1);
 if(e.boss==='hive'){if(d<230){mx=-mx;my=-my;}else if(d<300){mx=-dy/d;my=dx/d;}}
-if(e.atkCd<=0){const opts=e.boss==='butcher'?['charge','slam','summon']:e.boss==='hive'?['fan','pool','summon']:['burst','slam','summon'];
-e.atk=choice(opts);e.state='tele';e.stateT=e.atk==='charge'?.75:e.atk==='slam'?.85:.6;
-if(e.atk==='charge')e.tele={kind:'line',x:e.x,y:e.y,ang:Math.atan2(dy,dx),len:Math.min(d+120,520),t:0,dur:.75};
-else if(e.atk==='slam')e.tele={kind:'circle',x:e.x,y:e.y,r:200,t:0,dur:.85};
-else if(e.atk==='burst')e.tele={kind:'circle',x:e.x,y:e.y,r:120,t:0,dur:.6};A.play('spit');}}
+else if(e.boss==='frostlord'||e.boss==='storm'||e.boss==='plague'){mx+=-dy/d*(e.phase===2?.35:.2);my+=dx/d*(e.phase===2?.35:.2);}
+if(e.atkCd<=0){e.atk=choice(opts);e.state='tele';e.stateT=e.atk==='charge'?.75:e.atk==='ram'?.72:e.atk==='slam'?.85:e.atk==='bolt'?.8:.6;
+if(e.atk==='charge'||e.atk==='ram')e.tele={kind:'line',x:e.x,y:e.y,ang:Math.atan2(dy,dx),len:Math.min(d+120,520),t:0,dur:e.stateT};
+else if(e.atk==='bolt'){e.cdx=p.x;e.cdy=p.y;e.tele={kind:'circle',x:p.x,y:p.y,r:120,t:0,dur:e.stateT};}
+else if(e.atk==='slam')e.tele={kind:'circle',x:e.x,y:e.y,r:200,t:0,dur:e.stateT};
+else if(['burst','firering','shockwave','acid'].indexOf(e.atk)>=0)e.tele={kind:'circle',x:e.x,y:e.y,r:e.atk==='shockwave'?250:150,t:0,dur:e.stateT};
+A.play(e.atk==='chain'||e.atk==='bolt'?'plasma':'spit');}}
 else if(e.state==='tele'){mx*=.12;my*=.12;e.stateT-=dt;
 if(e.stateT<=0){e.state='act';
 if(e.atk==='charge'){e.cdx=dx/d;e.cdy=dy/d;e.stateT=.6;A.play('dash');shake(.3);}
+else if(e.atk==='ram'){if(e.rams<=0)e.rams=e.phase===2?3:2;e.rams--;e.cdx=dx/d;e.cdy=dy/d;e.stateT=.42;A.play('dash');shake(.25);}
 else if(e.atk==='slam'){e.stateT=.5;A.play('slam');shake(.75);flash(.2,'#ffb020');
 P({type:'ring',x:e.x,y:e.y,vx:0,vy:0,life:.5,size:210,col:'#ffb020',ph:0,rot:0,vr:0,z:0,vz:0});
 burst(e.x,e.y,'dirt',24,300,.6,6,'#4a3a22');scorch(e.x,e.y,150);
-if(Math.hypot(p.x-e.x,p.y-e.y)<200)damagePlayer(26);
-for(let i=0;i<10;i++){const a=TAU/10*i;eshots.push({x:e.x+Math.cos(a)*30,y:e.y+Math.sin(a)*30,vx:Math.cos(a)*220,vy:Math.sin(a)*220,life:1.1,ph:rand(TAU),dmg:10,dead:false,friendly:false});}}
+if(mode==='play'&&Math.hypot(p.x-e.x,p.y-e.y)<200)damagePlayer(26);
+for(let i=0;i<10;i++)fire(TAU/10*i,220,10,1.1);}
 else if(e.atk==='fan'){e.stateT=.45;const a0=Math.atan2(dy,dx);
-for(let i=0;i<7;i++){const a=a0+(i-3)*.19;eshots.push({x:e.x+Math.cos(a)*26,y:e.y+Math.sin(a)*26,vx:Math.cos(a)*320,vy:Math.sin(a)*320,life:2.4,ph:rand(TAU),dmg:12,dead:false,friendly:false});}A.play('spit');}
+for(let i=0;i<7;i++)fire(a0+(i-3)*.19,320,12,2.4);A.play('spit');}
 else if(e.atk==='pool'){e.stateT=.5;for(let i=0;i<4;i++){const a=rand(TAU),dd=rand(60,220);pool(p.x+Math.cos(a)*dd,p.y+Math.sin(a)*dd,58,8,'acid');}A.play('acid');}
 else if(e.atk==='burst'){e.stateT=.6;A.play('boom');shake(.4);
-for(let k=0;k<2;k++)for(let i=0;i<16;i++){const a=TAU/16*i+k*.2;eshots.push({x:e.x+Math.cos(a)*34,y:e.y+Math.sin(a)*34,vx:Math.cos(a)*(230+k*70),vy:Math.sin(a)*(230+k*70),life:2,ph:rand(TAU),dmg:11,dead:false,friendly:false});}}
+for(let k=0;k<2;k++)for(let i=0;i<16;i++)fire(TAU/16*i+k*.2,230+k*70,11,2);}
 else if(e.atk==='summon'){e.stateT=.6;A.play('roar');shake(.35);
-const t=e.boss==='butcher'?'walker':e.boss==='hive'?'runner':'bloater';
-for(let i=0;i<(e.phase===2?5:3);i++){const a=rand(TAU),dd=rand(70,130),m=makeEnemy(t,e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);m.spawnT=.4;enemies.push(m);}}}}
+const t=smap[e.boss]||'walker';
+for(let i=0;i<(e.phase===2?5:3);i++){const a=rand(TAU),dd=rand(70,130),m=makeEnemy(t,e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);m.spawnT=.4;enemies.push(m);}}
+else if(e.atk==='icefan'){e.stateT=.5;freezeWater(p.x,p.y,190);freezeArea(p.x,p.y,150,1.4);
+const a0=Math.atan2(dy,dx);for(let i=0;i<11;i++)fire(a0+(i-5)*.16,310,13,1.9,{col:'#9be7ff',freezeShot:true});
+if(mode==='play'&&d<230)p.chillT=Math.max(p.chillT||0,1.6);A.play('freeze');}
+else if(e.atk==='freezezone'){e.stateT=.7;freezeWater(e.x,e.y,250);
+for(let i=0;i<5;i++){const a=rand(TAU),dd=rand(50,210);pool(e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,80,7,'frost');}
+if(mode==='play'&&d<200)p.chillT=Math.max(p.chillT||0,2);A.play('freeze');}
+else if(e.atk==='firering'){e.stateT=.55;A.play('boom');shake(.4);
+P({type:'ring',x:e.x,y:e.y,vx:0,vy:0,life:.55,size:200,col:'#ff7a2a',ph:0,rot:0,vr:0,z:0,vz:0});
+explode(e.x,e.y,190,18,'Пиромант',{small:true,col:'#ff7a2a'});scorch(p.x,p.y,90);
+if(mode==='play'&&d<190)damagePlayer(24);}
+else if(e.atk==='firevolley'){e.stateT=.6;const a0=Math.atan2(dy,dx);
+for(let i=0;i<12;i++)fire(a0+(i-5.5)*.12,300,14,1.9,{fire:true,col:'#ff9a3c'});A.play('spit');}
+else if(e.atk==='ignite'){e.stateT=.5;for(let i=0;i<5;i++){const a=rand(TAU),dd=rand(60,220);pool(p.x+Math.cos(a)*dd,p.y+Math.sin(a)*dd,72,6,'fire');}
+scorch(p.x,p.y,110);A.play('acid');}
+else if(e.atk==='voidwave'){e.stateT=.6;for(let i=0;i<12;i++)fire(TAU/12*i+wTime,260,16,2.2,{void:true,col:'#7d5cff'});A.play('plasma');}
+else if(e.atk==='raise'){e.stateT=.7;A.play('roar');shake(.35);
+const poolTypes=e.boss==='plague'?['runner','bloater','runner']:e.boss==='omega'?['cryo','bomber','brute']:['brute','spitter','bomber'];
+for(let i=0;i<(e.phase===2?6:4);i++){const a=rand(TAU),dd=rand(80,160),m=makeEnemy(choice(poolTypes),e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);
+m.elite=true;m.hp*=1.6;m.maxhp=m.hp;m.r*=1.08;m.spawnT=.35;enemies.push(m);}}
+else if(e.atk==='shockwave'){e.stateT=.55;A.play('boom');shake(.7);
+P({type:'ring',x:e.x,y:e.y,vx:0,vy:0,life:.55,size:270,col:e.col,ph:0,rot:0,vr:0,z:0,vz:0});
+explode(e.x,e.y,250,28,e.name,{small:true,col:e.col});
+if(mode==='play'&&d<240)damagePlayer(30);}
+else if(e.atk==='chain'){e.stateT=.6;A.play('plasma');
+zaps.push({x1:e.x,y1:e.y-12,x2:p.x,y2:p.y,life:.3,max:.3,col:'#dff3ff'});
+if(mode==='play')damagePlayer(20);
+for(const o of enemies){if(o.dead||o===e||dist2(e.x,e.y,o.x,o.y)>220*220)continue;o.stun=Math.max(o.stun||0,.6);zaps.push({x1:e.x,y1:e.y-12,x2:o.x,y2:o.y,life:.24,max:.24,col:'#9be7ff'});}}
+else if(e.atk==='bolt'){e.stateT=.4;A.play('plasma');shake(.3);
+zaps.push({x1:e.x,y1:e.y-16,x2:e.cdx,y2:e.cdy,life:.35,max:.35,col:'#dff3ff'});
+burst(e.cdx,e.cdy,'spark',16,240,.5,3,'#dff3ff');
+if(mode==='play'&&dist2(p.x,p.y,e.cdx,e.cdy)<120*120)damagePlayer(30);}
+else if(e.atk==='acid'){e.stateT=.5;A.play('acid');
+for(let i=0;i<6;i++){const a=rand(TAU),dd=rand(60,230);pool(p.x+Math.cos(a)*dd,p.y+Math.sin(a)*dd,70,7,'acid');}
+for(let i=0;i<8;i++)fire(rand(TAU),260,12,2,{col:'#a8d84f'});}
+else if(e.atk==='laser'){e.stateT=.8;A.play('plasma');shake(.4);
+for(let i=0;i<8;i++){const a=TAU/8*i+wTime*.15;beams.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(a)*560,y2:e.y+Math.sin(a)*560,life:.5,max:.5,col:'#ff4fa0',w:8});
+zaps.push({x1:e.x,y1:e.y,x2:e.x+Math.cos(a)*520,y2:e.y+Math.sin(a)*520,life:.4,max:.4,col:'#b06bff'});}
+if(mode==='play'&&d<270)damagePlayer(28);}
+else if(e.atk==='elite'){e.stateT=.7;A.play('roar');shake(.4);
+for(let i=0;i<4;i++){const a=rand(TAU),dd=rand(90,170),m=makeEnemy(choice(['brute','spitter','cryo','bomber']),e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);
+m.elite=true;m.hp*=2;m.maxhp=m.hp;m.r*=1.12;m.spawnT=.35;enemies.push(m);}}}}
 else if(e.state==='act'){e.stateT-=dt;
-if(e.atk==='charge'){mx=e.cdx;my=e.cdy;sp=e.spd*7.5;if(Math.random()<.6)burst(e.x,e.y,'dirt',2,80,.4,4,'#4a3a22');}else{mx*=.2;my*=.2;}
-if(e.stateT<=0){e.state='idle';e.atkCd=e.phase===2?rand(1.5,2.4):rand(2.4,3.6);}}
-if(!(e.state==='act'&&e.atk==='charge')){const st2=steerDir(e,mx,my);mx=st2.x;my=st2.y;}
+if(e.atk==='charge'||e.atk==='ram'){mx=e.cdx;my=e.cdy;sp=e.spd*(e.atk==='ram'?9:7.5);
+if(Math.random()<.6)burst(e.x,e.y,'dirt',2,80,.4,4,'#4a3a22');}else{mx*=.2;my*=.2;}
+if(e.stateT<=0){if(e.atk==='ram'&&e.rams>0){e.state='tele';e.stateT=.2;e.tele={kind:'line',x:e.x,y:e.y,ang:Math.atan2(dy,dx),len:Math.min(d+120,520),t:0,dur:.2};}
+else{e.state='idle';e.atkCd=e.phase===2?rand(1.5,2.4):rand(2.4,3.6);}}}
+if(!(e.state==='act'&&(e.atk==='charge'||e.atk==='ram'))){const st2=steerDir(e,mx,my);mx=st2.x;my=st2.y;}
 moveEnt(e,(mx*sp+e.kx)*dt,(my*sp+e.ky)*dt);e.step+=dt*6;
-if(mode==='play'&&d<e.r+p.r+6){if(e.state==='act'&&e.atk==='charge'){damagePlayer(32);e.state='idle';e.atkCd=2;}
+if(mode==='play'&&d<e.r+p.r+6){if(e.state==='act'&&(e.atk==='charge'||e.atk==='ram')){damagePlayer(32);e.state='idle';e.atkCd=2;}
 else if(e.atkCd<=0){damagePlayer(e.dmg);e.atkCd=1;}}}
 function updateParts(dt){for(const p of parts){p.t+=dt;
 switch(p.type){

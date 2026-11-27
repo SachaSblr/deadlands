@@ -25,6 +25,12 @@
 </div>
 <div id="weaponbar"></div>
 <div id="touchUI"><button class="ab" id="btnReload"><span>⟳</span></button><button class="ab" id="btnDash"><span>⚡</span></button></div>
+<div id="tutBox" class="tutbox">
+  <div class="tut-top"><span id="tutStep" class="tut-step">ШАГ 1/5</span><button id="btnTutSkip" class="tut-skip">Пропустить ×</button></div>
+  <div id="tutTitle" class="tut-title"></div>
+  <div id="tutText" class="tut-text"></div>
+  <div class="tut-foot"><button id="btnTutNext" class="btn sm pri" style="width:auto;padding:7px 14px;font-size:12px;margin:0">Понятно →</button></div>
+</div>
 <div id="toast"></div>
 <div class="ov" id="hub"><div class="hub">
 <div class="hubhead">
@@ -50,6 +56,7 @@
 <div class="keys" id="kDesk"><div><kbd>WASD</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>SHIFT</kbd>рывок</div><div><kbd>R</kbd>перезарядка</div><div><kbd>1–3 / Q</kbd>оружие</div><div><kbd>ESC</kbd>пауза</div></div>
 <div class="keys" id="kTouch" style="display:none"><div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd>⚡</kbd>рывок</div><div><kbd>⟳</kbd>перезарядка</div></div>
 <div class="tip" id="menuTip"></div>
+<button class="btn btnReplayTut" id="btnReplayTutMenu">🎓 Пройти обучение заново</button>
 </div>
 <div class="tab" id="tab-arsenal">
 <div class="arsTop"><div class="slotChip"><span class="sk">СЛОТ 1</span><b id="arsA">—</b></div><div class="slotChip"><span class="sk">СЛОТ 2</span><b id="arsB">—</b></div><div class="slotChip" id="arsCSlot" style="cursor:pointer"><span class="sk">СЛОТ 3</span><b id="arsC">—</b></div></div>
@@ -93,6 +100,7 @@
 <div class="seg" id="qualSeg"><button data-q="low">Низкое</button><button data-q="med">Среднее</button><button data-q="high">Высокое</button></div>
 <div class="sr" style="border:none"><div><div class="sl">Сложность</div><div class="sd">Для нового забега</div></div></div>
 <div class="seg" id="diffSeg2"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
+<button class="btn btnReplayTut" id="btnReplayTut" style="margin-top:15px">🎓 Пройти обучение заново</button>
 <button class="btn warn" id="btnReset" style="margin-top:15px">⚠ Сбросить весь прогресс</button>
 </div>
 </div></div></div>

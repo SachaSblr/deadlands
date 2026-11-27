@@ -9,7 +9,7 @@ const KEY='deadlands_arsenal_v2';
 const isFirstLaunch = !localStorage.getItem(KEY) && !localStorage.getItem('deadlands_arsenal_v1');
 let detectedCountry = localStorage.getItem('dl_country') || '';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
-const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{}},loadout:['pistol','smg','bat'],skin:'survivor',settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[]});
+const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{}},loadout:['pistol','smg','bat'],skin:'survivor',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[]});
 const SLOT3_DEFAULT='bat';
 const maxAmmoRes = w => w.kind === 'nade' ? 25 : magSize(w) * 18;
 function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
@@ -217,7 +217,7 @@ function updatePending(){const n=S.outbox.length,p=$('lbPending');if(!p)return;
 let W=0,H=0,DPR=1,ZOOM=1,uiS=1,mode='menu',scr=null,menuTab='play',hasRun=false,lbF='all',arsF='all';
 let seed=1,chunks=new Map(),cam={x:0,y:0},trauma=0,shX=0,shY=0,flashFx=0,flashCol='#fff';
 let wTime=rand(0,200),tScale=1,hitStop=0,slowT=0,deathT=0;
-let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],iceHoles=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[];
+let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],iceHoles=[],icePatches=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[];
 let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false;
 let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
 let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;
