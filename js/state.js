@@ -56,6 +56,18 @@ async function sbRequest(path,opts){
   }catch(err){netOffline=true;console.warn('Нет сети:',err);return{ok:false,err:String(err)};}
 }
 
+let pinging=false;
+async function pingOnline(){
+  if(document.hidden||navigator.onLine===false||pinging)return;
+  pinging=true;
+  try{await sbRequest('/rest/v1/rpc/ping_online',{
+    method:'POST',
+    headers:SB_HEADERS,
+    body:JSON.stringify({p_player_id:currentPlayerKey()})
+  });}
+  finally{pinging=false;}
+}
+
 async function sendOnlineScore(o){
   const setStat=(t,c)=>{const el=$('oOnline');if(el){el.textContent=t;el.style.color=c||'';}};
   if(!o.score||o.score<=0){setStat('Забег без очков — в онлайн не отправлен','#6c8167');return;}
@@ -85,7 +97,7 @@ async function sendOnlineScore(o){
     headers:SB_HEADERS,
     body:JSON.stringify(payload)
   });
-  if(r.ok){setStat('🌐 Личный рекорд обновлён в мировом онлайн-топе!','#8dff3a');A.play('ach');flushOutbox();}
+  if(r.ok){setStat('🌐 Личный рекорд обновлён в мировом онлайн-топе!','#8dff3a');A.play('ach');flushOutbox();pingOnline();}
   else{
     S.outbox=S.outbox.filter(x=>!(x.p_player_id===pKey&&x.p_difficulty===diff));
     S.outbox.push(payload);save();updatePending();

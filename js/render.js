@@ -660,3 +660,10 @@ function gunIcon(cnv,w,scale){const c=cnv.getContext('2d');c.setTransform(1,0,0,
 c.save();c.translate(cnv.width*.34,cnv.height*.55);c.scale(scale,scale);drawGun(c,w,0);c.restore();}
 function skinPrev(cnv,sk){const c=cnv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cnv.width,cnv.height);
 c.save();c.translate(cnv.width/2,cnv.height*.68);c.scale(2.1,2.1);drawDude(c,sk,.7,-.35,{w:WMAP[S.loadout[0]]||WEAPONS[0],rel:0,muz:0,water:false,flash:0});c.restore();}
+function skinAvatar(cnv,sk){
+  const c=cnv.getContext('2d'),w=cnv.width||34,h=cnv.height||34;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+  c.save();c.translate(w/2,h*.92);c.scale(1.15,1.15);
+  drawDude(c,sk||SKINS[0],.7,-.35,{w:null,rel:0,muz:0,water:false,flash:0});
+  c.restore();
+}

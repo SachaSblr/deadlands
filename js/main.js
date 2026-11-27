@@ -320,16 +320,22 @@ if(!skUnlocked(s)){toast('🔒 Нужно: '+reqText(s));A.play('dry');return;}
 S.skin=s.id;save();A.play('up');toast('Персонаж: '+s.name);renderSkins();renderHub();};}
 function lbDiff(d){return DIFFS[d]?d:'normal';}
 function lbDate(v){if(!v)return '';const d=new Date(v);return isNaN(d.getTime())?String(v).slice(0,10):d.toLocaleDateString('ru-RU');}
+function lbAvatar(id,online){return '<div class="lb-ava"><canvas class="lb-cv" width="34" height="34" data-s="'+esc(id||'survivor')+'"></canvas>'+(online?'<span class="on-dot" title="В сети"></span>':'')+'</div>';}
+function paintLbAvatars(){for(const c of $('lbList').querySelectorAll('canvas.lb-cv'))skinAvatar(c,SMAP[c.dataset.s]||SKINS[0]);}
 function renderLocalList(){
 const recs=S.records.filter(r=>lbF==='all'||r.diff===lbF).slice().sort((a,b)=>b.score-a.score||b.time-a.time).slice(0,50);
-    $('lbList').innerHTML=recs.length?recs.map((r,i)=>{const dc=lbDiff(r.diff),sk=(SMAP[r.skin]||SKINS[0]).name;
-return '<div class="recrow r'+(i+1)+(r.pid===S.pid?' me':'')+'"><span class="rk">'+(i+1)+'</span><span class="nm">'+esc(r.name)+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';return;}
+    $('lbList').innerHTML=recs.length?recs.map((r,i)=>{const dc=lbDiff(r.diff),me=r.pid===S.pid,sk=(SMAP[r.skin]||SKINS[0]).name;
+return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(r.skin,me)+'<span class="nm">'+esc(r.name)+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
+paintLbAvatars();return;}
 function renderOnlineList(rows){
   if(!rows.length){$('lbList').innerHTML='<div class="empty">Онлайн-топ пока пуст в этой лиге</div>';return;}
-$('lbList').innerHTML=rows.map((r,i)=>{const dc=lbDiff(r.difficulty),me=Boolean(r.is_me),sk=(SMAP[r.skin]||SKINS[0]).name;
-    return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span><span class="nm">'+esc(r.player_name||'Игрок')+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.created_at))+'</span></div>';}).join('');}
+ $('lbList').innerHTML=rows.map((r,i)=>{const dc=lbDiff(r.difficulty),me=Boolean(r.is_me),sk=(SMAP[r.skin]||SKINS[0]).name,on=me||Boolean(r.is_online);
+    return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(r.skin,on)+'<span class="nm">'+esc(r.player_name||'Игрок')+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.created_at))+'</span></div>';}).join('');
+paintLbAvatars();}
+
 
 async function renderLeaders(){
+pingOnline();
 const sel=$('profSelect');
 sel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('');
 for(const b of $('lbSource').children)b.classList.toggle('on',b.dataset.src===leadersSource);
@@ -483,6 +489,10 @@ for(let i=0;i<im.data.length;i+=4){const v=(Math.random()*255)|0;im.data[i]=im.d
 c.putImageData(im,0,0);$('grain').style.backgroundImage='url('+g.toDataURL()+')';})();
 soundBtn();applyQuality();if(!loadRun()){initDemo();buildSlots();}showScreen('hub');showTab('play');updatePending();
 setTimeout(()=>{flushOutbox();},1500);
+setTimeout(()=>{pingOnline();},2000);
+setInterval(()=>{pingOnline();},50000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline();});
+addEventListener('online',pingOnline);
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();syncHUD();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
