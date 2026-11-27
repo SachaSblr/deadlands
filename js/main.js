@@ -361,6 +361,10 @@ const wIconCv=document.createElement('canvas');wIconCv.width=240;wIconCv.height=
 const wIconCache={};
 function weaponIconURL(w){if(!w||!w.id)return '';if(wIconCache[w.id])return wIconCache[w.id];
   gunIcon(wIconCv,w,2.1);const url=wIconCv.toDataURL('image/png');wIconCache[w.id]=url;return url;}
+const skPrevCv=document.createElement('canvas');skPrevCv.width=130;skPrevCv.height=120;
+const skPrevCache={};
+function skinPrevURL(sk){if(!sk||!sk.id)return '';if(skPrevCache[sk.id])return skPrevCache[sk.id];
+  skinPrev(skPrevCv,sk);const url=skPrevCv.toDataURL('image/png');skPrevCache[sk.id]=url;return url;}
 function renderArsenal(){const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]);$('arsA').textContent=wa.name;$('arsB').textContent=wb.name;$('arsC').textContent=wc.name;
 const list=WEAPONS.filter(w=>arsF==='all'||(arsF==='slot3'?isSlot3Weapon(w):arsF==='spec'?w.cls==='special':w.cls===arsF)),BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
 $('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=isSlot3Weapon(w)?[2]:[0,1];
@@ -376,8 +380,12 @@ return '<div class="wcard'+(un?'':' locked')+'"><div class="wc1"><span class="wn
 for(const b of $('arsGrid').querySelectorAll('.eqRow .btn'))b.onclick=()=>setLoadout(+b.dataset.s,b.dataset.w);}
 function renderSkins(){$('skinGrid').innerHTML=SKINS.map(s=>{const un=skUnlocked(s),sel=S.skin===s.id;
     const req=reqText(s);
-    return '<div class="skcard'+(sel?' sel':'')+(un?'':' locked')+'" data-s="'+s.id+'">'+(sel?'<span class="sbadge">ВЫБРАН</span>':'')+'<canvas width="130" height="120" data-p="'+s.id+'"></canvas><div class="sn">'+s.name+'</div><div class="su">'+s.uni+'</div>'+(req?'<div class="sq">'+req+'</div>':'')+'</div>';}).join('');
-for(const c of $('skinGrid').querySelectorAll('canvas'))skinPrev(c,SMAP[c.dataset.p]);
+    const lvlP=clamp(S.account.level/(s.lvl||1),0,1);
+    const killP=s.kills?clamp(S.account.kills/s.kills,0,1):1;
+    const bossP=s.boss?clamp(S.account.bosses/s.boss,0,1):1;
+    const prog=Math.min(lvlP,killP,bossP)*100;
+    const rq=req?'<div class="sq">'+req+(un?'':'<div class="rp"><i style="width:'+prog+'%"></i></div>')+'</div>':'';
+    return '<div class="skcard'+(sel?' sel':'')+(un?'':' locked')+'" data-s="'+s.id+'">'+(sel?'<span class="sbadge">ВЫБРАН</span>':'')+'<img class="skimg" alt="" src="'+skinPrevURL(s)+'"><div class="sn">'+s.name+'</div><div class="su">'+s.uni+'</div>'+rq+'</div>';}).join('');
 for(const el of $('skinGrid').children)el.onclick=()=>{const s=SMAP[el.dataset.s];
 if(!skUnlocked(s)){toast('🔒 Нужно: '+reqText(s));A.play('dry');return;}
 S.skin=s.id;save();A.play('up');toast('Персонаж: '+s.name);renderSkins();renderHub();};}
@@ -519,11 +527,11 @@ $('lbSource').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('btnLbRefresh').onclick=()=>{A.play('click');flushOutbox();renderLeaders();};
 $('btnFlush').onclick=()=>{A.play('click');flushOutbox();};
 
-  $('profSelect').onchange=e=>{S.pid=e.target.value;save();hasRun=false;if(!loadRun()){initDemo();buildSlots();}A.play('click');renderLeaders();renderHub();toast('Профиль переключён',1.5);};
+  $('profSelect').onchange=e=>{const oldKey=currentPlayerKey();S.pid=e.target.value;setOffline(oldKey);pingOnline();save();hasRun=false;if(!loadRun()){initDemo();buildSlots();}A.play('click');renderLeaders();renderHub();toast('Профиль переключён',1.5);};
 $('btnNewProf').onclick=()=>{const v=$('newProfName').value.trim().replace(/\s+/g,' ');
 if(v.length<2||!/^[A-Za-z\u0410-\u044F\u0401\u04510-9_#\- ]{2,20}$/.test(v)){toast('Имя: 2–20 символов (буквы, цифры, _ - #)');A.play('dry');return;}
     if(S.profiles.some(p=>p.name.toLowerCase()===v.toLowerCase())){toast('Такой профиль уже есть');return;}
-    const p={id:uid(),name:v};S.profiles.push(p);S.pid=p.id;$('newProfName').value='';save();A.play('up');renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
+    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;setOffline(oldKey);pingOnline();$('newProfName').value='';save();A.play('up');renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
 $('btnExport').onclick=()=>{try{const blob=new Blob([JSON.stringify({v:1,game:'deadlands-arsenal',records:S.records},null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a2=document.createElement('a');a2.href=url;a2.download='deadlands-league.json';a2.click();
   setTimeout(()=>URL.revokeObjectURL(url),2000);A.play('up');toast('Рекорды экспортированы',2);}catch(e){toast('Ошибка экспорта');}};
@@ -581,7 +589,8 @@ soundBtn();applyQuality();if(!loadRun()){initDemo();buildSlots();}showScreen('hu
 setTimeout(()=>{flushOutbox();},1500);
 setTimeout(()=>{pingOnline();},2000);
 setInterval(()=>{pingOnline();},50000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pingOnline();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setOffline();else pingOnline();});
+addEventListener('pagehide',()=>setOffline());
 addEventListener('online',pingOnline);
 let last=performance.now(),lastMenuDraw=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);

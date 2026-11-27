@@ -178,7 +178,10 @@ function igniteFoliage(o,strong){
  LT(o.x,o.y,90,.7,.2);A.play('bush');return true;}
  return false;}
 function detonateNade(g){const t=g.nadeType||'frag',x=g.x,y=g.y,r=g.blast||100,d=g.dmg||0;g.dead=true;
-if(t==='molotov'){explode(x,y,r*.5,d,g.weapon,{small:true,hurt:false,knock:false,col:'#ff6a2a'});
+if(t==='molotov'){
+if(isWater(x,y)){A.play('water');burst(x,y,'blood',10,140,.5,3.5,'#74b9ff');
+for(let i=0;i<3;i++)ripples.push({x,y,r:8+i*12,life:.7+i*.15,t:0});return;}
+explode(x,y,r*.5,d,g.weapon,{small:true,hurt:false,knock:false,col:'#ff6a2a'});
 pool(x,y,r,6,'fire');burst(x,y,'fire',20,220,.7,6,'#ff6a2a');A.play('glass');LT(x,y,r*1.4,.8,.3);
 for(const o of nearObjs(x,y,r))if(!o.dead&&dist2(x,y,o.x,o.y)<r*r)igniteFoliage(o,true);return;}
 if(t==='cryo'){explode(x,y,r,d,g.weapon,{frost:true,knock:false,col:'#9be7ff'});freezeArea(x,y,r,3.5);return;}

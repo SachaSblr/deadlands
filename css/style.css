@@ -109,8 +109,8 @@ kbd{background:var(--s3);border:1px solid var(--ln2);border-bottom-width:2px;bor
 .bar .bf{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--acid2),var(--acid))}
 .bar .bf.a{background:linear-gradient(90deg,#c77c1a,var(--amber))}.bar .bf.c{background:linear-gradient(90deg,#1f8fb5,var(--cyan))}.bar .bf.v{background:linear-gradient(90deg,#7a3fd6,var(--violet))}
 .req{margin-top:6px;font-size:10.5px;font-weight:700;color:var(--amber)}
-.req .rp{height:5px;background:var(--s3);border-radius:3px;margin-top:4px;overflow:hidden}
-.req .rp i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),#ffd23f)}
+.req .rp,.skcard .sq .rp{height:5px;background:var(--s3);border-radius:3px;margin-top:4px;overflow:hidden}
+.req .rp i,.skcard .sq .rp i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),#ffd23f)}
 .eqRow{display:flex;gap:7px;margin-top:8px}.eqRow .btn{margin-top:0;padding:8px;font-size:11.5px}
 .eqRow .btn.eq{border-color:var(--acid);color:var(--acid);background:var(--acidD)}
 .skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:11px}
@@ -119,6 +119,7 @@ kbd{background:var(--s3);border:1px solid var(--ln2);border-bottom-width:2px;bor
 .skcard.sel{border-color:var(--acid)}
 .skcard.locked{opacity:.7;cursor:default}.skcard.locked:hover{border-color:var(--ln2)}
 .skcard canvas{display:block;margin:0 auto}
+.skcard .skimg{display:block;width:130px;height:120px;margin:0 auto;object-fit:contain}
 .skcard .sn{font-family:var(--disp);font-size:12px;margin-top:4px}
 .skcard .su{font-size:9.5px;letter-spacing:1.2px;color:var(--cyan);font-weight:700;text-transform:uppercase;margin-top:2px}
 .skcard .sq{font-size:10.5px;color:var(--amber);font-weight:700;margin-top:4px}

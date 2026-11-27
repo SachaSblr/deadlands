@@ -358,7 +358,9 @@ for(const b of o.blobs){ctx.fillStyle=d;ctx.beginPath();ctx.arc(px+b.dx,py+b.dy,
 for(const b of o.blobs){ctx.fillStyle=l;ctx.beginPath();ctx.arc(px+b.dx-2,py+b.dy-3,b.r*.85,0,TAU);ctx.fill();}}
 ctx.globalAlpha=1;}
 function drawGren(g){ctx.fillStyle='rgba(15,30,12,.5)';ctx.beginPath();ctx.ellipse(g.x,g.y+2,4,2.5,0,0,TAU);ctx.fill();
-const gy=g.y-g.z*.5,t=g.nadeType||'frag';ctx.save();ctx.translate(g.x,gy);ctx.rotate(g.mine&&g.armed?0:g.rot);
+const gy=g.y-g.z*.5,t=g.nadeType||'frag';
+if(t==='mine'&&g.armed){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255, 176, 32, 0.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(g.x,g.y,70,0,TAU);ctx.stroke();ctx.restore();}
+ctx.save();ctx.translate(g.x,gy);ctx.rotate(g.mine&&g.armed?0:g.rot);
 if(t==='molotov'){ctx.fillStyle='#6b8e23';rr(ctx,-3,-7,6,12,2);ctx.fill();ctx.fillStyle='#ff6a2a';rr(ctx,-2.4,-2,4.8,6.5,1.5);ctx.fill();ctx.fillStyle='#7a4a22';ctx.fillRect(-2,-9,4,3);}
 else if(t==='cryo'){ctx.fillStyle='#9be7ff';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(6,0);ctx.lineTo(0,7);ctx.lineTo(-6,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#dff3ff';ctx.lineWidth=1;ctx.stroke();}
 else if(t==='acid'){ctx.fillStyle='#3d5a1a';rr(ctx,-4,-6,8,12,3);ctx.fill();ctx.fillStyle='#a8d84f';ctx.beginPath();ctx.arc(0,0,3,0,TAU);ctx.fill();}

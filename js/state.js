@@ -68,6 +68,15 @@ async function pingOnline(){
   finally{pinging=false;}
 }
 
+async function setOffline(key=currentPlayerKey()){
+  try{await fetch(SUPABASE_URL+'/rest/v1/rpc/set_offline',{
+    method:'POST',
+    headers:SB_HEADERS,
+    body:JSON.stringify({p_player_id:key}),
+    keepalive:true
+  });}catch(err){console.warn('Не удалось выйти из сети:',err);}
+}
+
 async function sendOnlineScore(o){
   const setStat=(t,c)=>{const el=$('oOnline');if(el){el.textContent=t;el.style.color=c||'';}};
   if(!o.score||o.score<=0){setStat('Забег без очков — в онлайн не отправлен','#6c8167');return;}
