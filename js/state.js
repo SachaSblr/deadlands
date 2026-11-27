@@ -23,7 +23,7 @@ try{if(!activeRunId)activeRunId=uid();let prevRes=0,wScore=run.score;
 try{const old=JSON.parse(localStorage.getItem(RUN_KEY)||'null');if(old&&old.rid===activeRunId&&old.run&&old.run.wave===run.wave){prevRes=old.resumes||0;if(run.phase==='active'&&typeof old.waveStartScore==='number')wScore=old.waveStartScore;}}catch(e){}
 const snap={v:3,rid:activeRunId,pid:S.pid,seed,resumes:prevRes,waveStartScore:wScore,run:Object.assign({},run,{boss:null}),build:Object.assign({},build),
 p:{x:player.x,y:player.y,hp:player.hp,maxhp:player.maxhp,dir:player.dir},
-ws:ws.map(w=>({ammo:w.ammo,res:w.res})),curW,rerolls,loadout:[...S.loadout],skin:S.skin,ts:Date.now()};
+ws:ws.map(w=>({ammo:w.ammo,res:w.res})),curW,rerolls,loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout],skin:S.skin,ts:Date.now()};
 localStorage.setItem(RUN_KEY,JSON.stringify(snap));}catch(e){}}
 function clearRun(){markRunDead(activeRunId);activeRunId='';try{localStorage.removeItem(RUN_KEY);}catch(e){}}
 function loadRun(){try{const raw=localStorage.getItem(RUN_KEY);if(!raw)return false;
@@ -31,14 +31,14 @@ const d=JSON.parse(raw);if(!d||!d.run||!d.p||d.pid!==S.pid||!d.rid||isRunDead(d.
 activeRunId=d.rid;seed=d.seed||randi(0,1e9);chunks.clear();clearField();
 build={};if(d.build)for(const u of UPG){const v=Math.floor(Number(d.build[u.id])||0);if(v>0)build[u.id]=clamp(v,1,u.max);}
 st={};recalc();
-const runLoadout=normalizeLoadout(d.loadout);if(runLoadout.every(id=>wUnlocked(WMAP[id])))S.loadout=runLoadout;
+const runLoadout=normalizeLoadout(d.loadout);
 if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
 player=freshPlayer();player.x=Number(d.p.x)||0;player.y=Number(d.p.y)||0;player.dir=Number(d.p.dir)||0;
 player.maxhp=st.maxHp;player.hp=clamp(Number(d.p.hp)||player.maxhp,1,player.maxhp);
+const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
+run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0,loadout:runLoadout});
 resetW();if(Array.isArray(d.ws))d.ws.forEach((w,i)=>{if(ws[i]&&w){const mw=magSize(loadoutW()[i]);ws[i].ammo=clamp(Math.floor(Number(w.ammo)||0),0,mw);if(ws[i].res!==null)ws[i].res=clamp(Math.floor(Number(w.res)||0),0,999);}});
 curW=clamp(Math.floor(Number(d.curW)||0),0,ws.length-1);rerolls=clamp(Math.floor(Number(d.rerolls)??2),0,5);
-const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
-run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0});
 try{d.resumes=resCnt;d.run.score=safeScore;localStorage.setItem(RUN_KEY,JSON.stringify(d));}catch(e){}
 for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=player.x;cam.y=player.y;tScale=1;hitStop=0;slowT=0;hasRun=true;buildSlots();return true;}catch(e){return false;}}

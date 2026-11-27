@@ -239,7 +239,7 @@ function renderHub(){const a=S.account;
 $('profChip').textContent=profName();$('lvlBadge').textContent='УР. '+a.level;
 $('xpFill').style.width=clamp(a.xp/xpNeed(a.level)*100,0,100)+'%';$('xpText').textContent=a.xp+' / '+xpNeed(a.level)+' XP';
 $('btnContinue').disabled=!hasRun;
-const [wa,wb,wc]=loadoutW(),sk=curSkin(),la=$('loA'),lb=$('loB'),lc=$('loC'),ls=$('loSkin');
+const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]),sk=curSkin(),la=$('loA'),lb=$('loB'),lc=$('loC'),ls=$('loSkin');
 la.querySelector('.ln2').textContent=wa.name;lb.querySelector('.ln2').textContent=wb.name;lc.querySelector('.ln2').textContent=wc.name;ls.querySelector('.ln2').textContent=sk.name;
 gunIcon(la.querySelector('canvas'),wa,1.7);gunIcon(lb.querySelector('canvas'),wb,1.7);gunIcon(lc.querySelector('canvas'),wc,1.7);
 const sc=ls.querySelector('canvas'),scc=sc.getContext('2d');scc.setTransform(1,0,0,1,0,0);scc.clearRect(0,0,sc.width,sc.height);
@@ -251,9 +251,9 @@ const t=matchMedia('(pointer:coarse)').matches||isTouch;
 $('kDesk').style.display=t?'none':'flex';$('kTouch').style.display=t?'flex':'none';}
 function setLoadout(slot,id){const w=WMAP[id];if(!w||!wUnlocked(w))return;if((slot===2)!==isSlot3Weapon(w))return;
 for(let i=0;i<S.loadout.length;i++)if(i!==slot&&S.loadout[i]===id)S.loadout[i]=S.loadout[slot];
-  S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast('Экипировано: '+WMAP[id].name,1.5);syncHUD();}
+  S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast((hasRun?'Экипировано для следующего забега: ':'Экипировано: ')+WMAP[id].name,1.5);syncHUD();}
 function setArsenalFilter(f){arsF=f;for(const x of $('arsFilter').children)x.classList.toggle('on',x.dataset.f===f);renderArsenal();}
-function renderArsenal(){const [wa,wb,wc]=loadoutW();$('arsA').textContent=wa.name;$('arsB').textContent=wb.name;$('arsC').textContent=wc.name;
+function renderArsenal(){const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]);$('arsA').textContent=wa.name;$('arsB').textContent=wb.name;$('arsC').textContent=wc.name;
 const list=WEAPONS.filter(w=>arsF==='all'||(arsF==='melee'?isSlot3Weapon(w):w.cls===arsF)),BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
 $('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=isSlot3Weapon(w)?[2]:[0,1];
 const cls=w.cls==='energy'?'en':w.cls==='exotic'?'ex':w.cls==='grenade'?'gr':w.cls==='melee'?'me':w.cls==='boom'?'bo':'';

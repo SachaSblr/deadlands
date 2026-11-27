@@ -17,14 +17,18 @@ while(drones.length<st.droneN)drones.push({a:rand(TAU),cd:rand(.2,.9)});
 while(drones.length>st.droneN)drones.pop();}
 const magSize=w=>Math.max(1,Math.round(w.mag*st.mag));
 function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null};}
-function loadoutW(){return[WMAP[S.loadout[0]]||WEAPONS[0],WMAP[S.loadout[1]]||WEAPONS[1],WMAP[S.loadout[2]]||WMAP[SLOT3_DEFAULT]||WMAP.bat];}
+function loadoutW(){
+  const src=(run&&Array.isArray(run.loadout))?run.loadout:S.loadout;
+  return[WMAP[src[0]]||WEAPONS[0],WMAP[src[1]]||WEAPONS[1],WMAP[src[2]]||WMAP[SLOT3_DEFAULT]||WMAP.bat];
+}
 function resetW(){ws=loadoutW().map(w=>({ammo:Math.max(1,Math.round(w.mag*(st.mag||1))),res:w.res===null?null:Math.round(w.res),rel:0,cd:0}));curW=0;swapCd=0;bloom=0;}
 function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
 function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
-player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;resetW();
-run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,diff:DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal',boss:null,bosses:0,xp:0};
+player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
+run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,diff:DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal',boss:null,bosses:0,xp:0,loadout:[...S.loadout]};
+resetW();
 rerolls=2;for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;
 tut=S.account.games===0?[{t:1,m:isTouch?'Левый стик — движение':'WASD — движение, мышь — прицел'},{t:5,m:isTouch?'Правый стик — прицел и огонь':'ЛКМ — огонь · R — перезарядка'},{t:9,m:'SHIFT — рывок даёт неуязвимость'},{t:14,m:'После волны — выбор улучшения. Собирай билд!'},{t:19,m:'Рекорд уходит в мировой онлайн-топ после смерти'}]:null;}
