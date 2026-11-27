@@ -67,6 +67,7 @@ if(dist2(x,y,e.x,e.y)<Math.pow(r+e.r,2)){e.freeze=Math.max(e.freeze||0,dur);burs
 function damageProp(o,dmg,tool){if(!o||o.dead||o.hp===undefined)return false;
 o.hp-=dmg;o.flash=.16;o.shake=.22;
 if(o.kind==='boulder')chips(o.x,o.y,5,190,.55,3.2,'#85929e');
+else if(o.kind==='cactus'){chips(o.x,o.y-o.size*.45,5,140,.5,2.6,'#2e8b3c');}
 else if(o.kind==='tree'){const lc=o.style==='autumn'?'#e68a1e':'#2e8b3c';
 chips(o.x,o.y-o.th*.35,5,140,.5,2.6,'#7a4a22');burst(o.x,o.y-o.th*.55,'leaf',7,120,.9,3.5,lc);}
 A.play('meleeHit');
@@ -80,6 +81,8 @@ const info=ORE[o.ore];
   if(info){if(run){run.score+=info[1];run.xp+=info[2];}addXp(info[2]);
   FL(o.x,o.y-o.size*.8,'+Руда!',info[0],true);A.play('up');}
 if(Math.random()<.4)drop(choice(['medkit','ammo']),o.x+rand(-12,12),o.y+rand(-12,12));}
+else if(o.kind==='cactus'){
+chips(o.x,o.y-o.size*.45,16,220,.8,4,'#2e8b3c');burst(o.x,o.y-o.size*.55,'leaf',14,180,.8,4,'#7bc86c');}
 else if(o.kind==='tree'){
 const lc=o.style==='autumn'?'#e68a1e':o.style==='pine'?'#1e5731':'#2e8b3c';
 chips(o.x,o.y-o.th*.4,14,220,.8,4,'#7a4a22');burst(o.x,o.y-o.th*.65,'leaf',26,220,1.5,5,lc);
@@ -121,7 +124,7 @@ if(def){A.play('crit');hits+=def;LT(player.x,player.y,90,.7,.12);}}
 for(const o of nearObjs(player.x,player.y,w.range+40)){if(o.dead||o.hp===undefined)continue;
 if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))continue;
 if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
-else if(o.kind==='tree'&&w.chop&&damageProp(o,w.dmg,'chop'))hits++;}
+else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,'chop'))hits++;}
 if(hits&&run){run.hits++;S.account.hits++;}}
 function explode(x,y,r,dmg,src,o){o=o||{};LT(x,y,r*1.8,1,.34);
 P({type:'ring',x,y,vx:0,vy:0,life:.42,size:r*1.15,col:o.col||'#ffb020',ph:0,rot:0,vr:0,z:0,vz:0});
@@ -265,7 +268,13 @@ if(u.id==='mag')for(let k=0;k<ws.length;k++)ws[k].ammo=Math.min(magSize(loadoutW
 A.play('up');toast(u.i+' '+u.n+' — '+u.d,3);FL(player.x,player.y-34,u.n,'#8dff3a',true);
 burst(player.x,player.y,'heal',14,110,.8,5,'#8dff3a');LT(player.x,player.y,220,.9,.5);nextWave();}
 function nextWave(){run.wave++;run.phase='inter';run.phaseT=4.5;mode='play';saveRun();showScreen(null);}
-function darkness(){const t=(wTime/240+.18)%1,sun=Math.sin(t*TAU);return sun>0?0:clamp(-sun,0,1)*.72;}
+function darkness(){
+const t=(wTime/240+.18)%1;
+if(t>=.08&&t<.42)return 0;
+if(t<.08)return(1-t/.08)*.35;
+if(t<.58)return((t-.42)/.16)*.62;
+if(t>.92)return(.35+(1-(t-.92)/.08)*.27);
+return .62;}
 function dayInfo(){const t=(wTime/240+.18)%1;if(t<.08)return['Рассвет','#ffb020'];if(t<.42)return['День','#ffd23f'];if(t<.58)return['Закат','#ff9a3c'];return['Ночь','#3fd6ff'];}
 function updateBoss(e,dt,night){const p=player,dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
 e.phase=e.hp/e.maxhp<.4?2:1;e.kx*=Math.exp(-5*dt);e.ky*=Math.exp(-5*dt);

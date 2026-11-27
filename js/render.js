@@ -202,7 +202,24 @@ if(e.freeze>0){ctx.globalAlpha=.35;ctx.fillStyle='#9be7ff';ctx.beginPath();ctx.e
 if(e.flash>0){ctx.globalAlpha=Math.min(1,e.flash*8);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,bob-e.r*.2,e.r,e.r*1.2,0,0,TAU);ctx.fill();ctx.globalAlpha=1;}
 ctx.restore();}
 function drawObj(o){
-if(o.kind==='tree'){const tr=o.size*.24;
+if(o.kind==='cactus'){
+ctx.save();if(o.shake>0)ctx.translate(rand(-2,2)*o.shake*4,rand(-1.5,1.5)*o.shake*4);
+const tr=o.size*.24,top=o.size*.9;
+ctx.fillStyle='rgba(20,40,18,.42)';ctx.beginPath();ctx.ellipse(o.x+4,o.y+5,tr*1.5,tr*.7,0,0,TAU);ctx.fill();
+for(const a of o.arms||[]){const ax=o.x+a.side*tr*1.05,ay=o.y+a.dy;
+ctx.fillStyle='#2e7d32';ctx.fillRect(Math.min(ax,o.x),ay-tr*.4,Math.abs(ax-o.x),tr*.8);
+rr(ctx,ax-tr*.45,ay-a.h,tr*.9,a.h+tr*.5,tr*.45);ctx.fill();ctx.strokeStyle='#1b5e20';ctx.lineWidth=1;ctx.stroke();}
+ctx.fillStyle='#2e7d32';rr(ctx,o.x-tr,o.y-top,tr*2,top,tr);ctx.fill();
+ctx.strokeStyle='#1b5e20';ctx.lineWidth=1.4;
+for(let i=-2;i<=2;i++){const rx=o.x+i*tr*.32;ctx.beginPath();ctx.moveTo(rx,o.y-top+tr*.5);ctx.lineTo(rx,o.y-tr*.2);ctx.stroke();}
+ctx.strokeStyle='#c8e6a0';ctx.lineWidth=1;
+for(let j=0;j<8;j++){const yy=o.y-top+4+j*(top-8)/8;for(let i=-2;i<=2;i+=2){const xx=o.x+i*tr*.32;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+i*2.5,yy-2.5);ctx.stroke();}}
+if(o.flower){const fy=o.y-top-tr*.25;ctx.fillStyle=o.flower;
+for(let i=0;i<5;i++){const a=TAU*i/5;ctx.beginPath();ctx.ellipse(o.x+Math.cos(a)*tr*.42,fy+Math.sin(a)*tr*.42,tr*.34,tr*.22,a,0,TAU);ctx.fill();}
+ctx.fillStyle='#ffe082';ctx.beginPath();ctx.arc(o.x,fy,tr*.22,0,TAU);ctx.fill();}
+if(o.flash>0){ctx.globalAlpha=Math.min(.75,o.flash*4);ctx.fillStyle='#fff';rr(ctx,o.x-tr,o.y-top,tr*2,top,tr);ctx.fill();ctx.globalAlpha=1;}
+o.flash=Math.max(0,o.flash-.016);o.shake=Math.max(0,o.shake-.024);ctx.restore();}
+else if(o.kind==='tree'){const tr=o.size*.24;
 ctx.save();if(o.shake>0)ctx.translate(rand(-2.5,2.5)*o.shake*4,rand(-2,2)*o.shake*4);
 ctx.fillStyle='#3b2615';ctx.beginPath();ctx.ellipse(o.x,o.y,tr,tr*.75,0,0,TAU);ctx.fill();
 ctx.fillStyle='#4d331d';ctx.fillRect(o.x-tr,o.y-o.th,tr*2,o.th);
@@ -212,12 +229,20 @@ for(let i=0;i<3;i++){const yy=o.y-o.th*(.25+i*.25);ctx.beginPath();ctx.moveTo(o.
 ctx.fillStyle='#3b2615';ctx.beginPath();ctx.ellipse(o.x-tr,o.y+1,tr*.6,tr*.35,0,0,TAU);ctx.ellipse(o.x+tr,o.y+1,tr*.6,tr*.35,0,0,TAU);ctx.fill();
 if(o.flash>0){ctx.globalAlpha=Math.min(.75,o.flash*4);ctx.fillStyle='#fff';ctx.fillRect(o.x-tr,o.y-o.th,tr*2,o.th);ctx.globalAlpha=1;}
 o.flash=Math.max(0,o.flash-.016);o.shake=Math.max(0,o.shake-.024);ctx.restore();}
-else if(o.kind==='bush'){const sc=1+Math.sin(o.rustle*26)*.07*o.rustle;o.rustle=Math.max(0,o.rustle-.016);
-ctx.fillStyle='rgba(20,40,18,.4)';ctx.beginPath();ctx.ellipse(o.x+4,o.y+6,o.size*.85,o.size*.5,0,0,TAU);ctx.fill();
+else if(o.kind==='bush'){const sc=1+Math.sin(o.rustle*26)*.07*o.rustle,snow=o.style==='snow',dry=o.style==='savanna';
+const touched=o.rustle>0;
+if(snow&&touched&&!o._snowTouched&&typeof burst==='function'){const q=Math.max(6,o.size*.35),c=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));
+const inSnow=!!c&&biomeAt(o.x,o.y)==='snow'&&biomeAt(o.x+q,o.y)==='snow'&&biomeAt(o.x-q,o.y)==='snow'&&biomeAt(o.x,o.y+q)==='snow'&&biomeAt(o.x,o.y-q)==='snow';
+if(inSnow)burst(o.x,o.y-o.size*.35,'frost',7,70,.7,3,'#dce8f0');}
+o._snowTouched=touched;o.rustle=Math.max(0,o.rustle-.016);
+ctx.fillStyle=snow?'rgba(30,55,72,.32)':'rgba(20,40,18,.4)';ctx.beginPath();ctx.ellipse(o.x+4,o.y+6,o.size*.85,o.size*.5,0,0,TAU);ctx.fill();
 ctx.save();ctx.translate(o.x,o.y);ctx.scale(sc,sc);
-for(const b of o.blobs){ctx.fillStyle='#1e6b2b';ctx.beginPath();ctx.ellipse(b.dx,b.dy,b.r,b.r*.85,0,0,TAU);ctx.fill();}
-for(const b of o.blobs){ctx.fillStyle='#2e8b3c';ctx.beginPath();ctx.ellipse(b.dx-2,b.dy-3,b.r*.7,b.r*.6,0,0,TAU);ctx.fill();}
-for(const b of o.berries){ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.arc(b.dx,b.dy,2.3,0,TAU);ctx.fill();ctx.fillStyle='#fadbd8';ctx.beginPath();ctx.arc(b.dx-.7,b.dy-.8,.9,0,TAU);ctx.fill();}
+const dark=snow?'#7f96a6':dry?'#6e662a':'#1e6b2b',light=snow?'#dce8f0':dry?'#8c8238':'#2e8b3c';
+for(const b of o.blobs){ctx.fillStyle=dark;ctx.beginPath();ctx.ellipse(b.dx,b.dy,b.r,b.r*.85,0,0,TAU);ctx.fill();}
+for(const b of o.blobs){ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(b.dx-2,b.dy-3,b.r*.7,b.r*.6,0,0,TAU);ctx.fill();}
+if(snow)for(const b of o.blobs){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(b.dx-1,b.dy-b.r*.5,b.r*.75,b.r*.4,0,0,TAU);ctx.fill();}
+for(const b of o.berries||[]){if(snow){ctx.fillStyle='#5dade2';ctx.beginPath();ctx.arc(b.dx,b.dy,1.9,0,TAU);ctx.fill();ctx.fillStyle='#d6eaf8';ctx.beginPath();ctx.arc(b.dx-.6,b.dy-.7,.7,0,TAU);ctx.fill();}
+else if(!dry){ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.arc(b.dx,b.dy,2.3,0,TAU);ctx.fill();ctx.fillStyle='#fadbd8';ctx.beginPath();ctx.arc(b.dx-.7,b.dy-.8,.9,0,TAU);ctx.fill();}}
 ctx.restore();}
 else if(o.kind==='boulder'){ctx.save();if(o.shake>0)ctx.translate(rand(-2,2)*o.shake*4,rand(-1.5,1.5)*o.shake*4);
 ctx.fillStyle='rgba(20,40,18,.45)';ctx.beginPath();ctx.ellipse(o.x+5,o.y+7,o.size*.95,o.size*.65,0,0,TAU);ctx.fill();
@@ -269,10 +294,16 @@ let tr=false;const chk=e=>Math.abs(e.x-o.x)<o.size*1.15&&(e.y-o.y)>-o.size*1.5&&
 if(player&&mode!=='menu'&&chk(player))tr=true;
 if(!tr)for(const e of enemies)if(chk(e)){tr=true;break;}
 ctx.globalAlpha=tr?.45:1;
-if(o.style==='pine'){const L=[[o.size*1.15,'#153d22',0],[o.size*.85,'#1e5731',.25],[o.size*.55,'#297342',.5]];
+if(o.style==='pine'||o.style==='snowpine'){const sn=o.style==='snowpine';
+const L=sn?[[o.size*1.15,'#123521',0],[o.size*.85,'#1a4a2b',.25],[o.size*.55,'#246238',.5]]:[[o.size*1.15,'#153d22',0],[o.size*.85,'#1e5731',.25],[o.size*.55,'#297342',.5]];
 for(let i=0;i<3;i++){const lr=L[i][0],ly=py-L[i][2]*o.size*.35;ctx.fillStyle=L[i][1];ctx.beginPath();
 for(let j=0;j<18;j++){const a=Math.PI*j/9+i*.35,r=j%2===0?lr:lr*.36,x=px+Math.cos(a)*r,y=ly+Math.sin(a)*r;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-ctx.closePath();ctx.fill();}}
+ctx.closePath();ctx.fill();
+if(sn){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(px,ly-lr*.28,lr*.62,lr*.22,0,0,TAU);ctx.fill();}}}
+else if(o.style==='acacia'){
+ctx.fillStyle='#5c7a29';ctx.beginPath();ctx.ellipse(px,py-o.size*.16,o.size*1.25,o.size*.38,0,0,TAU);ctx.fill();
+ctx.fillStyle='#739434';ctx.beginPath();ctx.ellipse(px,py-o.size*.28,o.size*1.05,o.size*.3,0,0,TAU);ctx.fill();
+ctx.strokeStyle='#4f6b22';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px-o.size*.7,py+o.size*.06);ctx.quadraticCurveTo(px,py-o.size*.42,px+o.size*.7,py+o.size*.04);ctx.stroke();}
 else{const d=o.style==='autumn'?'#9e4714':'#195e24',l=o.style==='autumn'?'#e68a1e':'#278535';
 for(const b of o.blobs){ctx.fillStyle=d;ctx.beginPath();ctx.arc(px+b.dx,py+b.dy,b.r,0,TAU);ctx.fill();}
 for(const b of o.blobs){ctx.fillStyle=l;ctx.beginPath();ctx.arc(px+b.dx-2,py+b.dy-3,b.r*.85,0,TAU);ctx.fill();}}
@@ -353,7 +384,7 @@ for(const r of ripples){const k=r.t/r.life;ctx.strokeStyle='rgba(174,214,241,'+(
 for(const k of pickups)drawPickup(k);
 const objs=[];
 for(const c of vis)for(const o of c.objs){if(o.dead||o.x<L-60||o.x>R+60||o.y<T-90||o.y>B+90)continue;objs.push(o);
-if(o.kind==='tree'){ctx.fillStyle='rgba(20,40,18,.42)';ctx.beginPath();ctx.ellipse(o.x+14,o.y+18,o.size*.95,o.size*.55,0,0,TAU);ctx.fill();}}
+if(o.kind==='tree'||o.kind==='cactus'){ctx.fillStyle='rgba(20,40,18,.42)';ctx.beginPath();ctx.ellipse(o.x+14,o.y+18,o.size*.95,o.size*.55,0,0,TAU);ctx.fill();}}
 drawParts(false);
 const rl=[];
 for(const o of objs)rl.push({y:o.y,f:()=>drawObj(o)});
@@ -458,6 +489,8 @@ ctx.font=(13*s)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='
 if(build[u.id]>1){ctx.font='800 '+(8*s)+'px Rubik,sans-serif';ctx.fillStyle=col;ctx.fillText(build[u.id],cxp+21*s,cyp+9*s);}
 ctx.textAlign='left';cxp+=30*s;if(cxp>maxX){cxp=startX;cyp+=30*s;}}}
 if(run){const rx=W-16;let ry=76;ctx.textAlign='right';
+const pw=Math.min(210*s,W*.46),ph=112*s+18;
+ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,W-8-pw,60,pw,ph,10*s);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
 ctx.font=(19*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle=isBossWave(run.wave)?'#ff5d40':'#ffb020';ctx.fillText('ВОЛНА '+run.wave,rx,ry);ry+=17*s;
 ctx.font='700 '+(11*s)+'px Rubik,sans-serif';
 if(run.phase==='inter'){ctx.fillStyle='#3fd6ff';ctx.fillText('следующая через '+Math.ceil(run.phaseT)+'с',rx,ry);}
