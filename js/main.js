@@ -448,7 +448,7 @@ document.body.classList.toggle('playing',mode==='play');document.body.classList.
 if(n==='hub')renderHub();
 if(n==='pause'&&run){$('pWave').textContent=run.wave;$('pScore').textContent=run.score;$('pTime').textContent=fmtTime(run.time);$('pChips').innerHTML=chipsHTML();}
 if(n==='hub'&&!S.tutDone)startMenuTour();else if(n!=='hub'&&menuTour!==null){hideTutBox();menuTour=null;}}
-function showTab(t){menuTab=t;
+function showTab(t){menuTab=t;if(t!=='stats')stopBestiaryTimer();
 for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===t);
 for(const el of document.querySelectorAll('.tab'))el.classList.toggle('on',el.id==='tab-'+t);
 if(t==='arsenal')renderArsenal();if(t==='skins')renderSkins();if(t==='leaders'){updatePending();renderLeaders();}
@@ -713,7 +713,32 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
     $('lbStatus').textContent='💾 Локальное хранилище';
     renderLocalList();}
 }
+let bestiarySub='summary',bestiaryArm=0,bestiaryTimer=null;
+const BESTIARY_ARMS=[null,'pipe','gun'],BESTIARY_ARM_LABELS=['Без оружия','Ржавая труба','Пистолет'],BESTIARY_ENEMY_THRESHOLDS=[5,25,50],BESTIARY_BOSS_THRESHOLDS=[2,5];
+function stopBestiaryTimer(){if(bestiaryTimer){clearInterval(bestiaryTimer);bestiaryTimer=null;}}
+function startBestiaryTimer(){stopBestiaryTimer();bestiaryTimer=setInterval(()=>{if(menuTab!=='stats'||bestiarySub!=='bestiary'){stopBestiaryTimer();return;}bestiaryArm=(bestiaryArm+1)%BESTIARY_ARMS.length;renderBestiary();},6000);}
+function syncStatsSub(){for(const b of $('statsSubSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.sub===bestiarySub);
+  $('statsSummaryView').style.display=bestiarySub==='summary'?'':'none';
+  $('statsBestiaryView').style.display=bestiarySub==='bestiary'?'':'none';}
+function bestiarySkills(info,kills,isBoss){const need=isBoss?BESTIARY_BOSS_THRESHOLDS:BESTIARY_ENEMY_THRESHOLDS;
+  return info.map((s,i)=>{const n=need[i]||need[need.length-1],open=kills>=n,pct=clamp(kills/n*100,0,100).toFixed(1);
+    return '<div class="bs '+(open?'open':'locked')+'"><span class="bi">'+(open?'✓':'🔒')+'</span><span class="bt"><span>'+(open?esc(s):'Откроется на '+n+' уб. ('+kills+' / '+n+')')+'</span>'+(open?'':'<span class="bp"><i style="width:'+pct+'%"></i></span>')+'</span></div>';}).join('');}
+function bestiaryCard(id,name,stats,info,kills,kind,wave,arm,armLabel){const unknown=!kills;
+  const title=unknown?(kind==='boss'?'❓ Неизвестный босс · волна '+wave:'❓ Неизвестный враг'):name;
+  const avatar=unknown?'<div class="bcard-ava silhouette">❓</div>':'<canvas class="bcard-ava" width="68" height="68" data-best="'+kind+'" data-id="'+esc(id)+'" data-arm="'+esc(arm||'')+'"></canvas>';
+  const sub=unknown?(kind==='boss'?'Пока не побеждён':'Пока не встречен'):'Убито: '+kills+(wave?' · волна '+wave:'');
+  return '<div class="bcard'+(unknown?' unknown':'')+'"><div class="bhead">'+avatar+'<div class="bmeta"><div class="bn">'+esc(title)+'</div><div class="bk">'+esc(sub)+'</div>'+(unknown||!armLabel?'':'<div class="bvariant">'+esc(armLabel)+'</div>')+'</div></div>'+
+    (unknown?'':'<div class="bcard-stats">'+stats.map(x=>'<div class="bstat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div><div class="bcard-skills">'+bestiarySkills(info,kills,kind==='boss')+'</div>')+'</div>';}
+function renderBestiary(){const a=S.account;
+  $('bestEnemiesGrid').innerHTML=Object.keys(ET).map(id=>{const t=ET[id],kills=a.byEnemy[t.name]||0,armed=id==='walker'||id==='runner';
+    return bestiaryCard(id,t.name,[['HP',t.hp],['Скорость',t.spd],['Урон',t.dmg],['Очки',t.score]],BESTIARY_INFO[id]||[],kills,'enemy',0,armed?BESTIARY_ARMS[bestiaryArm]:null,armed?BESTIARY_ARM_LABELS[bestiaryArm]:'');}).join('');
+  $('bestBossesGrid').innerHTML=BOSSES.map((b,idx)=>{const wave=(idx+1)*5,kills=a.byEnemy[b.name]||0;
+    return bestiaryCard(b.id,b.name,[['HP',b.hp],['Скорость',b.spd],['Урон',26],['Очки',400+120*idx]],BESTIARY_INFO[b.id]||[],kills,'boss',wave,null,'');}).join('');
+  for(const cnv of document.querySelectorAll('#statsBestiaryView canvas[data-best]'))bestiaryPortrait(cnv,cnv.dataset.best,cnv.dataset.id,cnv.dataset.arm||null);}
 function renderStats(){const a=S.account,acc=a.shots>0?Math.min(100,a.hits/a.shots*100).toFixed(1)+'%':'—';
+  syncStatsSub();
+  if(bestiarySub==='bestiary'){renderBestiary();startBestiaryTimer();return;}
+  stopBestiaryTimer();
   const avgScore=a.games>0?Math.round(S.records.reduce((s,r)=>s+(Number(r.score)||0),0)/Math.max(1,S.records.length)):0;
   const cells=[['Забегов',a.games,''],['Убийств',a.kills,''],['Рекорд',a.bestScore,'acid'],['Лучшая волна',a.bestWave,'acid'],['Макс. серия',a.maxCombo,'blood'],['Боссов',a.bosses,'gold'],['Время в игре',fmtTime(a.totalTime),''],['Точность',acc,''],['Средний счёт',avgScore,''],['Уровень',a.level,'acid']];
 $('statGrid').innerHTML=cells.map(x=>'<div class="cell"><div class="l">'+x[0]+'</div><div class="v '+x[2]+'">'+x[1]+'</div></div>').join('');
@@ -754,10 +779,10 @@ const normalNames=new Set(Object.keys(ET).map(k=>ET[k].name)),normalKills={};
 for(const [name,n] of Object.entries(a.byEnemy))if(normalNames.has(name))normalKills[name]=n;
 bars($('eBars'),normalKills,ec);
 const bossCounts=BOSSES.map(b=>a.byEnemy[b.name]||0),maxBossKills=Math.max(1,...bossCounts),totalBossKills=bossCounts.reduce((s,n)=>s+n,0)||1;
-$('bBars').innerHTML=BOSSES.map((b,idx)=>{const wNum=(idx+1)*5,cnt=bossCounts[idx];
-if(cnt>0)return `<div class="hbar"><span class="bl">${esc(b.name)}</span><span class="bt"><span class="bf" style="width: ${(cnt/maxBossKills*100).toFixed(1)}%;background:${b.col};color:${b.col}"></span></span><span class="bv" style="color:${b.col}">${cnt} <small style="opacity:.7">(${Math.round(cnt/totalBossKills*100)}%)</small></span></div>`;
-return `<div class="hbar" style="opacity:.48"><span class="bl">${esc(b.name)}</span><span class="bt"><span class="bf" style="width:0%;background:${b.col};color:${b.col}"></span></span><span class="bv" style="color:${b.col}">0 · в.${wNum}</span></div>`;
-}).join('');}
+$('bBars').innerHTML=bossCounts.some(n=>n>0)?BOSSES.map((b,idx)=>{const cnt=bossCounts[idx];
+if(cnt<=0)return '';
+return `<div class="hbar"><span class="bl">${esc(b.name)}</span><span class="bt"><span class="bf" style="width: ${(cnt/maxBossKills*100).toFixed(1)}%;background:${b.col};color:${b.col}"></span></span><span class="bv" style="color:${b.col}">${cnt} <small style="opacity:.7">(${Math.round(cnt/totalBossKills*100)}%)</small></span></div>`;
+}).join(''):'<div class="empty" style="padding:8px 0">Пока пусто</div>';}
 function syncSettings(){$('tglSound').checked=S.settings.sound;
 $('volRange').value=Math.round(S.settings.volume*100);$('volVal').textContent=Math.round(S.settings.volume*100)+'%';
 $('tglShake').checked=S.settings.shake;$('tglDmg').checked=S.settings.dmg;
@@ -771,7 +796,7 @@ let slots=[];
 function buildSlots(){const bar=$('weaponbar');bar.innerHTML='';slots=[];
 loadoutW().forEach((w,i)=>{const b=document.createElement('button');b.className='ws';
 b.innerHTML='<span class="k">'+(i+1)+'</span><canvas width="168" height="52"></canvas><span class="n">'+w.name+'</span><span class="a"></span><i class="rl"></i>';
-b.onclick=()=>{if(mode==='play')selectW(i);};bar.appendChild(b);gunIcon(b.querySelector('canvas'),w,1.55);
+b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') { selectW(i); tutAction('swap'); } });bar.appendChild(b);gunIcon(b.querySelector('canvas'),w,1.55);
 slots.push({el:b,a:b.querySelector('.a'),rl:b.querySelector('.rl'),last:''});});}
 function syncHUD(){if(!run||!player||!slots.length)return;const lw=loadoutW();
 for(let i=0;i<lw.length;i++){const w=lw[i],s=ws[i],sl=slots[i];
@@ -786,7 +811,7 @@ function startGame(){clearRun();initRun();hideTutBox();menuTour=null;buildSlots(
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
 if(!S.tutDone)beginCombatTutorial();saveRun();}
-function pauseGame(){if(mode!=='play')return;mode='pause';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;save();saveRun();showScreen('pause');}
+function pauseGame(){if(mode!=='play')return;mode='pause';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
 if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
 function finishRun(){clearRun();hasRun=false;mode='over';tScale=1;hideTutBox();runTut=null;menuTour=null;const a=S.account;a.games++;
@@ -800,6 +825,7 @@ $('oTime').textContent=fmtTime(run.time);$('oAcc').textContent=(run.shots>0?Math
 $('oCombo').textContent='×'+run.maxChain;$('oXp').textContent='+'+run.xp+' XP · уровень аккаунта '+a.level;
 $('oChips').innerHTML=chipsHTML();showScreen('over');
 sendOnlineScore({playerName:profName(),score:run.score,wave:run.wave,kills:run.kills,time:run.time,shots:run.shots,difficulty:run.diff,gamePace:S.settings.speed<1?'slow':'normal',loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});}
+$('statsSubSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.play('click');bestiarySub=b.dataset.sub;renderStats();});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tabbtn');if(!b)return;A.play('click');showTab(b.dataset.t);});
 $('btnTutNext').onclick=()=>{A.play('click');if(runTut){if(runTut.step===COMBAT_TUT.length-1)finishCombatTutorial();else nextCombatTut();}else if(menuTour===0)showMenuTutStep(1);else nextMenuTut();};
 $('btnTutSkip').onclick=()=>{A.play('click');skipTutorial();};

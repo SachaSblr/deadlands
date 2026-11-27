@@ -1,6 +1,7 @@
 "use strict";
 
-const cv=$('cv'),ctx=cv.getContext('2d'),lcv=document.createElement('canvas'),lx=lcv.getContext('2d');
+const cv=$('cv'),screenCtx=cv.getContext('2d'),lcv=document.createElement('canvas'),lx=lcv.getContext('2d');
+let ctx=screenCtx;
 
 function shade(hex,f){const h=hex.replace('#','');return 'rgb('+clamp(Math.round(parseInt(h.substr(0,2),16)*f),0,255)+','+clamp(Math.round(parseInt(h.substr(2,2),16)*f),0,255)+','+clamp(Math.round(parseInt(h.substr(4,2),16)*f),0,255)+')';}
 function poly(c,pts,fill,stroke,lw){c.beginPath();for(let i=0;i<pts.length;i++){const p=pts[i];if(i)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);}c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1;c.stroke();}}
@@ -374,6 +375,16 @@ else{
 ctx.globalCompositeOperation='source-over';for(let i=0;i<6;i++){const sx=(i%2?-1:1)*(18+eo*34),sy=-24-(i%3)*18;ctx.globalAlpha=a*.22;ctx.fillStyle='#5a6a5a';ctx.beginPath();ctx.ellipse(sx,sy,18+eo*10,13+eo*8,0,0,TAU);ctx.fill();}
 ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a*.75;ctx.strokeStyle='#8dff3a';ctx.lineWidth=1.5;const sy=-10+Math.sin(wTime*6)*eo*40;ctx.beginPath();ctx.moveTo(-70,sy);ctx.lineTo(70,sy);ctx.stroke();
 for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-60+i*24,sy-4);ctx.lineTo(-60+i*24,sy+4);ctx.stroke();}}
+ctx.restore();}
+if(p.chillT>0){const k=clamp(p.chillT/2,0,1)*(.72+.28*Math.sin(wTime*5));
+ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.3*k;
+const fg=ctx.createRadialGradient(0,12,3,0,12,42);fg.addColorStop(0,'rgba(127,227,255,.5)');fg.addColorStop(1,'rgba(127,227,255,0)');
+ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(0,12,42,20,0,0,TAU);ctx.fill();
+ctx.strokeStyle='#9be7ff';ctx.lineWidth=1.4;
+for(let i=0;i<3;i++){ctx.globalAlpha=.28*k*(1-i*.18);const rr=19+i*11+Math.sin(wTime*4+i)*3;ctx.beginPath();ctx.ellipse(0,14,rr,rr*.38,0,0,TAU);ctx.stroke();}
+ctx.globalAlpha=.75*k;ctx.fillStyle='#dff3ff';
+for(let i=0;i<8;i++){const ang=wTime*2+i*TAU/8,r=18+(i%3)*9,sx=Math.cos(ang)*r,sy=12+Math.sin(ang)*r*.34+Math.sin(wTime*6+i)*2;
+ctx.beginPath();ctx.moveTo(sx,sy-2.4);ctx.lineTo(sx+2.4,sy);ctx.lineTo(sx,sy+2.4);ctx.lineTo(sx-2.4,sy);ctx.closePath();ctx.fill();}
 ctx.restore();}
 if(p.inv>0&&Math.sin(wTime*30)>0)ctx.globalAlpha=.55;
 if(p.dashT>0)ctx.rotate(Math.sin(wTime*40)*.05);
@@ -1043,4 +1054,24 @@ function skinAvatar(cnv,sk){
   c.save();c.translate(w/2,h*1.06);c.scale(1.1,1.1);
   drawDude(c,sk||SKINS[0],.7,-.35,{w:null,rel:0,muz:0,water:false,flash:0});
   c.restore();
+}
+function bestiaryPortrait(cnv,kind,id,arm){const c=cnv.getContext('2d'),w=cnv.width||68,h=cnv.height||68;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+  const scratch=bestiaryPortrait._scratch||(bestiaryPortrait._scratch=document.createElement('canvas')),sc=bestiaryPortrait._ctx||(bestiaryPortrait._ctx=scratch.getContext('2d',{willReadFrequently:true}));
+  const sw=180,sh=180;
+  if(scratch.width!==sw||scratch.height!==sh){scratch.width=sw;scratch.height=sh;}
+  sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,sw,sh);
+  let e;
+  if(kind==='boss'){const b=BOSSES.find(x=>x.id===id)||BOSSES[0];
+    e={type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x:sw/2,y:sh*.58,r:b.r,hp:b.hp,maxhp:b.hp,spd:b.spd,step:.9,ph:1.2,flash:0,freeze:0,burn:0,wind:0,chg:0,spawnT:0,inWater:false,ovenTimer:0};}
+  else{const t=ET[id]||ET.walker;
+    e={type:id,x:sw/2,y:sh*.66,r:t.r,hp:t.hp,maxhp:t.hp,spd:t.spd,dmg:t.dmg,score:t.score,step:1.1,ph:1.4,arm:arm||null,wind:0,chg:0,lunge:0,flash:0,freeze:0,burn:0,spawnT:0,latched:false,inWater:false,elite:false,hpShow:0,ovenTimer:0};}
+  const oldCtx=ctx,oldPlayer=player;
+  try{ctx=sc;player={x:e.x+60,y:e.y-20,dir:0};if(kind==='boss')drawBoss(e);else drawEnemy(e);}
+  finally{ctx=oldCtx;player=oldPlayer;}
+  const data=sc.getImageData(0,0,sw,sh).data;let minX=sw,minY=sh,maxX=-1,maxY=-1;
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++)if(data[(y*sw+x)*4+3]>12){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y;}
+  if(maxX<0){minX=0;minY=0;maxX=1;maxY=1;}
+  const bw=maxX-minX+1,bh=maxY-minY+1,fit=Math.min((w-6)/bw,(h-6)/bh,1.35);
+  c.save();c.translate(w/2,h/2);c.scale(fit,fit);c.drawImage(scratch,minX,minY,bw,bh,-bw/2,-bh/2,bw,bh);c.restore();
 }

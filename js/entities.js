@@ -416,7 +416,21 @@ checkBossUnlocks();
 BAN(e.name+' ПОВЕРЖЕН','+'+bonus+' очков · трофей высокого ранга',e.col);
 if(st.berserk)run.score+=150;else player.hp=Math.min(player.maxhp,player.hp+45);
 const s1=ws[1];if(s1.res!==null)s1.res+=Math.round((loadoutW()[1].res||20)*.5);
-const s3=ws[2];if(s3&&s3.res!==null)s3.res+=3;for(let i=0;i<5;i++)drop(i%2?'ammo':'medkit',e.x+rand(-60,60),e.y+rand(-60,60));}
+const s3=ws[2];if(s3&&s3.res!==null)s3.res+=3;
+const okDrop=(x,y)=>{let solid=false;eachSolid(x,y,9,()=>{solid=true;return true;});return (!isWater(x,y)||isIce(x,y))&&!solid;};
+for(let i=0;i<5;i++){
+const a=rand(TAU);let d=rand(22,60),dx=e.x,dy=e.y,placed=false;
+for(let k=0;k<8;k++){
+dx=e.x+Math.cos(a)*d;dy=e.y+Math.sin(a)*d;
+if(okDrop(dx,dy)){placed=true;break;}
+d*=.7;}
+if(!placed)for(const r of[0,14,28,42]){
+for(let k=0;k<12;k++){
+const ang=a+k*TAU/12;dx=e.x+Math.cos(ang)*r;dy=e.y+Math.sin(ang)*r;
+if(okDrop(dx,dy)){placed=true;break;}}
+if(placed)break;}
+if(!placed){dx=e.x;dy=e.y;}
+drop(i%2?'ammo':'medkit',dx,dy);}}
 function damagePlayer(dmg,src){if(mode!=='play'||player.inv>0||player.dashT>0)return;
 const blocked=player.shieldT>0;let final=dmg*DIFFS[run.diff].dmg*st.dr;if(blocked)final*=.35;
 if(src==='acid'&&S.skin==='stalker')final*=.7;
@@ -564,7 +578,7 @@ let r=Math.random()*tot,pick=cand[0];
 for(let j=0;j<cand.length;j++){r-=wg[j];if(r<=0){pick=cand[j];break;}}
 used.add(pick.id);out.push(pick);}return out;}
 function openUpgrade(bw,bonus){upBoss=bw;cardSet=rollCards(bw);if(!cardSet.length){nextWave();return;}
-mode='upgrade';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;
+mode='upgrade';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;
   $('uTitle').textContent=bw?'ТРОФЕЙ БОССА':'ВОЛНА '+run.wave+' ЗАЧИЩЕНА';$('uTitle').className='pt '+(bw?'gold':'acid');
   $('uSub').textContent=(bw?'Гарантированное редкое улучшение · +':'Бонус +')+bonus+' очков · выбери улучшение (1–3)';
 $('rrLeft').textContent=rerolls;$('btnReroll').disabled=rerolls<=0;renderCards();showScreen('upgrade');}
