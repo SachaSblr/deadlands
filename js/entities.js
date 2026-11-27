@@ -101,7 +101,7 @@ pool(x,y,r,6,'fire');burst(x,y,'fire',20,220,.7,6,'#ff6a2a');A.play('glass');LT(
 if(t==='cryo'){explode(x,y,r,d,g.weapon,{frost:true,knock:false,col:'#9be7ff'});freezeArea(x,y,r,3.5);return;}
 if(t==='acid'){explode(x,y,r*.55,d,g.weapon,{small:true,hurt:false,knock:false,col:'#a8d84f'});
 pool(x,y,r,8,'acid');A.play('acid');return;}
-explode(x,y,r,d,g.weapon,t==='mine'?{col:'#ffb020'}:null);
+explode(x,y,r,d,g.weapon,t==='mine'?{col:'#ffb020',kind:t}:{kind:t});
 if(t==='mine'){shake(.8);flash(.25,'#ffb020');}}
 function swingMelee(w,s){const dir=player.dir,nx=Math.cos(dir),ny=Math.sin(dir),dur=Math.min(.32,w.cd*.85);
 s.ammo=magSize(w);s.cd=w.cd*st.rof;player.sw={t:0,dur,dir,arc:w.arc};
@@ -131,25 +131,33 @@ if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))cont
 if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
 else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,'chop'))hits++;}
 if(hits&&run){run.hits++;S.account.hits++;}}
-function explode(x,y,r,dmg,src,o){o=o||{};const onWater=!o.frost&&isWater(x,y);LT(x,y,r*1.8,1,.34);
-P({type:'ring',x,y,vx:0,vy:0,life:.42,size:onWater?r*1.35:r*1.15,col:onWater?'#e8f6ff':(o.col||'#ffb020'),ph:0,rot:0,vr:0,z:0,vz:0});
+function explode(x,y,r,dmg,src,o){o=o||{};const kind=o.kind||'frag',onWater=!o.frost&&isWater(x,y);LT(x,y,r*1.8,1,.34);
+const R=(sz,col,life)=>P({type:'ring',x,y,vx:0,vy:0,life:life||.42,size:sz,col,ph:0,rot:0,vr:0,z:0,vz:0});
+const Z=(a,d,col,life)=>zaps.push({x1:x,y1:y,x2:x+Math.cos(a)*d,y2:y+Math.sin(a)*d,life,max:life,col});
+const fan=(n,sp,sz,c1,c2)=>{const base=rand(TAU);for(let i=0;i<n;i++){const a=base+rand(-.7,.7),s=rand(sp*.55,sp);P({type:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.2,.42),size:rand(sz*.65,sz),col:i%2?c1:c2,ph:0,rot:0,vr:0,z:0,vz:0});}};
+if(kind==='nova'){R(r*1.3,'#ffffff',.5);R(r*1.05,'#3fd6ff',.42);R(r*.75,'#b06bff',.34);burst(x,y,'void',24,420,.7,5,'#b06bff');burst(x,y,'frost',20,320,.6,4,'#9be7ff');}
+else if(kind==='grav'){R(r*1.15,'#ff4fa0',.4);R(r*.8,'#b06bff',.34);burst(x,y,'void',18,280,.6,4,'#ff4fa0');for(let i=0;i<3;i++)Z(rand(TAU),r*rand(.55,1),'#b06bff',.16);}
+else if(kind==='rpg'){R(r*1.2,'#ff5d40',.42);R(r*.85,'#ffd23f',.3);burst(x,y,'smoke',16,120,1.3,11,'#2c2c2c');}
+else if(kind==='mine'){R(r*1.1,'#ff5040',.32);fan(22,480,3.4,'#ffffff','#ffd23f');}
+else if(kind==='plasma'){for(let i=0;i<2;i++)Z(rand(TAU),r*rand(.4,.9),'#b06bff',.14);burst(x,y,'void',8,220,.45,3.5,'#b06bff');R(r*1.15,onWater?'#e8f6ff':(o.col||'#b06bff'),.42);}
+else{R(r*1.15,onWater?'#e8f6ff':(o.col||'#ffb020'),.42);if(!o.frost)fan(14,430,3,'#ffd23f','#ffffff');}
 burst(x,y,o.frost?'frost':'fire',o.small?7:18,o.small?150:270,.45,o.small?5:9,o.col||(o.frost?'#9be7ff':'#ff9a3c'));
 if(onWater){burst(x,y,'blood',o.small?10:24,o.small?180:320,.6,o.small?3.5:5.5,'#74b9ff');
 burst(x,y,'smoke',o.small?5:12,95,.9,o.small?6:11,'#dff3ff');
 for(let i=0;i<5;i++)ripples.push({x:x+rand(-10,10),y:y+rand(-10,10),r:12+i*14,life:.9+i*.2,t:0});
 for(let i=0;i<16;i++){const a=rand(TAU),sp=rand(10,55);P({type:'drop',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.9,1.2),size:rand(3,6),col:i%2?'#74b9ff':'#ffffff',ph:0,rot:0,vr:0,z:rand(4,14),vz:rand(340,560)});}
 pools=pools.filter(z=>!(z.type==='fire'&&dist2(x,y,z.x,z.y)<r*r));}
-else if(!o.frost){const bw=biomeInfo(x,y).w,dust=bw.desert>.45||bw.savanna>.45?'#d9b86c':bw.snow>.5?'#dce8f0':'#555';
+else if(!o.frost&&kind!=='nova'&&kind!=='rpg'){const bw=biomeInfo(x,y).w,dust=bw.desert>.45||bw.savanna>.45?'#d9b86c':bw.snow>.5?'#dce8f0':'#555';
 burst(x,y,'smoke',o.small?4:10,90,1.1,o.small?6:10,dust);
 if(bw.snow>.5)burst(x,y,'frost',o.small?4:8,110,.7,o.small?2.5:3.5,'#dce8f0');}
-burst(x,y,'spark',o.small?6:16,o.small?250:430,.4,3,o.frost?'#9be7ff':onWater?'#dff3ff':'#ffd23f');
-if(!onWater)burst(x,y,'ember',o.small?8:22,o.small?190:340,.85,o.small?2.4:3.6,o.frost?'#9be7ff':'#ff7a2a');
+if(kind==='rpg')burst(x,y,'spark',12,360,.35,3,'#ffd23f');
+if(!onWater&&(kind==='frag'||kind==='launcher'||kind==='rpg'||kind==='mine'))burst(x,y,'ember',o.small?8:22,o.small?190:340,.85,o.small?2.4:3.6,o.frost?'#9be7ff':'#ff7a2a');
 if(!onWater){for(let i=0;i<8;i++){const a=TAU/8*i,sx=Math.cos(a),sy=Math.sin(a);if(!isWater(x+sx*r*.75,y+sy*r*.75))continue;let wx=x,wy=y;
 for(let q=.1;q<=r*.75;q+=.1){if(isWater(x+sx*q,y+sy*q)){wx=x+sx*q;wy=y+sy*q;break;}}
 P({type:'ring',x:wx,y:wy,vx:0,vy:0,life:.32,size:r*.5,col:'#e8f6ff',ph:0,rot:0,vr:0,z:0,vz:0,a0:a-Math.PI/3,a1:a+Math.PI/3});
 for(let j=0;j<3;j++)ripples.push({x:wx+rand(-5,5),y:wy+rand(-5,5),r:6+j*9,life:.65+j*.15,t:0,a0:a-Math.PI/2,a1:a+Math.PI/2});
 for(let j=0;j<(o.small?5:9);j++){const sa=a+rand(-.4,.4),sp=rand(90,240);P({type:'blood',x:wx,y:wy,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,life:rand(.25,.5),size:rand(2,4.5),col:'#74b9ff',ph:0,rot:0,vr:0,z:0,vz:0});}}}
-if(!o.frost&&!onWater){const sn=o.small?6:8+Math.floor(Math.random()*3);
+if(!o.frost&&!onWater&&(kind==='frag'||kind==='launcher'||kind==='rpg'||kind==='mine')){const sn=o.small?6:8+Math.floor(Math.random()*3);
 for(let i=0;i<sn;i++){const a=rand(TAU),sp=rand(120,320);P({type:'rock',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.5,.9),size:rand(2.2,4.2),col:'#ff9a3c',ph:0,rot:rand(TAU),vr:rand(-9,9),z:rand(2,8),vz:rand(150,300)});}}
 if(!o.small){if(!onWater)scorch(x,y,r);shake(.5);A.play(o.frost?'freeze':onWater?'boomWater':'boom');flash(.12,onWater?'#dff3ff':(o.col||'#ffb020'));if(!onWater&&darkness()>.25)LT(x,y,r*1.25,.65,.55);}else{shake(.12);A.play('plasma');}
 let any=false;
