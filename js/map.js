@@ -35,6 +35,7 @@ function biomeAt(x,y){return biomeInfo(x,y).b;}
 function swampWaterAt(x,y,h){return false;}
 function waterAt(x,y,h){return h<.33;}
 function isWater(x,y){const h=heightAt(x,y),wat=waterAt(x,y,h);if(!wat)return false;if(bridgeAt(x,y,h,true))return false;return true;}
+function isIce(x,y){if(!isWater(x,y))return false;if(climateAt(x,y).t>=.28)return false;if(typeof iceHoles==='undefined')return true;return !iceHoles.some(h=>h.life>0&&dist2(x,y,h.x,h.y)<h.r*h.r);}
 function isShore(x,y){const h=heightAt(x,y);return h>=.315&&h<.345;}
 function pathField(x,y){
 const wx=x+(vnoise(x,y,760,seed+301)-.5)*320+(vnoise(x,y,340,seed+302)-.5)*48;
@@ -69,8 +70,11 @@ for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,p
 const sandRaw=hash2(gx,gy,seed+8)<.5?'#c2b280':'#b3a374',shoreCol=mixHex(mixHex(sandRaw,'#4e4b34',swK*.85),'#b8c9d6',snowK);
 const dirtPathCol=hash2(gx,gy,seed+12)<.5?'#6b5636':'#75603c',snowPathCol=hash2(gx,gy,seed+12)<.5?'#9eb5c9':'#8da6bc',pathCol=mixHex(dirtPathCol,snowPathCol,snowK);
 const soft=mixHex(pal.c[0],pal.c[1],vnoise(wx,wy,480,seed+5)),grassCol=hash2(gx,gy,seed+5)<.35?mixHex(soft,pal.c[2],.3):soft,groundCol=mixHex(grassCol,pathCol,pathK);
-let col,iceK=0;
-if(wat){const riverWater=mixHex('#173f5f','#2e86c1',clamp((h-.22)/.11,0,1)),baseWater=mixHex(riverWater,'#275952',swK*.8);iceK=clamp((0.36-climateAt(wx,wy).t)/0.14,0,1);col=mixHex(baseWater,'#8ec5e8',iceK);if(h>.322&&!bridge)col=mixHex(col,mixHex(col,shoreCol,.55),(h-.322)/.008);}
+let col,iceK=0,cold=false;
+if(wat){const riverWater=mixHex('#173f5f','#2e86c1',clamp((h-.22)/.11,0,1)),baseWater=mixHex(riverWater,'#275952',swK*.8),wt=climateAt(wx,wy).t;iceK=clamp((0.36-wt)/0.14,0,1);cold=wt<.28;
+col=cold?mixHex(mixHex(baseWater,'#bfe4f5',.82),'#f4fbff',clamp((.28-wt)/.18,0,1)):mixHex(baseWater,'#8ec5e8',iceK);
+if(cold)col=mixHex(col,hash2(gx,gy,seed+52)<.5?'#eaf8ff':'#9fd0e8',.2);
+if(h>.322&&!bridge)col=mixHex(col,mixHex(col,shoreCol,.55),(h-.322)/.008);}
 else if(h<.356)col=h>.345?mixHex(shoreCol,groundCol,(h-.345)/.011):shoreCol;
 else col=groundCol;
 gc.fillStyle=col;gc.fillRect(px,py,8,8);
@@ -91,8 +95,11 @@ else if(h1<.46){gc.fillStyle='#8b8372';gc.beginPath();gc.ellipse(px+5,py+5,2,1.4
 else{if(h1<.025){gc.fillStyle='#6b5636';gc.fillRect(px+((hash2(gx,gy,seed+1)*5)|0),py+((hash2(gx,gy,seed+2)*5)|0),3,2);}
 if(h1>=.025&&h1<.2){gc.fillStyle=h1<.1?pal.s:pal.d;gc.fillRect(px+((hash2(gx,gy,seed+1)*6)|0),py+((hash2(gx,gy,seed+2)*6)|0),2,2);}
 if(h1>.88&&b!=='swamp'){gc.strokeStyle=pal.d;gc.lineWidth=1;const bx=px+4,by=py+5;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx-2,by-4);gc.moveTo(bx,by);gc.lineTo(bx+2,by-5);gc.stroke();}}}
-if(wat){wet[iy*64+ix]=1;if(!bridge&&iceK>.5&&hash2(gx,gy,seed+34)<.12){gc.strokeStyle='#ffffff';gc.lineWidth=1;const bx=px+2,by=py+3;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.stroke();}
-if(!bridge&&hash2(gx,gy,seed+9)<.035)glints.push({x:wx,y:wy,ph:hash2(gx,gy,seed+3)*TAU});}
+if(wat){wet[iy*64+ix]=1;
+if(!bridge&&cold&&hash2(gx,gy,seed+34)<.62){gc.strokeStyle=hash2(gx,gy,seed+35)<.5?'rgba(255,255,255,.9)':'rgba(133,202,232,.9)';gc.lineWidth=1;const bx=px+2+(hash2(gx,gy,seed+36)*2|0),by=py+2+(hash2(gx,gy,seed+38)*2|0);gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.moveTo(bx+3,by+2);gc.lineTo(bx+4,by+5);gc.stroke();}
+if(!bridge&&cold&&hash2(gx,gy,seed+39)<.14){gc.strokeStyle='rgba(63,131,175,.75)';gc.lineWidth=1;const bx=px+1+(hash2(gx,gy,seed+40)*3|0),by=py+1+(hash2(gx,gy,seed+41)*3|0);gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+4,by+3);gc.lineTo(bx+7,by+2);gc.stroke();}
+if(!bridge&&!cold&&iceK>.5&&hash2(gx,gy,seed+34)<.12){gc.strokeStyle='#ffffff';gc.lineWidth=1;const bx=px+2,by=py+3;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.stroke();}
+if(!bridge&&!cold&&hash2(gx,gy,seed+9)<.035)glints.push({x:wx,y:wy,ph:hash2(gx,gy,seed+3)*TAU});}
 if(!bridge&&snowK<.5&&h>=.327&&h<.343&&hash2(gx,gy,seed+24)<.14){const stems=1+((hash2(gx,gy,seed+27)*2)|0);for(let k=0;k<stems;k++){const rx=px+1+hash2(gx*3+k,gy*5,seed+25)*6,ry=py+6+hash2(gx*7+k,gy*11,seed+26)*2;
 gc.strokeStyle='#1e8449';gc.lineWidth=1.5;gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx-2,ry-8);gc.stroke();gc.strokeStyle='#27ae60';gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx+2,ry-7);gc.stroke();gc.fillStyle='#6e2c00';gc.beginPath();gc.ellipse(rx-2,ry-9,1.5,2.5,0,0,TAU);gc.fill();}}}
 if(bioC==='swamp'||biomeAt(x0+64,y0+448)==='swamp')for(let i=0;i<70;i++){const lx2=rng()*CH,ly2=rng()*CH,wx=x0+lx2,wy=y0+ly2,mi=((ly2/8)|0)*64+((lx2/8)|0);

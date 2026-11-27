@@ -592,6 +592,14 @@ const cx1=Math.floor(L/CH),cx2=Math.floor(R/CH),cy1=Math.floor(T/CH),cy2=Math.fl
 ctx.imageSmoothingEnabled=false;const vis=[];
 for(let cx=cx1;cx<=cx2;cx++)for(let cy=cy1;cy<=cy2;cy++){const c=chunkAt(cx,cy);vis.push(c);ctx.drawImage(c.g,cx*CH,cy*CH,CH,CH);}
 ctx.imageSmoothingEnabled=true;
+if(typeof iceHoles!=='undefined')for(const h of iceHoles){if(h.life<=0)continue;const k=clamp(h.life/(h.max||10),0,1),rr=h.r*(.28+.72*k);
+if(h.x+rr<L||h.x-rr>R||h.y+rr<T||h.y-rr>B)continue;
+ctx.save();ctx.translate(h.x,h.y);ctx.scale(1,.62);
+const hg=ctx.createRadialGradient(0,0,rr*.1,0,0,rr);hg.addColorStop(0,'rgba(8,35,62,.96)');hg.addColorStop(.72,'rgba(17,71,110,.92)');hg.addColorStop(1,'rgba(36,110,157,.85)');
+ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,rr,0,TAU);ctx.fill();
+ctx.strokeStyle='rgba(228,248,255,'+(.55+.4*k)+')';ctx.lineWidth=3+4*k;ctx.beginPath();ctx.arc(0,0,rr+ctx.lineWidth*.35,0,TAU);ctx.stroke();
+ctx.strokeStyle='rgba(133,202,232,'+(.25+.45*k)+')';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,0,rr*.72,0,TAU);ctx.stroke();
+ctx.restore();}
 for(const sc of scorches){if(!sc.poly)continue;
   const vR=sc.r*2;if(sc.x<L-vR||sc.x>R+vR||sc.y<T-vR||sc.y>B+vR)continue;
   const a=clamp(sc.life/sc.fade,0,1),ph=sc.ph||0;

@@ -69,13 +69,13 @@ if(player){player.maxhp=st.maxHp;player.hp=Math.min(player.hp,st.maxHp);}
 while(drones.length<st.droneN)drones.push({a:rand(TAU),cd:rand(.2,.9)});
 while(drones.length>st.droneN)drones.pop();}
 const magSize=w=>Math.max(1,Math.round(w.mag*st.mag));
-function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null,shieldT:0};}
+function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,onIce:false,iceVx:0,iceVy:0,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null,shieldT:0};}
 function loadoutW(){
   const src=(run&&Array.isArray(run.loadout))?run.loadout:S.loadout;
   return[WMAP[src[0]]||WEAPONS[0],WMAP[src[1]]||WEAPONS[1],WMAP[src[2]]||WMAP[SLOT3_DEFAULT]||WMAP.bat];
 }
 function resetW(){ws=loadoutW().map(w=>({ammo:Math.max(1,Math.round(w.mag*(st.mag||1))),res:w.res===null?null:Math.round(w.res),rel:0,cd:0}));curW=0;swapCd=0;bloom=0;}
-function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
+function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];iceHoles=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
 function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
@@ -86,9 +86,9 @@ rerolls=2;for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;
 tut=S.account.games===0?[{t:1,m:isTouch?'Левый стик — движение':'WASD — движение, мышь — прицел'},{t:5,m:isTouch?'Правый стик — прицел и огонь':'ЛКМ — огонь · R — перезарядка'},{t:9,m:'SHIFT — рывок даёт неуязвимость'},{t:14,m:'После волны — выбор улучшения. Собирай билд!'},{t:19,m:'Рекорд уходит в мировой онлайн-топ после смерти'}]:null;}
 function makeEnemy(type,x,y,wave){const t=ET[type],d=DIFFS[run?run.diff:'normal'],hm=(1+.075*(wave-1))*d.hp,sm=1+Math.min(.35,.015*(wave-1));
-return{type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0,elite:false};}
+return{type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0,elite:false};}
 function makeBoss(idx,x,y,wave){const b=BOSSES[idx%BOSSES.length],d=DIFFS[run.diff],tier=Math.floor((wave-1)/5),hp=b.hp*(1+tier*.85)*d.hp;
-return{type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x,y,r:b.r,hp,maxhp:hp,spd:b.spd*(1+tier*.06),dmg:26,score:400+120*tier,xp:220+60*tier,step:0,atkCd:2.4,spawnT:1.1,flash:0,kx:0,ky:0,ph:rand(TAU),inWater:false,dead:false,hpShow:99,isBoss:true,state:'idle',stateT:0,atk:null,tele:null,phase:1,tier,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0};}
+return{type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x,y,r:b.r,hp,maxhp:hp,spd:b.spd*(1+tier*.06),dmg:26,score:400+120*tier,xp:220+60*tier,step:0,atkCd:2.4,spawnT:1.1,flash:0,kx:0,ky:0,ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:99,isBoss:true,state:'idle',stateT:0,atk:null,tele:null,phase:1,tier,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0};}
 function pickType(w){const r=Math.random();if(w>=8&&r<.1)return'bloater';if(w>=7&&r<.22)return'spitter';if(w>=5&&r<.34)return'brute';if(w>=3&&r<.58)return'runner';return'walker';}
 function spawnEnemy(type){for(let i=0;i<12;i++){const a=rand(TAU),d=rand(620,830),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
 if(isWater(x,y))continue;
@@ -240,7 +240,9 @@ if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
 else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,chain?'saw':'chop'))hits++;
 else if(o.kind==='lamp'&&damageProp(o,w.dmg,'melee'))hits++;}
 if(hits){A.play('meleeHit');shake(.09);if(run){run.hits++;S.account.hits++;}}}
-function explode(x,y,r,dmg,src,o){o=o||{};const kind=o.kind||'frag',onWater=!o.frost&&isWater(x,y);LT(x,y,r*1.8,1,.34);
+function explode(x,y,r,dmg,src,o){o=o||{};const kind=o.kind||'frag',onWater=!o.frost&&isWater(x,y);let iceHit=isIce(x,y),ihx=x,ihy=y;
+if(!iceHit)for(let i=0;i<8&&!iceHit;i++){const a=TAU/8*i,cc=Math.cos(a),ss=Math.sin(a);for(let q=r*.25;q<=r*.75;q+=r*.25){if(isIce(x+cc*q,y+ss*q)){ihx=x+cc*q;ihy=y+ss*q;iceHit=true;break;}}}
+LT(x,y,r*1.8,1,.34);
 const R=(sz,col,life)=>P({type:'ring',x,y,vx:0,vy:0,life:life||.42,size:sz,col,ph:0,rot:0,vr:0,z:0,vz:0});
 const Z=(a,d,col,life)=>zaps.push({x1:x,y1:y,x2:x+Math.cos(a)*d,y2:y+Math.sin(a)*d,life,max:life,col});
 const fan=(n,sp,sz,c1,c2)=>{const base=rand(TAU);for(let i=0;i<n;i++){const a=base+rand(-.7,.7),s=rand(sp*.55,sp);P({type:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.2,.42),size:rand(sz*.65,sz),col:i%2?c1:c2,ph:0,rot:0,vr:0,z:0,vz:0});}};
@@ -277,6 +279,10 @@ for(let j=0;j<(o.small?5:9);j++){const sa=a+rand(-.4,.4),sp=rand(90,240);P({type
 if(!o.frost&&!onWater&&(kind==='frag'||kind==='launcher'||kind==='rpg'||kind==='mine')){const sn=o.small?6:8+Math.floor(Math.random()*3);
 for(let i=0;i<sn;i++){const a=rand(TAU),sp=rand(120,320);P({type:'rock',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.5,.9),size:rand(2.2,4.2),col:'#ff9a3c',ph:0,rot:rand(TAU),vr:rand(-9,9),z:rand(2,8),vz:rand(150,300)});}}
 if(!o.small){if(!onWater&&!o.nuke)scorch(x,y,r);if(!o.nuke){shake(.5);A.play(o.frost?'freeze':onWater?'boomWater':'boom');flash(.12,kind==='blackhole'?'#05030a':(onWater?'#dff3ff':(o.col||'#ffb020')));}if(!onWater&&darkness()>.25)LT(x,y,r*1.25,.65,.55);}else{shake(.12);A.play('plasma');}
+if(iceHit){iceHoles.push({x:ihx,y:ihy,r:Math.min(r*.75,110),life:10,max:10});
+burst(ihx,ihy,'frost',o.small?8:18,o.small?180:300,.7,o.small?3.5:5.5,'#dff3ff');
+for(let i=0;i<4;i++)ripples.push({x:ihx+rand(-8,8),y:ihy+rand(-8,8),r:10+i*13,life:.8+i*.15,t:0});
+for(let i=0;i<(o.small?8:14);i++){const a=rand(TAU),sp=rand(60,220);P({type:'drop',x:ihx,y:ihy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.5,.9),size:rand(3,6),col:i%2?'#9be7ff':'#ffffff',ph:0,rot:0,vr:0,z:rand(3,10),vz:rand(220,420)});}}
 let any=false;
 for(const e of enemies){if(e.dead)continue;const d=Math.hypot(e.x-x,e.y-y);
 if(d<=r+e.r){any=true;const fall=Math.max(.35,1-(d/(r+15))*.65),kn=(e.isBoss?60:e.type==='brute'?120:340)*(1-d/(r+40)),nx=d>0?(e.x-x)/d:1,ny=d>0?(e.y-y)/d:0;
