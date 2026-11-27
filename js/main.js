@@ -106,6 +106,16 @@ if(mx!==0||my!==0||e.chg>0)e.step+=wdt*(e.type==='runner'?14:8);
 if(e.inWater&&Math.random()<wdt*4)ripples.push({x:e.x,y:e.y+6,r:3,life:.7,t:0});
 if(play&&e.atkCd<=0&&Math.hypot(p.x-e.x,p.y-e.y)<e.r+p.r+4){if(e.type==='bloater'){damagePlayer(e.dmg);killEnemy(e,'Контакт');}
 else{damagePlayer(e.dmg*(e.chg>0?1.4:1));e.atkCd=.9;e.lunge=.18;}}}
+for(const e of ovenQueue.slice()){
+  if(!e||e.dead||e.ovenTimer<=0){const i=ovenQueue.indexOf(e);if(i>=0)ovenQueue.splice(i,1);continue;}
+  e.ovenTimer-=wdt;
+  if(e.ovenTimer>0){
+    if(Math.random()<wdt*24){const hot=Math.random()<.5;
+      P({type:hot?'ember':'fire',x:e.x+rand(-e.r*.8,e.r*.8),y:e.y+rand(-e.r*.8,e.r*.4),vx:rand(-18,18),vy:rand(-70,-24),life:rand(.25,.5),size:rand(2,4),col:hot?'#ff4fa0':'#ff9a3c',ph:0,rot:rand(TAU),vr:rand(-5,5),z:0,vz:0});}
+    continue;
+  }
+  detonateOven(e);
+}
 for(let i=0;i<enemies.length;i++){const a=enemies[i];if(a.dead||a.spawnT>0)continue;
 for(let j=i+1;j<enemies.length;j++){const b=enemies[j];if(b.dead||b.spawnT>0)continue;
 const dx=b.x-a.x,dy=b.y-a.y,R=a.r+b.r,d2=dx*dx+dy*dy;
@@ -151,6 +161,7 @@ const steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy)*wdt/12));
 for(let s2=0;s2<steps&&!b.dead;s2++){b.x+=b.vx*wdt/steps;b.y+=b.vy*wdt/steps;
 if(b.kind!=='flame')eachSolid(b.x,b.y,b.r+4,o=>{if(dist2(b.x,b.y,o.x,o.y)<Math.pow(o.hitR+b.r,2)){
 if(o.kind==='barrel')damageBarrel(o,b.dmg);
+else if(o.kind==='lamp')damageProp(o,b.dmg,'bullet');
 if(sawBounce){const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,ux=d>0?dx/d:1,uy=d>0?dy/d:0,dot=b.vx*ux+b.vy*uy;
 if(dot<0){b.vx-=2*dot*ux;b.vy-=2*dot*uy;}
 b.x=o.x+ux*(o.hitR+b.r+1);b.y=o.y+uy*(o.hitR+b.r+1);sawBounce();return true;}
@@ -161,6 +172,23 @@ else if(makeHole)makeHole();
 else burst(b.x,b.y,'spark',4,140,.25,2,b.col);
 b.dead=true;return true;}return false;});
 if(b.dead)break;
+if(b.kind==='harpoon'&&!b.hooked){
+  let grabbed=null;
+  for(const k of pickups){if(k.dead||(k.kind!=='medkit'&&k.kind!=='ammo'))continue;
+    if(dist2(b.x,b.y,k.x,k.y)<22*22){grabbed=k;break;}}
+  if(grabbed){grabbed.x=player.x;grabbed.y=player.y;b.hooked=true;b.dead=true;
+    A.play('swap');zaps.push({x1:b.x,y1:b.y,x2:grabbed.x,y2:grabbed.y,life:.16,max:.16,col:'#7fe3ff'});
+    burst(grabbed.x,grabbed.y,'frost',6,110,.3,2.5,'#7fe3ff');break;}}
+if(b.kind==='cryo'){
+  for(const z of pools){if(z.life<=0||z.type!=='fire'||dist2(b.x,b.y,z.x,z.y)>=z.r*z.r)continue;
+    z.life-=1.5;burst(z.x,z.y,'smoke',9,110,.7,6,'#dff3ff');
+    if(z.life<=0){burst(z.x,z.y,'frost',8,120,.5,3.5,'#9be7ff');A.play('freeze');}
+    b.dead=true;break;}
+  if(b.dead)break;}
+if(b.kind==='flame'&&!isWater(b.x,b.y)){
+  for(const o of nearObjs(b.x,b.y,b.r+30)){
+    if(o.dead||o.broken||o.burning)continue;
+    if((o.kind==='leafpile'||o.kind==='bush')&&dist2(b.x,b.y,o.x,o.y)<Math.pow(o.size+10,2))igniteFoliage(o,true);}}
 for(const e of enemies){if(e.dead||b.hit.includes(e))continue;
 if(dist2(b.x,b.y,e.x,e.y)<Math.pow(e.r+b.r,2)){
 if(b.kind==='rocket'||b.kind==='launcher'){explode(b.x,b.y,b.blast,b.dmg,b.weapon,b.kind==='rocket'?{kind:'rpg'}:{kind:'launcher'});b.dead=true;break;}
@@ -301,11 +329,14 @@ for(let i=0;i<S.loadout.length;i++)if(i!==slot&&S.loadout[i]===id)S.loadout[i]=S
   S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast((hasRun?'Экипировано для следующего забега: ':'Экипировано: ')+WMAP[id].name,1.5);syncHUD();}
 function setArsenalFilter(f){arsF=f;for(const x of $('arsFilter').children)x.classList.toggle('on',x.dataset.f===f);renderArsenal();}
 function renderArsenal(){const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]);$('arsA').textContent=wa.name;$('arsB').textContent=wb.name;$('arsC').textContent=wc.name;
-const list=WEAPONS.filter(w=>arsF==='all'||(arsF==='melee'?isSlot3Weapon(w):arsF==='spec'?w.cls==='special':w.cls===arsF)),BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
+const list=WEAPONS.filter(w=>arsF==='all'||(arsF==='slot3'?isSlot3Weapon(w):arsF==='spec'?w.cls==='special':w.cls===arsF)),BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
 $('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=isSlot3Weapon(w)?[2]:[0,1];
 const cls=w.cls==='energy'?'en':w.cls==='exotic'?'ex':w.cls==='special'?'sp':w.cls==='grenade'?'gr':w.cls==='melee'?'me':w.cls==='boom'?'bo':'';
 const bars=w.bars.map((v,i)=>'<div class="bar"><span class="bl">'+BL[i]+'</span><span class="bt"><span class="bf '+BC[i]+'" style="width:'+(v*100)+'%"></span></span></div>').join('');
-const req=un?'':'<div class="req">🔒 Нужно: '+reqText(w)+'<div class="rp"><i style="width:'+(clamp(S.account.level/w.lvl,0,1)*100)+'%"></i></div></div>';
+const lvlP = clamp(S.account.level / w.lvl, 0, 1);
+const bossP = w.boss ? clamp(S.account.bosses / w.boss, 0, 1) : 1;
+const prog = Math.min(lvlP, bossP) * 100;
+const req=un?'':'<div class="req">🔒 Нужно: '+reqText(w)+'<div class="rp"><i style="width:'+prog+'%"></i></div></div>';
 const eq='<div class="eqRow">'+slots.map(slot=>{const eqm=S.loadout[slot]===w.id;
 return '<button class="btn'+(eqm?' eq':'')+'" data-w="'+w.id+'" data-s="'+slot+'"'+(un?'':' disabled')+'>'+(eqm?'✓ Слот '+(slot+1):'В слот '+(slot+1))+'</button>';}).join('')+'</div>';
 return '<div class="wcard'+(un?'':' locked')+'"><div class="wc1"><span class="wname">'+w.name+'</span><span class="wcls '+cls+'">'+w.clsN+'</span></div><canvas width="240" height="52" data-g="'+w.id+'"></canvas><div class="wd">'+w.desc+'</div><div class="bars">'+bars+'</div>'+req+eq+'</div>';}).join('');
@@ -417,8 +448,8 @@ $('btnNew').onclick=()=>{A.play('click');startGame();};
 $('btnContinue').onclick=()=>{A.play('click');resumeGame();};
 $('loA').onclick=()=>{A.play('click');setArsenalFilter('gun');showTab('arsenal');};
 $('loB').onclick=()=>{A.play('click');setArsenalFilter('gun');showTab('arsenal');};
-$('loC').onclick=()=>{A.play('click');setArsenalFilter('melee');showTab('arsenal');};
-$('arsCSlot').onclick=()=>{A.play('click');setArsenalFilter('melee');};
+$('loC').onclick=()=>{A.play('click');setArsenalFilter('slot3');showTab('arsenal');};
+$('arsCSlot').onclick=()=>{A.play('click');setArsenalFilter('slot3');};
 $('loSkin').onclick=()=>{A.play('click');showTab('skins');};
 for(const seg of[$('diffSeg'),$('diffSeg2')])seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 S.settings.difficulty=b.dataset.d;save();A.play('click');renderHub();syncSettings();});

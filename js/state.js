@@ -148,7 +148,7 @@ function updatePending(){const n=S.outbox.length,p=$('lbPending');if(!p)return;
 let W=0,H=0,DPR=1,ZOOM=1,uiS=1,mode='menu',scr=null,menuTab='play',hasRun=false,lbF='all',arsF='all';
 let seed=1,chunks=new Map(),cam={x:0,y:0},trauma=0,shX=0,shY=0,flashFx=0,flashCol='#fff';
 let wTime=rand(0,200),tScale=1,hitStop=0,slowT=0,deathT=0;
-let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],banner=null,decoy=null,nukes=[];
+let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[];
 let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false;
 let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
 let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;

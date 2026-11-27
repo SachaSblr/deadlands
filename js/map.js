@@ -137,7 +137,7 @@ else if(kind==='barrel'){o.hitR=11;o.solid=true;o.hp=34;o.dead=false;}
 else if(kind==='crate'){o.hitR=size*.62;o.solid=true;o.hp=26;o.dead=false;}
 else if(kind==='leafpile'){o.blobs=[];for(let j=0;j<randi(5,8);j++){const ba=rng()*TAU,bd=size*.5*rng();o.blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd*.6,r:size*.22+rng()*size*.18,a:rng()*TAU,c:choice(['#b06a28','#c47a2e','#d4883a','#9c5a22'])});}}
 else if(kind==='fire'){o.logs=[];for(let j=0;j<3;j++)o.logs.push(rng()*TAU);}
-else if(kind==='lamp'){o.hitR=5;o.solid=true;o.h=34+rng()*8;}
+else if(kind==='lamp'){o.hitR=5;o.solid=true;o.h=34+rng()*8;o.hp=20;o.maxhp=20;o.dead=false;o.broken=false;}
 objs.push(o);return o;}return null;}
 for(let i=0;i<randi(13,19);i++){const r=rng();place(r<.48?'tree':r<.78?'bush':'boulder',r<.48?24+rng()*14:r<.78?14+rng()*8:18+rng()*12);}
 if(rng()<.25){const px=x0+90+rng()*(CH-180),py=y0+90+rng()*(CH-180),onPath=isPath(px,py)||isPath(px+36,py)||isPath(px,py+36);
