@@ -103,6 +103,7 @@ kbd{background:var(--s3);border:1px solid var(--ln2);border-bottom-width:2px;bor
 .arsTop{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
 .slotChip{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--acidD);border-radius:11px;padding:6px 12px;font-size:12px;font-weight:700}
 .slotChip b{color:var(--acid)}.slotChip .sk{font-size:9px;color:var(--dim);letter-spacing:1px}
+.slotChip.on{border-color:var(--acid);background:var(--acidD);box-shadow:0 0 14px rgba(141,255,58,.28)}
 .fchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
 .fchip{border:1px solid var(--ln);background:var(--s1);color:var(--mut);border-radius:9px;padding:5px 12px;font-size:11.5px;font-weight:700;cursor:pointer;transition:.15s}
 .fchip:hover{color:var(--tx)}.fchip.on{color:var(--acid);border-color:var(--acid2);background:var(--acidD);box-shadow:0 0 10px rgba(141,255,58,.2)}
@@ -137,6 +138,12 @@ kbd{background:var(--s3);border:1px solid var(--ln2);border-bottom-width:2px;bor
 .skcard .skimg{display:block;width:130px;height:120px;margin:0 auto;object-fit:contain}
 .skcard .sn{font-family:var(--disp);font-size:12px;margin-top:4px}
 .skcard .su{font-size:9.5px;letter-spacing:1.2px;color:var(--cyan);font-weight:700;text-transform:uppercase;margin-top:2px}
+.skcard .sk-perk{font-size:10.5px;line-height:1.35;color:#a8ff6a;margin-top:5px;min-height:28px;text-shadow:0 0 8px rgba(141,255,58,.35)}
+.skcard[data-s="cryohunter"] .sk-perk,.skcard[data-s="chrono"] .sk-perk,.skcard[data-s="archon"] .sk-perk{color:var(--cyan);text-shadow:0 0 8px rgba(63,214,255,.4)}
+.skcard[data-s="archon"]{border-color:#3fd6ff;box-shadow:0 0 18px rgba(63,214,255,.18)}
+.skcard[data-s="reaper"]{border-color:#ff3b30;box-shadow:0 0 18px rgba(255,59,48,.18)}
+.skcard[data-s="phoenix"]{border-color:#ffb020;box-shadow:0 0 20px rgba(255,176,32,.22)}
+.skcard[data-s="phoenix"] .sk-perk{color:#ffd23f;text-shadow:0 0 8px rgba(255,176,32,.45)}
 .skcard .sq{font-size:10.5px;color:var(--amber);font-weight:700;margin-top:4px}
 .skcard .sbadge{position:absolute;top:8px;right:9px;font-size:9px;font-weight:800;color:#07120a;background:var(--acid);padding:2px 7px;border-radius:7px}
 .profRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
