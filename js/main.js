@@ -1,5 +1,5 @@
 "use strict";
-let deathZoom=1;
+let deathZoom=1,arsQuery='';
 
 function harpoonHook(b,item,target){b.phase='pull';b.item=item||null;b.target=target||null;b.pullT=b.pullMax||.28;
   const k=item||target;b.sx=k.x;b.sy=k.y;b.startD=Math.hypot(player.x-k.x,player.y-k.y)||1;
@@ -443,12 +443,15 @@ const COMBAT_TUT=[
 function tutTouch(){return !!(isTouch||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches));}
 function tutVisible(el){if(!el)return false;if(el.style&&el.style.display==='none')return false;return typeof getComputedStyle!=='function'||getComputedStyle(el).display!=='none';}
 function menuTutSteps(){return MENU_TUT.filter(s=>!s.when||s.when());}
-function clearTutHighlights(){for(const el of tutHighlights)el.classList.remove('tut-highlight');tutHighlights=[];}
+function clearTutHighlights(){for(const el of tutHighlights)el.classList.remove('tut-highlight');tutHighlights=[];document.body.classList.remove('tut-on');}
 function showTutBox(step,total,title,text,next,focus){clearTutHighlights();
 $('tutStep').textContent='ШАГ '+step+'/'+total;$('tutTitle').textContent=title;$('tutText').textContent=text;
 $('btnTutNext').textContent=next||'Понятно →';$('tutBox').classList.add('show');
-for(const sel of focus||[]){const el=document.querySelector(sel);if(el){el.classList.add('tut-highlight');tutHighlights.push(el);}}}
-function hideTutBox(){$('tutBox').classList.remove('show');clearTutHighlights();}
+for(const sel of focus||[]){const el=document.querySelector(sel);if(el){el.classList.add('tut-highlight');tutHighlights.push(el);if(typeof el.scrollIntoView==='function')el.scrollIntoView({block:'nearest'});}}
+document.body.classList.toggle('tut-on',tutHighlights.length>0);
+const first=tutHighlights[0],rect=first&&typeof first.getBoundingClientRect==='function'?first.getBoundingClientRect():null;
+$('tutBox').classList.toggle('bottom',!!rect&&rect.top<innerHeight*.45);}
+function hideTutBox(){$('tutBox').classList.remove('show','bottom');clearTutHighlights();}
 function startMenuTour(){if(menuTour!==null||runTut)return;showMenuTutStep(0);}
 function showMenuTutStep(i){const steps=menuTutSteps();menuTour=i;const s=steps[i];showTab(s.tab);showTutBox(i+1,steps.length,s.title,s.text,i===steps.length-1?'В бой →':'Понятно →',s.focus);}
 function nextMenuTut(){if(menuTour===null)return;const steps=menuTutSteps();if(menuTour<steps.length-1){showMenuTutStep(menuTour+1);return;}
@@ -460,7 +463,7 @@ run.phase='inter';run.phaseT=999;showCombatTutStep(0);}
 function showCombatTutStep(i){if(!runTut)return;runTut.step=i;runTut.radarFocus=i===4;
 if(i===1)runTut.shots=run.shots;
 if(i===4)runTut.radarAt=performance.now();
-const s=COMBAT_TUT[i];showTutBox(i+1,COMBAT_TUT.length,s.title,s.touch?runTut.touch:s.pc,i===COMBAT_TUT.length-1?'В бой!':'Понятно →',s.focus(runTut.touch));}
+const s=COMBAT_TUT[i];showTutBox(i+1,COMBAT_TUT.length,s.title,runTut.touch?s.touch:s.pc,i===COMBAT_TUT.length-1?'В бой!':'Понятно →',s.focus(runTut.touch));}
 function tutAction(kind){if(!runTut||mode!=='play')return;
 if(kind==='swap'&&runTut.step===2)showCombatTutStep(3);
 else if(kind==='dash'&&runTut.step===3)showCombatTutStep(4);}
@@ -506,13 +509,18 @@ const skPrevCache={};
 function skinPrevURL(sk){if(!sk||!sk.id)return '';const key=sk.id+':'+(S.loadout[0]||'');if(skPrevCache[key])return skPrevCache[key];
   skinPrev(skPrevCv,sk);const url=skPrevCv.toDataURL('image/png');skPrevCache[key]=url;return url;}
 function renderArsenal(){const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]);$('arsA').textContent=wa.name;$('arsB').textContent=wb.name;$('arsC').textContent=wc.name;
-const slotF=arsF==='slot1'?0:arsF==='slot2'?1:arsF==='slot3'?2:-1;
+const q=arsQuery.trim().toLowerCase(),slotF=arsF==='slot1'?0:arsF==='slot2'?1:arsF==='slot3'?2:-1;
+if(!Array.isArray(S.favWeapons))S.favWeapons=[];
+const fav=new Set(S.favWeapons);
 const list=WEAPONS.filter(w=>{
+if(q&&!w.name.toLowerCase().includes(q))return false;
 if(arsF==='all')return true;
 if(slotF>=0)return slotF===2?isSlot3Weapon(w):!isSlot3Weapon(w);
 return arsF==='spec'?w.cls==='special':w.cls===arsF;
-}),BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
-$('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=slotF>=0?[slotF]:(isSlot3Weapon(w)?[2]:[0,1]);
+});
+list.sort((a,b)=>(fav.has(b.id)?1:0)-(fav.has(a.id)?1:0));
+const BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
+$('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=slotF>=0?[slotF]:(isSlot3Weapon(w)?[2]:[0,1]),favW=fav.has(w.id);
 const cls=w.cls==='energy'?'en':w.cls==='exotic'?'ex':w.cls==='special'?'sp':w.cls==='grenade'?'gr':w.cls==='melee'?'me':w.cls==='boom'?'bo':'';
 const bars=w.bars.map((v,i)=>'<div class="bar"><span class="bl">'+BL[i]+'</span><span class="bt"><span class="bf '+BC[i]+'" style="width:'+(v*100)+'%"></span></span></div>').join('');
 const lvlP = clamp(S.account.level / w.lvl, 0, 1);
@@ -521,8 +529,10 @@ const prog = Math.min(lvlP, bossP) * 100;
 const req=un?'':'<div class="req">🔒 Нужно: '+reqText(w)+'<div class="rp"><i style="width:'+prog+'%"></i></div></div>';
 const eq='<div class="eqRow">'+slots.map(slot=>{const eqm=S.loadout[slot]===w.id;
 return '<button class="btn'+(eqm?' eq':'')+'" data-w="'+w.id+'" data-s="'+slot+'"'+(un?'':' disabled')+'>'+(eqm?'✓ Слот '+(slot+1):'В слот '+(slot+1))+'</button>';}).join('')+'</div>';
-return '<div class="wcard'+(un?'':' locked')+'"><div class="wc1"><span class="wname">'+w.name+'</span><span class="wcls '+cls+'">'+w.clsN+'</span></div><img class="wicon" alt="" src="'+weaponIconURL(w)+'"><div class="wd">'+w.desc+'</div><div class="bars">'+bars+'</div>'+req+eq+'</div>';}).join('');
-for(const b of $('arsGrid').querySelectorAll('.eqRow .btn'))b.onclick=()=>setLoadout(+b.dataset.s,b.dataset.w);}
+return '<div class="wcard'+(un?'':' locked')+'"><button class="wfav'+(favW?' on':'')+'" data-fav="'+w.id+'" title="'+(favW?'Убрать из избранного':'В избранное')+'">★</button><div class="wc1"><span class="wname">'+w.name+'</span><span class="wcls '+cls+'">'+w.clsN+'</span></div><img class="wicon" alt="" src="'+weaponIconURL(w)+'"><div class="wd">'+w.desc+'</div><div class="bars">'+bars+'</div>'+req+eq+'</div>';}).join('');
+for(const b of $('arsGrid').querySelectorAll('.eqRow .btn'))b.onclick=()=>setLoadout(+b.dataset.s,b.dataset.w);
+for(const b of $('arsGrid').querySelectorAll('.wfav'))b.onclick=()=>{const id=b.dataset.fav,i=S.favWeapons.indexOf(id);
+if(i>=0)S.favWeapons.splice(i,1);else S.favWeapons.push(id);save();A.play('click');renderArsenal();};}
 function renderSkins(){$('skinGrid').innerHTML=SKINS.map(s=>{const un=skUnlocked(s),sel=S.skin===s.id;
     const req=reqText(s);
     const lvlP=clamp(S.account.level/(s.lvl||1),0,1);
@@ -670,16 +680,15 @@ Object.assign(wc,{
 'Дрон':'#3fd6ff','Огонь':'#ff9a3c','Кислота':'#a8d84f','Шип':'#8dff3a',
 'Кровотечение':'#ff5d5d','Отражение':'#9be7ff','Баррель':'#ff9a3c','Контакт':'#b8f04a'});
 bars($('wBars'),a.byWeapon,wc);
-const ec={'Ходок':'#7dcea0','Бегун':'#e0d356','Громила':'#ff5d5d','Плевун':'#b06bff','Гнилец':'#a8d84f','Криомант':'#3fd6ff','Подрывник':'#ff6a2a'},bc={};
-BOSSES.forEach(b=>bc[b.name]=b.col);
-const normalNames=new Set(Object.keys(ET).map(k=>ET[k].name)),bossNames=new Set(BOSSES.map(b=>b.name));
-const normalKills={},bossKills={};
-for(const [name,n] of Object.entries(a.byEnemy)){
-  if(normalNames.has(name))normalKills[name]=n;
-  else if(bossNames.has(name))bossKills[name]=n;
-}
+const ec={'Ходок':'#7dcea0','Бегун':'#e0d356','Громила':'#ff5d5d','Плевун':'#b06bff','Гнилец':'#a8d84f','Криомант':'#3fd6ff','Подрывник':'#ff6a2a'};
+const normalNames=new Set(Object.keys(ET).map(k=>ET[k].name)),normalKills={};
+for(const [name,n] of Object.entries(a.byEnemy))if(normalNames.has(name))normalKills[name]=n;
 bars($('eBars'),normalKills,ec);
-bars($('bBars'),bossKills,bc);}
+const bossCounts=BOSSES.map(b=>a.byEnemy[b.name]||0),maxBossKills=Math.max(1,...bossCounts),totalBossKills=bossCounts.reduce((s,n)=>s+n,0)||1;
+$('bBars').innerHTML=BOSSES.map((b,idx)=>{const wNum=(idx+1)*5,cnt=bossCounts[idx];
+if(cnt>0)return `<div class="hbar"><span class="bl">${esc(b.name)}</span><span class="bt"><span class="bf" style="width: ${(cnt/maxBossKills*100).toFixed(1)}%;background:${b.col};color:${b.col}"></span></span><span class="bv" style="color:${b.col}">${cnt} <small style="opacity:.7">(${Math.round(cnt/totalBossKills*100)}%)</small></span></div>`;
+return `<div class="hbar" style="opacity:.48"><span class="bl">${esc(b.name)}</span><span class="bt"><span class="bf" style="width:0%;background:${b.col};color:${b.col}"></span></span><span class="bv" style="color:${b.col}">0 · в.${wNum}</span></div>`;
+}).join('');}
 function syncSettings(){$('tglSound').checked=S.settings.sound;
 $('volRange').value=Math.round(S.settings.volume*100);$('volVal').textContent=Math.round(S.settings.volume*100)+'%';
 $('tglShake').checked=S.settings.shake;$('tglDmg').checked=S.settings.dmg;
@@ -743,6 +752,8 @@ $('loSkin').onclick=()=>{A.play('click');showTab('skins');};
 for(const seg of[$('diffSeg'),$('diffSeg2')])seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 S.settings.difficulty=b.dataset.d;save();A.play('click');renderHub();syncSettings();});
 $('arsFilter').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;A.play('click');setArsenalFilter(b.dataset.f);});
+$('arsSearch').oninput=e=>{arsQuery=e.target.value.toLowerCase();$('btnArsClear').style.display=arsQuery.length>0?'':'none';renderArsenal();};
+$('btnArsClear').onclick=()=>{const input=$('arsSearch');input.value='';arsQuery='';$('btnArsClear').style.display='none';input.focus();A.play('click');renderArsenal();};
 $('lbFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbF=b.dataset.f;
 for(const x of $('lbFilter').children)x.classList.toggle('on',x===b);A.play('click');renderLeaders();});
 $('lbSource').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;leadersSource=b.dataset.src;A.play('click');renderLeaders();});
