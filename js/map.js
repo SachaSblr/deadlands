@@ -51,7 +51,7 @@ function pathAt(x,y,h,water){if(h<=.354||water)return false;const pm=pathMetric(
 function bridgeAt(x,y,h,wat){
 if(h>=.354)return false;
 const pm=pathMetric(x,y,64);
-if(pm.dist>=pm.lim+2)return false;
+if(pm.dist>=pm.lim+4)return false;
 const tx=-Math.sin(pm.ang),ty=Math.cos(pm.ang);
 const nearWat=wat||waterAt(x+tx*20,y+ty*20,heightAt(x+tx*20,y+ty*20))||waterAt(x-tx*20,y-ty*20,heightAt(x-tx*20,y-ty*20));
 if(!nearWat)return false;
@@ -76,7 +76,7 @@ else col=groundCol;
 gc.fillStyle=col;gc.fillRect(px,py,8,8);
 if(bridge){gc.save();gc.translate(px+4,py+4);gc.rotate(pm.ang);
 for(let k=-1;k<=1;k++){const oy=k*3;gc.fillStyle=hash2(gx,gy,seed+15+k)<.5?'#7d4e24':'#69401c';gc.fillRect(-5,oy-1.2,10,2.4);gc.fillStyle='#3b2412';gc.fillRect(-5,oy+1.2,10,.7);}
-if(pm.dist>pm.lim-1){gc.fillStyle='#4a2c11';gc.fillRect(-5,-5,1.5,10);gc.fillRect(3.5,-5,1.5,10);}
+if(pm.dist>pm.lim+1.5){gc.fillStyle='#4a2c11';gc.fillRect(-5,-5,1.5,10);gc.fillRect(3.5,-5,1.5,10);}
 gc.restore();}
 if(pathK>.55){const bx=px+((hash2(gx,gy,seed+13)*6)|0),by=py+((hash2(gx,gy,seed+14)*6)|0);
 gc.fillStyle=mixHex('#5c4a2e','#7d96aa',snowK);
