@@ -247,7 +247,7 @@ for(const e of enemies){
     const a=mv+rand(-1.05,1.05),d=rand(760,950);
     const nx=p.x+Math.cos(a)*d,ny=p.y+Math.sin(a)*d;
     let bl=false;eachSolid(nx,ny,e.r+6,()=>{bl=true;return true;});
-    if(!bl){e.x=nx;e.y=ny;e.kx=0;e.ky=0;}
+    if(!bl){e.x=nx;e.y=ny;e.kx=0;e.ky=0;e.smx=undefined;e.smy=undefined;}
   }
 }
 for(const v of vorts){v.life-=wdt;
@@ -694,7 +694,7 @@ for(const b of $('lbSource').children)b.classList.toggle('on',b.dataset.src===le
 updatePending();
 const reqId=++lbReqId,countryMode=leadersSource==='country';
   if(leadersSource==='online'||countryMode){
-    const status=countryMode?countryFlag(lbCountry)+' Онлайн · топ страны: '+countryName(lbCountry):'🌐 Онлайн · мировой рейтинг';
+    const status=countryMode?flagHTML(lbCountry)+' Онлайн · топ страны: '+countryName(lbCountry):'🌐 Онлайн · мировой рейтинг';
     $('lbDesc').textContent=countryMode?('Рекорды игроков страны '+countryName(lbCountry)+'. Выберите другой регион, чтобы сравнить результаты.'):'Глобальный топ игроков Deadlands 2.0. Первый забег синхронизируется с сервером.';
     $('leagueStats').innerHTML='<span class="league">Топ-50 · Рекорд: <b>'+S.account.bestScore+'</b> · '+fmtTime(S.account.bestTime)+'</span>';
     $('lbStatus').textContent=countryMode?('⏳ Загрузка топа страны: '+countryName(lbCountry)+'...'):'⏳ Загрузка глобального рейтинга...';
@@ -703,7 +703,7 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
       const data=await fetchOnlineLeaderboard(lbF,countryMode?lbCountry:'');
       if(reqId!==lbReqId)return;
       if(Array.isArray(data)){
-        renderOnlineList(data,countryMode?'В этой стране пока нет рекордов. Станьте первым!':undefined);$('lbStatus').textContent=status;
+        renderOnlineList(data,countryMode?'В этой стране пока нет рекордов. Станьте первым!':undefined);$('lbStatus').innerHTML=status;
       }else if(netDenied){renderLocalList();$('lbStatus').textContent='⚠ Сервер отклонил запрос (403) · показан локальный топ';}
       else{renderLocalList();$('lbStatus').textContent='⚠ Не удалось загрузить рейтинг · показан локальный топ';}
     }catch(e){renderLocalList();$('lbStatus').textContent='⚠ Ошибка сети, показан локальный топ';return;}
@@ -716,23 +716,28 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
 let bestiarySub='summary',bestiaryArm=0,bestiaryTimer=null;
 const BESTIARY_ARMS=[null,'pipe','gun'],BESTIARY_ARM_LABELS=['Без оружия','Ржавая труба','Пистолет'],BESTIARY_ENEMY_THRESHOLDS=[5,25,50],BESTIARY_BOSS_THRESHOLDS=[2,5];
 function stopBestiaryTimer(){if(bestiaryTimer){clearInterval(bestiaryTimer);bestiaryTimer=null;}}
-function startBestiaryTimer(){stopBestiaryTimer();bestiaryTimer=setInterval(()=>{if(menuTab!=='stats'||bestiarySub!=='bestiary'){stopBestiaryTimer();return;}bestiaryArm=(bestiaryArm+1)%BESTIARY_ARMS.length;renderBestiary();},6000);}
+function updateBestiaryArms(){const arm=BESTIARY_ARMS[bestiaryArm],label=BESTIARY_ARM_LABELS[bestiaryArm];
+  for(const cnv of document.querySelectorAll('#bestEnemiesGrid canvas[data-id="walker"], #bestEnemiesGrid canvas[data-id="runner"]')){cnv.dataset.arm=arm||'';bestiaryPortrait(cnv,'enemy',cnv.dataset.id,arm);
+    const variant=cnv.parentElement.querySelector('.bvariant');if(variant)variant.textContent=label;}}
+function startBestiaryTimer(){stopBestiaryTimer();bestiaryTimer=setInterval(()=>{if(menuTab!=='stats'||bestiarySub!=='bestiary'){stopBestiaryTimer();return;}bestiaryArm=(bestiaryArm+1)%BESTIARY_ARMS.length;updateBestiaryArms();},6000);}
 function syncStatsSub(){for(const b of $('statsSubSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.sub===bestiarySub);
   $('statsSummaryView').style.display=bestiarySub==='summary'?'':'none';
   $('statsBestiaryView').style.display=bestiarySub==='bestiary'?'':'none';}
 function bestiarySkills(info,kills,isBoss){const need=isBoss?BESTIARY_BOSS_THRESHOLDS:BESTIARY_ENEMY_THRESHOLDS;
   return info.map((s,i)=>{const n=need[i]||need[need.length-1],open=kills>=n,pct=clamp(kills/n*100,0,100).toFixed(1);
-    return '<div class="bs '+(open?'open':'locked')+'"><span class="bi">'+(open?'✓':'🔒')+'</span><span class="bt"><span>'+(open?esc(s):'Откроется на '+n+' уб. ('+kills+' / '+n+')')+'</span>'+(open?'':'<span class="bp"><i style="width:'+pct+'%"></i></span>')+'</span></div>';}).join('');}
+    return '<div class="bskill '+(open?'open':'locked')+'"><span class="bi">'+(open?'✓':'🔒')+'</span><span class="bt"><span>'+(open?esc(s):'Откроется на '+n+' уб. ('+kills+' / '+n+')')+'</span>'+(open?'':'<span class="bp"><i style="width:'+pct+'%"></i></span>')+'</span></div>';}).join('');}
 function bestiaryCard(id,name,stats,info,kills,kind,wave,arm,armLabel){const unknown=!kills;
   const title=unknown?(kind==='boss'?'❓ Неизвестный босс · волна '+wave:'❓ Неизвестный враг'):name;
   const avatar=unknown?'<div class="bcard-ava silhouette">❓</div>':'<canvas class="bcard-ava" width="68" height="68" data-best="'+kind+'" data-id="'+esc(id)+'" data-arm="'+esc(arm||'')+'"></canvas>';
   const sub=unknown?(kind==='boss'?'Пока не побеждён':'Пока не встречен'):'Убито: '+kills+(wave?' · волна '+wave:'');
-  return '<div class="bcard'+(unknown?' unknown':'')+'"><div class="bhead">'+avatar+'<div class="bmeta"><div class="bn">'+esc(title)+'</div><div class="bk">'+esc(sub)+'</div>'+(unknown||!armLabel?'':'<div class="bvariant">'+esc(armLabel)+'</div>')+'</div></div>'+
+  return '<div class="bcard'+(unknown?' unknown':'')+'"><div class="bhead">'+avatar+'<div class="bmeta"><div class="bn">'+esc(title)+'</div><div class="bcard-kill">'+esc(sub)+'</div>'+(unknown||!armLabel?'':'<div class="bvariant">'+esc(armLabel)+'</div>')+'</div></div>'+
     (unknown?'':'<div class="bcard-stats">'+stats.map(x=>'<div class="bstat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div><div class="bcard-skills">'+bestiarySkills(info,kills,kind==='boss')+'</div>')+'</div>';}
-function renderBestiary(){const a=S.account;
-  $('bestEnemiesGrid').innerHTML=Object.keys(ET).map(id=>{const t=ET[id],kills=a.byEnemy[t.name]||0,armed=id==='walker'||id==='runner';
+function renderBestiary(){const a=S.account,enemyIds=Object.keys(ET),enemyKills=enemyIds.map(id=>a.byEnemy[ET[id].name]||0),bossKills=BOSSES.map(b=>a.byEnemy[b.name]||0),sections=$('statsBestiaryView').querySelectorAll('.sect');
+  if(sections[0])sections[0].textContent='Обычные враги · '+enemyKills.filter(n=>n>0).length+' / '+enemyIds.length;
+  if(sections[1])sections[1].textContent='Боссы · '+bossKills.filter(n=>n>0).length+' / '+BOSSES.length;
+  $('bestEnemiesGrid').innerHTML=enemyIds.map((id,idx)=>{const t=ET[id],kills=enemyKills[idx],armed=id==='walker'||id==='runner';
     return bestiaryCard(id,t.name,[['HP',t.hp],['Скорость',t.spd],['Урон',t.dmg],['Очки',t.score]],BESTIARY_INFO[id]||[],kills,'enemy',0,armed?BESTIARY_ARMS[bestiaryArm]:null,armed?BESTIARY_ARM_LABELS[bestiaryArm]:'');}).join('');
-  $('bestBossesGrid').innerHTML=BOSSES.map((b,idx)=>{const wave=(idx+1)*5,kills=a.byEnemy[b.name]||0;
+  $('bestBossesGrid').innerHTML=BOSSES.map((b,idx)=>{const wave=(idx+1)*5,kills=bossKills[idx];
     return bestiaryCard(b.id,b.name,[['HP',b.hp],['Скорость',b.spd],['Урон',26],['Очки',400+120*idx]],BESTIARY_INFO[b.id]||[],kills,'boss',wave,null,'');}).join('');
   for(const cnv of document.querySelectorAll('#statsBestiaryView canvas[data-best]'))bestiaryPortrait(cnv,cnv.dataset.best,cnv.dataset.id,cnv.dataset.arm||null);}
 function renderStats(){const a=S.account,acc=a.shots>0?Math.min(100,a.hits/a.shots*100).toFixed(1)+'%':'—';

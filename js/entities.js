@@ -637,7 +637,8 @@ else if(e.atk==='burst'){e.stateT=.6;A.play('boom');shake(.4);
 for(let k=0;k<2;k++)for(let i=0;i<16;i++)fire(TAU/16*i+k*.2,230+k*70,11,2);}
 else if(e.atk==='summon'){e.stateT=.6;A.play('roar');shake(.35);
 const t=smap[e.boss]||'walker';
-for(let i=0;i<(e.phase===2?5:3);i++){const a=rand(TAU),dd=rand(70,130),m=makeEnemy(t,e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);m.spawnT=.4;enemies.push(m);}}
+const types=e.boss==='behemoth'?[...Array(e.phase===2?2:1).fill('brute'),'runner','runner']:Array(e.phase===2?5:3).fill(t);
+for(const type of types){const a=rand(TAU),dd=rand(70,130),m=makeEnemy(type,e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);m.spawnT=.4;enemies.push(m);}}
 else if(e.atk==='icefan'){e.stateT=.5;freezeWater(p.x,p.y,190);freezeArea(p.x,p.y,150,1.4);
 const a0=Math.atan2(dy,dx);for(let i=0;i<11;i++)fire(a0+(i-5)*.16,310,13,1.9,{col:'#9be7ff',freezeShot:true});
 if(mode==='play'&&d<230)p.chillT=Math.max(p.chillT||0,1.6);A.play('freeze');}
