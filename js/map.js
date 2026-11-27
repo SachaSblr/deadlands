@@ -195,6 +195,15 @@ gc.fillStyle='rgba(112,20,22,.42)';
 for(let i=0;i<(big?7:3);i++){const a=rand(TAU),d=rand(0,big?10:6);gc.beginPath();gc.ellipse(lx2+Math.cos(a)*d,ly2+Math.sin(a)*d,rand(3,big?8:5),rand(2,big?5:3.5),rand(TAU),0,TAU);gc.fill();}
 if(big){gc.strokeStyle='rgba(226,220,198,.6)';gc.lineWidth=3;gc.fillStyle='rgba(226,220,198,.55)';
 for(let i=0;i<2;i++){const a=rand(TAU),d=rand(0,12),bx=lx2+Math.cos(a)*d,by=ly2+Math.sin(a)*d;gc.beginPath();gc.moveTo(bx-6,by-2);gc.lineTo(bx+6,by+2);gc.stroke();gc.beginPath();gc.arc(bx-6,by-2,2.5,0,TAU);gc.arc(bx+6,by+2,2.5,0,TAU);gc.fill();}}}}
-function scorch(x,y,r){const rad=r*.6,x1=Math.floor((x-rad)/CH),x2=Math.floor((x+rad)/CH),y1=Math.floor((y-rad)/CH),y2=Math.floor((y+rad)/CH);
-for(let cx=x1;cx<=x2;cx++)for(let cy=y1;cy<=y2;cy++){const c=chunkAt(cx,cy),gc=c.g.getContext('2d'),lx2=x-cx*CH,ly2=y-cy*CH;c.dirty=true;
-const g=gc.createRadialGradient(lx2,ly2,2,lx2,ly2,rad);g.addColorStop(0,'rgba(16,12,9,.8)');g.addColorStop(1,'rgba(16,12,9,0)');gc.fillStyle=g;gc.beginPath();gc.arc(lx2,ly2,rad,0,TAU);gc.fill();}}
+function scorch(x,y,r){if(isWater(x,y))return;
+const dry=(an,d)=>{let q=d;while(q>0&&isWater(x+Math.cos(an)*q,y+Math.sin(an)*q))q-=.1;return q;};
+const near=scorches.find(s=>dist2(s.x,s.y,x,y)<Math.pow(r*.55,2));
+if(near){near.life=Math.max(near.life,24);near.age=0;return;}
+const w=biomeInfo(x,y).w,sandy=w.desert>.45||w.savanna>.45;
+const rimCol=w.snow>.5?'#b8cad9':sandy?'#b8964e':'#694d2e',pitCol=w.snow>.5?'#4a3b2c':sandy?'#85672e':'#3f2c18';
+const poly=[],cracks=[],bits=[];
+for(let i=0;i<12;i++){const an=TAU/12*i,rr=dry(an,r*.52*rand(.8,1.15));poly.push({x:Math.cos(an)*rr,y:Math.sin(an)*rr});}
+for(let i=0;i<5;i++){const an=rand(TAU),bend=rand(-.18,.18),d0r=r*.12,d1r=r*rand(.55,.85),dmr=(d0r+d1r)/2,d0=dry(an,d0r),dm=dry(an+bend,dmr),d1=dry(an,d1r);
+cracks.push([{x:Math.cos(an)*d0,y:Math.sin(an)*d0},{x:Math.cos(an+bend)*dm,y:Math.sin(an+bend)*dm},{x:Math.cos(an)*d1,y:Math.sin(an)*d1}]);}
+for(let i=0;i<16;i++){const an=rand(TAU),d=dry(an,r*rand(.45,.95));bits.push({x:Math.cos(an)*d,y:Math.sin(an)*d,sz:rand(1.8,4.5),dark:Math.random()<.55});}
+scorches.push({x,y,r:r*.52,life:24,fade:8,age:0,ph:rand(TAU),poly,cracks,bits,rimCol,pitCol});if(scorches.length>70)scorches.shift();}

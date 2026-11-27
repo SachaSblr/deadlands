@@ -9,6 +9,7 @@ const KEY='deadlands_arsenal_v2';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
 const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{}},loadout:['pistol','smg','bat'],skin:'survivor',settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[]});
 const SLOT3_DEFAULT='bat';
+const maxAmmoRes = w => w.kind === 'nade' ? 25 : magSize(w) * 18;
 function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
 return base.map((fallback,i)=>{const w=WMAP[a[i]];if(i<2)return w&&!isSlot3Weapon(w)?a[i]:fallback;return w&&isSlot3Weapon(w)?a[i]:fallback;});}
 let S=defSave();
@@ -37,7 +38,7 @@ player=freshPlayer();player.x=Number(d.p.x)||0;player.y=Number(d.p.y)||0;player.
 player.maxhp=st.maxHp;player.hp=clamp(Number(d.p.hp)||player.maxhp,1,player.maxhp);
 const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
 run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0,loadout:runLoadout});
-resetW();if(Array.isArray(d.ws))d.ws.forEach((w,i)=>{if(ws[i]&&w){const mw=magSize(loadoutW()[i]);ws[i].ammo=clamp(Math.floor(Number(w.ammo)||0),0,mw);if(ws[i].res!==null)ws[i].res=clamp(Math.floor(Number(w.res)||0),0,999);}});
+resetW();if(Array.isArray(d.ws))d.ws.forEach((w,i)=>{if(ws[i]&&w){const mw=magSize(loadoutW()[i]);ws[i].ammo=clamp(Math.floor(Number(w.ammo)||0),0,mw);if(ws[i].res!==null)ws[i].res=clamp(Math.floor(Number(w.res)||0),0,maxAmmoRes(loadoutW()[i]));}});
 curW=clamp(Math.floor(Number(d.curW)||0),0,ws.length-1);rerolls=clamp(Math.floor(Number(d.rerolls)??2),0,5);
 try{d.resumes=resCnt;d.run.score=safeScore;localStorage.setItem(RUN_KEY,JSON.stringify(d));}catch(e){}
 for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
@@ -135,7 +136,7 @@ function updatePending(){const n=S.outbox.length,p=$('lbPending');if(!p)return;
 let W=0,H=0,DPR=1,ZOOM=1,uiS=1,mode='menu',scr=null,menuTab='play',hasRun=false,lbF='all',arsF='all';
 let seed=1,chunks=new Map(),cam={x:0,y:0},trauma=0,shX=0,shY=0,flashFx=0,flashCol='#fff';
 let wTime=rand(0,200),tScale=1,hitStop=0,slowT=0,deathT=0;
-let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],banner=null;
+let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],banner=null;
 let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false;
 let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
 let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;

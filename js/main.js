@@ -40,7 +40,7 @@ p.kx*=Math.exp(-8*wdt);p.ky*=Math.exp(-8*wdt);p.vx=mvx+p.kx;p.vy=mvy+p.ky;moveEn
 if(Math.hypot(p.vx,p.vy)>30){p.step+=wdt*(p.inWater?6:11);stepT-=wdt;
 if(stepT<=0){stepT=p.inWater?.38:.3;A.play(p.inWater?'water':'step');}
 if(p.inWater){ripT-=wdt;if(ripT<=0){ripT=.14;ripples.push({x:p.x,y:p.y+6,r:4,life:.8,t:0});}}
-for(const o of nearObjs(p.x,p.y,50))if(o.kind==='bush'&&dist2(p.x,p.y,o.x,o.y)<Math.pow(o.size+10,2)&&o.rustle<.3){o.rustle=1;A.play('bush');burst(o.x,o.y,'leaf',3,60,.7,3,'#2e8b3c');}
+for(const o of nearObjs(p.x,p.y,50))if(o.kind==='bush'&&dist2(p.x,p.y,o.x,o.y)<Math.pow(o.size+10,2)&&o.rustle<.3){o.rustle=1;A.play('bush');const bc=o.style==='snow'?'#dce8f0':o.style==='savanna'?'#8c8238':'#2e8b3c';burst(o.x,o.y,o.style==='snow'?'frost':'leaf',3,60,.7,3,bc);}
 const tr=curSkin().trail;
 if(tr){trailT-=wdt;if(trailT<=0){trailT=.09;P({type:tr,x:p.x+rand(-6,6),y:p.y+rand(-2,10),vx:rand(-14,14),vy:tr==='ember'?rand(-40,-15):rand(-12,12),life:.6,size:3,col:curSkin().glow,ph:rand(TAU),rot:rand(TAU),vr:rand(-4,4),z:0,vz:0});}}}
 if(aStick&&Math.hypot(aStick.dx,aStick.dy)>.15)p.dir=Math.atan2(aStick.dy,aStick.dx);
@@ -195,16 +195,18 @@ eshots=eshots.filter(s=>!s.dead);
       P({type:z.type==='fire'?'fire':'acid',x:z.x+Math.cos(a)*d,y:z.y+Math.sin(a)*d,vx:rand(-10,10),vy:z.type==='fire'?rand(-40,-15):rand(-8,8),life:z.type==='fire'?.5:.6,size:z.type==='fire'?5:3,col:z.type==='fire'?'#ff9a3c':'#a8d84f',ph:0,rot:0,vr:0,z:0,vz:0});}
   }
   pools=pools.filter(z=>z.life>0);
+for(const sc of scorches)sc.life-=wdt;scorches=scorches.filter(sc=>sc.life>0);
 for(const k of pickups){k.life-=wdt;const d=Math.hypot(p.x-k.x,p.y-k.y);
 if(d<st.magnet&&d>1){k.x+=(p.x-k.x)/d*260*wdt;k.y+=(p.y-k.y)/d*260*wdt;}
 if(play&&d<24){k.dead=true;
 if(k.kind==='medkit'){p.hp=Math.min(p.maxhp,p.hp+30);FL(p.x,p.y-26,'+30 HP','#46e08a',true);A.play('heal');burst(k.x,k.y,'heal',6,60,.6,4,'#46e08a');}
-else{const lw=loadoutW();
-let ti=ws[curW]&&ws[curW].res!==null?curW:-1;
-if(ti<0)ti=ws.findIndex((x,i)=>i<2&&x.res!==null);
-if(ti<0&&ws[2]&&ws[2].res!==null)ti=2;
-if(ti>=0){const w2=lw[ti],amt=w2.kind==='nade'?2:Math.ceil(w2.mag*1.5);ws[ti].res+=amt;
-toast('Боеприпасы: '+w2.name+' +'+amt);A.play('ammo');FL(p.x,p.y-26,'+'+amt+' патр.','#ffb020');}
+else{const lw=loadoutW(),cands=[];
+lw.forEach((w,i)=>{const s=ws[i];if(s&&s.res!==null&&s.res<maxAmmoRes(w))cands.push({i,w});});
+if(cands.length){let roll=Math.random()*cands.reduce((n,c)=>n+(c.i===curW?50:25),0),pick=cands[0];
+for(const c of cands){roll-=c.i===curW?50:25;if(roll<=0){pick=c;break;}}
+const ti=pick.i,w2=pick.w,mti=maxAmmoRes(w2);
+const amt=w2.kind==='nade'?2:Math.ceil(magSize(w2)*1.5),added=Math.min(mti,ws[ti].res+amt)-ws[ti].res;
+ws[ti].res+=added;toast('Боеприпасы: '+w2.name+' +'+added);A.play('ammo');FL(p.x,p.y-26,'+'+added+' патр.','#ffb020');}
 else{run.score+=25;p.hp=Math.min(p.maxhp,p.hp+10);FL(p.x,p.y-26,'+25 очк. +10 HP','#ffb020',true);A.play('up');}}}
 if(k.life<=0)k.dead=true;}
 pickups=pickups.filter(k=>!k.dead);
