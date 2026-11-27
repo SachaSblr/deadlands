@@ -74,6 +74,7 @@ case'crit':T(1500,900,.07,.24,'square');N(.06,.2,3000,1200,'bandpass');break;
 case'kill':N(.17,.4,750,190);T(270,70,.2,.28,'sawtooth');break;
 case'freeze':N(.14,.3,6000,2500,'highpass',0,2);T(2200,900,.12,.16,'triangle');break;
 case'hurt':T(210,75,.2,.5,'sawtooth');N(.13,.3,650,190);break;
+case'bite':N(.13,.34,2400,620,'bandpass',0,2.4);T(190,70,.16,.3,'sawtooth');break;
 case'death':T(230,38,1.2,.6,'sawtooth');N(1,.42,900,90);break;
 case'dash':N(.17,.3,1200,3800,'bandpass',0,1.5);break;
 case'step':N(.045,.1,520,240);break;

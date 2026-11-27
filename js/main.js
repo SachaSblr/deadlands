@@ -21,6 +21,30 @@ function harpoonPull(b,wdt){const p=player,obj=b.item||b.target;
     b.x=e.x;b.y=e.y;}
   b.pullT-=wdt;if(b.pullT<=0)harpoonRelease(b);}
 
+function latchHound(e){
+  const r=Math.random();
+  e.latchPart=r<.8?'leg':(r<.9?'arm1':'arm2');
+  e.latched=true;e.latchT=2.6;e.latchBiteT=.25;e.latchSide=Math.random()<.5?-1:1;
+  player.latchedBy=e;
+  const slot=houndCurrentSlot();
+  if(e.latchPart==='arm1'&&(slot===0||slot===2))selectW(1);
+  else if(e.latchPart==='arm2'&&(slot===1||slot===2))selectW(0);
+  A.play('bite');
+  toast(e.latchPart==='leg'?'🐕 Гончая вцепилась в ногу! Скорость снижена':'🐕 Гончая схватила руку! Оружие переключено',2.2);
+  burst(e.x,e.y-6,'blood',8,130,.45,2.6,'#a02428');
+}
+function releaseHound(e){if(!e)return;e.latched=false;e.latchT=0;e.latchBiteT=0;if(player&&player.latchedBy===e)player.latchedBy=null;e.atkCd=Math.max(e.atkCd||0,.5);}
+function updateHoundLatch(e,wdt){
+  if(!e.latched)return;
+  if(e.dead||e.hp<=0||!player||player.hp<=0){releaseHound(e);return;}
+  const pos=houndAnchorPos(e.latchPart,e.latchSide),wig=Math.sin(wTime*28)*3;
+  e.x=pos.x+Math.cos(player.dir+Math.PI/2)*wig;
+  e.y=pos.y+Math.sin(player.dir+Math.PI/2)*wig;
+  e.kx=0;e.ky=0;e.ivx=0;e.ivy=0;
+  e.latchT-=wdt;e.latchBiteT-=wdt;
+  if(e.latchBiteT<=0){e.latchBiteT=.65;damagePlayer(4,'Гончая');burst(e.x,e.y-4,'blood',5,110,.35,2.2,'#a02428');}
+  if(e.latchT<=0)releaseHound(e);
+}
 function step(dt){const spd=S.settings.speed||1;
 A.music(mode==='menu'?0:run&&run.boss?2:mode==='play'?1:0);
 if(mode==='pause'||mode==='upgrade'||mode==='over')return;
@@ -47,6 +71,7 @@ deathZoom=1+.32*clamp(deathT/1.35,0,1);if(deathT>1.35){finishRun();return;}}else
 const play=mode==='play';
 if(play){run.time+=wdt;S.account.totalTime+=wdt;}
 const p=player;
+if(p.slot!==curW)p.slot=curW;p.dryCd=Math.max(0,(p.dryCd||0)-wdt);
 p.inv=Math.max(0,p.inv-wdt);p.flash=Math.max(0,p.flash-wdt);p.muz=Math.max(0,p.muz-wdt);
 p.chillT=Math.max(0,(p.chillT||0)-wdt);
 if(mode==='play'&&(p.bleed||0)>0){p.bleed-=wdt;p.hp-=p.bleedDmg*wdt;
@@ -63,7 +88,8 @@ if(keys.has('KeyA')||keys.has('ArrowLeft'))dx--;if(keys.has('KeyD')||keys.has('A
 if(mStick){dx=mStick.dx;dy=mStick.dy;}
 const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
 p.onIce=isIce(p.x,p.y);p.inWater=isWater(p.x,p.y)&&!p.onIce;
-const sp=250*st.speed*(p.reaperSpdT>0?1.12:1)*(p.chillT>0?.75:1)*(p.onIce?1.28:(p.inWater?.55:1));
+const latchedLeg=houndLatch()&&houndLatch().latchPart==='leg';
+const sp=250*st.speed*(p.reaperSpdT>0?1.12:1)*(p.chillT>0?.75:1)*(p.onIce?1.28:(p.inWater?.55:1))*(latchedLeg?.45:1);
 let mvx=dx*sp,mvy=dy*sp;
 const dashing=p.dashT>0;
 if(dashing){p.dashT-=wdt;mvx=p.ddx*820;mvy=p.ddy*820;if(p.onIce){p.iceVx=mvx;p.iceVy=mvy;}p.gt-=wdt;
@@ -117,6 +143,8 @@ if(e.hp<=0){killEnemy(e,'Огонь');continue;}}
 if(e.spawnT>0){e.spawnT-=wdt;if(Math.random()<.35)burst(e.x,e.y+4,'dirt',1,60,.4,3,'#4a3a22');continue;}
 if(e.stun>0){e.kx*=Math.exp(-6*wdt);e.ky*=Math.exp(-6*wdt);moveEnt(e,e.kx*wdt,e.ky*wdt);continue;}
 e.onIce=isIce(e.x,e.y);e.inWater=isWater(e.x,e.y)&&!e.onIce;
+if(e.type==='hound'&&play&&!e.latched&&e.freeze<=0&&e.stun<=0&&!houndLatch()&&!enemies.some(o=>o!==e&&o.type==='hound'&&o.latched&&!o.dead)&&Math.hypot(p.x-e.x,p.y-e.y)<e.r+p.r+10)latchHound(e);
+if(e.type==='hound'&&e.latched){updateHoundLatch(e,wdt);continue;}
 if(e.isBoss){updateBoss(e,wdt,night);continue;}
 const tgt=aimTarget(e);let tx=tgt.x,ty=tgt.y;
 const baseD=Math.hypot(tx-e.x,ty-e.y)||1,pSpd=Math.hypot(p.vx,p.vy);
@@ -689,12 +717,12 @@ function renderStats(){const a=S.account,acc=a.shots>0?Math.min(100,a.hits/a.sho
   const avgScore=a.games>0?Math.round(S.records.reduce((s,r)=>s+(Number(r.score)||0),0)/Math.max(1,S.records.length)):0;
   const cells=[['Забегов',a.games,''],['Убийств',a.kills,''],['Рекорд',a.bestScore,'acid'],['Лучшая волна',a.bestWave,'acid'],['Макс. серия',a.maxCombo,'blood'],['Боссов',a.bosses,'gold'],['Время в игре',fmtTime(a.totalTime),''],['Точность',acc,''],['Средний счёт',avgScore,''],['Уровень',a.level,'acid']];
 $('statGrid').innerHTML=cells.map(x=>'<div class="cell"><div class="l">'+x[0]+'</div><div class="v '+x[2]+'">'+x[1]+'</div></div>').join('');
-$('achGrid').innerHTML=ACH.map(x=>{const got=!!a.ach[x.id],hidden=!!x.secret&&!got;
-  const icon=hidden?'❓':x.i,name=hidden?'Секретное достижение':x.n;
-  let desc=hidden?'Условие скрыто — откройте в бою':x.d;
+$('achGrid').innerHTML=ACH.map(x=>{if (x.secret && !a.ach[x.id]) return '';
+  const got=!!a.ach[x.id];
+  let desc=x.d;
   if(!got&&x.id==='all_weapons'){const n=WEAPONS.filter(w=>((a.byWeapon||{})[w.name]||0)>0).length;desc+=' ('+n+' / '+WEAPONS.length+')';}
   if(!got&&x.id==='all_skins'){const n=SKINS.filter(s=>((a.skinsPlayed||{})[s.id]||0)>0).length;desc+=' ('+n+' / '+SKINS.length+')';}
-  return '<div class="ach'+(got?' got':'')+(x.secret?' secret':'')+'"><span class="ai">'+icon+'</span><div><div class="an">'+esc(name)+'</div><div class="ad">'+esc(desc)+'</div></div></div>';}).join('');
+  return '<div class="ach'+(got?' got':'')+(x.secret?' secret':'')+'"><span class="ai">'+x.i+'</span><div><div class="an">'+esc(x.n)+'</div><div class="ad">'+esc(desc)+'</div></div></div>';}).join('');
 const bars=(el,data,cols)=>{const rows=Object.entries(data).filter(x=>x[1]>0);
 if(!rows.length){el.innerHTML='<div class="empty" style="padding:8px 0">Пока пусто</div>';return;}
 const en=rows.map(x=>x[1]);
@@ -721,7 +749,7 @@ Object.assign(wc,{
 'Дрон':'#3fd6ff','Огонь':'#ff9a3c','Кислота':'#a8d84f','Шип':'#8dff3a',
 'Кровотечение':'#ff5d5d','Отражение':'#9be7ff','Баррель':'#ff9a3c','Контакт':'#b8f04a'});
 bars($('wBars'),a.byWeapon,wc);
-const ec={'Ходок':'#7dcea0','Бегун':'#e0d356','Громила':'#ff5d5d','Плевун':'#b06bff','Гнилец':'#a8d84f','Криомант':'#3fd6ff','Подрывник':'#ff6a2a'};
+const ec={'Ходок':'#7dcea0','Бегун':'#e0d356','Громила':'#ff5d5d','Плевун':'#b06bff','Гнилец':'#a8d84f','Криомант':'#3fd6ff','Подрывник':'#ff6a2a','Гончая':'#c97a3d'};
 const normalNames=new Set(Object.keys(ET).map(k=>ET[k].name)),normalKills={};
 for(const [name,n] of Object.entries(a.byEnemy))if(normalNames.has(name))normalKills[name]=n;
 bars($('eBars'),normalKills,ec);
