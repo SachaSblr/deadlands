@@ -1,0 +1,141 @@
+"use strict";
+
+/* ===== ОНЛАЙН-ТАБЛИЦА SUPABASE ===== */
+const SUPABASE_URL='https://wieizsrlbfjcdeunfcug.supabase.co';
+const SUPABASE_KEY='sb_publishable_3q634ImjER6Oxi9c0D51_A_4rFJ8TSS';
+const SB_HEADERS={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
+let leadersSource='online',lbReqId=0,netDenied=false,netOffline=false,flushing=false;
+const KEY='deadlands_arsenal_v2';
+function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
+const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{}},loadout:['pistol','smg','bat'],skin:'survivor',settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[]});
+const SLOT3_DEFAULT='bat';
+function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
+return base.map((fallback,i)=>{const w=WMAP[a[i]];if(i<2)return w&&!isSlot3Weapon(w)?a[i]:fallback;return w&&isSlot3Weapon(w)?a[i]:fallback;});}
+let S=defSave();
+try{const raw=localStorage.getItem(KEY)||localStorage.getItem('deadlands_arsenal_v1');if(raw){const d=JSON.parse(raw);S=Object.assign(defSave(),d);S.account=Object.assign(defSave().account,d.account||{});S.settings=Object.assign(defSave().settings,d.settings||{});S.account.byWeapon=S.account.byWeapon||{};S.account.byEnemy=S.account.byEnemy||{};S.account.ach=S.account.ach||{};if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=defSave().profiles;if(!S.profiles.some(p=>p.id===S.pid))S.pid=S.profiles[0].id;if(!Array.isArray(S.records))S.records=[];if(!Array.isArray(S.outbox))S.outbox=[];S.loadout=normalizeLoadout(S.loadout);}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const RUN_KEY='deadlands_active_run_v1',USED_KEY='deadlands_used_runs_v1';
+let activeRunId='';
+function markRunDead(id){if(!id)return;try{const u=JSON.parse(localStorage.getItem(USED_KEY)||'[]');if(!u.includes(id)){u.push(id);if(u.length>60)u.shift();localStorage.setItem(USED_KEY,JSON.stringify(u));}}catch(e){}}
+function isRunDead(id){if(!id)return true;try{const u=JSON.parse(localStorage.getItem(USED_KEY)||'[]');return u.includes(id);}catch(e){return false;}}
+function saveRun(){if(!hasRun||!run||!player||mode==='dying'||mode==='over')return;
+try{if(!activeRunId)activeRunId=uid();let prevRes=0,wScore=run.score;
+try{const old=JSON.parse(localStorage.getItem(RUN_KEY)||'null');if(old&&old.rid===activeRunId&&old.run&&old.run.wave===run.wave){prevRes=old.resumes||0;if(run.phase==='active'&&typeof old.waveStartScore==='number')wScore=old.waveStartScore;}}catch(e){}
+const snap={v:3,rid:activeRunId,pid:S.pid,seed,resumes:prevRes,waveStartScore:wScore,run:Object.assign({},run,{boss:null}),build:Object.assign({},build),
+p:{x:player.x,y:player.y,hp:player.hp,maxhp:player.maxhp,dir:player.dir},
+ws:ws.map(w=>({ammo:w.ammo,res:w.res})),curW,rerolls,loadout:[...S.loadout],skin:S.skin,ts:Date.now()};
+localStorage.setItem(RUN_KEY,JSON.stringify(snap));}catch(e){}}
+function clearRun(){markRunDead(activeRunId);activeRunId='';try{localStorage.removeItem(RUN_KEY);}catch(e){}}
+function loadRun(){try{const raw=localStorage.getItem(RUN_KEY);if(!raw)return false;
+const d=JSON.parse(raw);if(!d||!d.run||!d.p||d.pid!==S.pid||!d.rid||isRunDead(d.rid)){localStorage.removeItem(RUN_KEY);return false;}
+activeRunId=d.rid;seed=d.seed||randi(0,1e9);chunks.clear();clearField();
+build={};if(d.build)for(const u of UPG){const v=Math.floor(Number(d.build[u.id])||0);if(v>0)build[u.id]=clamp(v,1,u.max);}
+st={};recalc();
+const runLoadout=normalizeLoadout(d.loadout);if(runLoadout.every(id=>wUnlocked(WMAP[id])))S.loadout=runLoadout;
+if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
+player=freshPlayer();player.x=Number(d.p.x)||0;player.y=Number(d.p.y)||0;player.dir=Number(d.p.dir)||0;
+player.maxhp=st.maxHp;player.hp=clamp(Number(d.p.hp)||player.maxhp,1,player.maxhp);
+resetW();if(Array.isArray(d.ws))d.ws.forEach((w,i)=>{if(ws[i]&&w){const mw=magSize(loadoutW()[i]);ws[i].ammo=clamp(Math.floor(Number(w.ammo)||0),0,mw);if(ws[i].res!==null)ws[i].res=clamp(Math.floor(Number(w.res)||0),0,999);}});
+curW=clamp(Math.floor(Number(d.curW)||0),0,ws.length-1);rerolls=clamp(Math.floor(Number(d.rerolls)??2),0,5);
+const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
+run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0});
+try{d.resumes=resCnt;d.run.score=safeScore;localStorage.setItem(RUN_KEY,JSON.stringify(d));}catch(e){}
+for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
+cam.x=player.x;cam.y=player.y;tScale=1;hitStop=0;slowT=0;hasRun=true;buildSlots();return true;}catch(e){return false;}}
+
+const profName=()=>{const p=S.profiles.find(p=>p.id===S.pid);return p?p.name:'Игрок';};
+const currentPlayerKey=()=>getDeviceId()+'_'+S.pid;
+
+async function sbRequest(path,opts){
+  try{const res=await fetch(SUPABASE_URL+path,opts);
+    if(res.ok){netDenied=false;netOffline=false;const t=await res.text();return{ok:true,data:t?JSON.parse(t):null};}
+    const txt=await res.text();
+    if(txt.indexOf('42501')>=0||txt.indexOf('permission denied')>=0)netDenied=true;
+    console.warn('Supabase:',res.status,txt);return{ok:false,err:txt,status:res.status};
+  }catch(err){netOffline=true;console.warn('Нет сети:',err);return{ok:false,err:String(err)};}
+}
+
+async function sendOnlineScore(o){
+  const setStat=(t,c)=>{const el=$('oOnline');if(el){el.textContent=t;el.style.color=c||'';}};
+  if(!o.score||o.score<=0){setStat('Забег без очков — в онлайн не отправлен','#6c8167');return;}
+  if(o.gamePace==='slow'){setStat('🐢 Спокойный темп — рекорд только локально','#ffb020');return;}
+  const diff=o.difficulty||'normal';
+  const pKey=currentPlayerKey();
+  const prevBest=S.records.filter(r=>r.pid===S.pid&&r.diff===diff&&r.score<o.score).reduce((m,r)=>Math.max(m,r.score),0);
+  if(prevBest>0&&o.score<=prevBest){setStat('Ваш лучший рекорд ('+prevBest+') выше — в топе оставлен он','#9db498');return;}
+  const sc=Math.floor(o.score),wv=Math.floor(o.wave||1),kl=Math.floor(o.kills||0),tm=Math.floor(o.time||0),sh=Math.floor(o.shots||0);
+  const payload={
+    p_player_id:pKey,
+    p_player_name:(o.playerName||'Игрок').trim().slice(0,20).replace(/[<>]/g,''),
+    p_score:sc,
+    p_wave:wv,
+    p_kills:kl,
+    p_difficulty:diff,
+    p_lvl:S.account.level||1,
+    p_skin:S.skin||'survivor',
+    p_time:tm,
+    p_shots:sh,
+    p_sig:md5(pKey+':'+sc+':'+wv+':'+kl+':'+diff+':'+tm+':dl_salt_94x')
+  };
+
+  setStat('⏳ Обновление рекорда в мировом топе…','#3fd6ff');
+  const r=await sbRequest('/rest/v1/rpc/submit_score',{
+    method:'POST',
+    headers:SB_HEADERS,
+    body:JSON.stringify(payload)
+  });
+  if(r.ok){setStat('🌐 Личный рекорд обновлён в мировом онлайн-топе!','#8dff3a');A.play('ach');flushOutbox();}
+  else{
+    S.outbox=S.outbox.filter(x=>!(x.p_player_id===pKey&&x.p_difficulty===diff));
+    S.outbox.push(payload);save();updatePending();
+    setStat(netDenied?'⚠ Сервер отклонил запрос — рекорд в очереди':'📴 Нет сети — рекорд в очереди на отправку','#ffb020');
+  }
+}
+
+async function fetchOnlineLeaderboard(difficulty){
+  difficulty=difficulty||'all';
+  const r=await sbRequest('/rest/v1/rpc/get_leaderboard',{
+    method:'POST',
+    headers:SB_HEADERS,
+    body:JSON.stringify({p_difficulty:difficulty,p_caller_id:currentPlayerKey()})
+  });
+  return r.ok&&Array.isArray(r.data)?r.data:null;
+}
+
+async function flushOutbox(){
+  if(flushing||!S.outbox.length)return;flushing=true;
+  let sent=0;
+  while(S.outbox.length){
+    const item=S.outbox[0];
+    const payload=item.p_player_id?item:{
+      p_player_id:item.player_id||currentPlayerKey(),
+      p_player_name:item.player_name||profName(),
+      p_score:item.score||0,
+      p_wave:item.wave||1,
+      p_kills:item.kills||0,
+      p_difficulty:item.difficulty||'normal',
+      p_lvl:item.lvl||1,
+      p_skin:item.skin||'survivor'
+    };
+    const r=await sbRequest('/rest/v1/rpc/submit_score',{
+      method:'POST',
+      headers:SB_HEADERS,
+      body:JSON.stringify(payload)
+    });
+    if(!r.ok){if(r.status===400){S.outbox.shift();save();continue;}break;}S.outbox.shift();sent++;save();
+  }
+  flushing=false;updatePending();
+  if(sent){toast('🌐 Отложено отправлено: '+sent,3);A.play('up');if(menuTab==='leaders'&&scr==='hub')renderLeaders();}
+}
+
+function updatePending(){const n=S.outbox.length,p=$('lbPending');if(!p)return;
+  p.classList.toggle('show',n>0);$('pendN').textContent=n;}
+
+
+let W=0,H=0,DPR=1,ZOOM=1,uiS=1,mode='menu',scr=null,menuTab='play',hasRun=false,lbF='all',arsF='all';
+let seed=1,chunks=new Map(),cam={x:0,y:0},trauma=0,shX=0,shY=0,flashFx=0,flashCol='#fff';
+let wTime=rand(0,200),tScale=1,hitStop=0,slowT=0,deathT=0;
+let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],banner=null;
+let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false;
+let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
+let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;

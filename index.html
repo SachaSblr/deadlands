@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070e08">
+<title>МЁРТВЫЕ ЗЕМЛИ: АРСЕНАЛ — мировой онлайн-топ</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23070e08'/><circle cx='16' cy='16' r='9' fill='none' stroke='%238dff3a' stroke-width='3'/><circle cx='16' cy='16' r='3.5' fill='%23ff3b30'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/russo-one@5/cyrillic-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/russo-one@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/cyrillic-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/cyrillic-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/cyrillic-800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/latin-800.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas><div id="vig"></div><div id="grain"></div>
+<div id="topbar">
+<button class="tb" id="btnSound" title="Звук (M)"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="wv" d="M16 8.6a4.5 4.5 0 0 1 0 6.8v-1.7a2.8 2.8 0 0 0 0-3.4V8.6zm0-3.4a8 8 0 0 1 0 13.6V17a6.2 6.2 0 0 0 0-10V5.2z"/><path class="slash" d="M4.3 3.2 2.9 4.6l7 7H3v6h4l5 5v-6.6l4.6 4.6 1.4-1.4L4.3 3.2z"/></svg></button>
+<button class="tb" id="btnFull" title="Полный экран (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg></button>
+<button class="tb" id="btnPause" title="Пауза (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+</div>
+<div id="weaponbar"></div>
+<div id="touchUI"><button class="ab" id="btnReload"><span>⟳</span></button><button class="ab" id="btnDash"><span>⚡</span></button></div>
+<div id="toast"></div>
+<div class="ov" id="hub"><div class="hub">
+<div class="hubhead">
+<div class="logo">☣ МЁРТВЫЕ <span class="z">ЗЕМЛИ</span><small>АРСЕНАЛ · МИРОВОЙ ТОП</small></div>
+<div class="prof"><span class="pn2" id="profChip">Игрок</span><span class="lvl" id="lvlBadge">УР. 1</span><div class="xpwrap"><div class="xpbar"><i id="xpFill"></i></div><div class="xpt" id="xpText">0 / 100 XP</div></div></div>
+</div>
+<div class="tabs" id="tabs">
+<button class="tabbtn on" data-t="play">ИГРА</button><button class="tabbtn" data-t="arsenal">АРСЕНАЛ</button><button class="tabbtn" data-t="skins">СКИНЫ</button><button class="tabbtn" data-t="leaders">ЛИДЕРЫ</button><button class="tabbtn" data-t="stats">СТАТИСТИКА</button><button class="tabbtn" data-t="settings">НАСТРОЙКИ</button>
+</div>
+<div class="hubbody">
+<div class="tab on" id="tab-play">
+<button class="btn pri" id="btnNew">▶ В БОЙ</button>
+<button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
+<div class="seg" id="diffSeg"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
+<div class="sh" id="diffHint"></div>
+<div class="sect">Снаряжение забега</div>
+<div class="loRow">
+<div class="loCard" id="loA"><span class="edit">✎</span><div class="lt">Слот 1</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
+<div class="loCard" id="loB"><span class="edit">✎</span><div class="lt">Слот 2</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
+<div class="loCard" id="loC"><span class="edit">✎</span><div class="lt">Слот 3 · Ближний / Гранаты</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
+<div class="loCard" id="loSkin"><span class="edit">✎</span><div class="lt">Персонаж</div><canvas width="70" height="60"></canvas><div class="ln2">—</div></div>
+</div>
+<div class="keys" id="kDesk"><div><kbd>WASD</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>SHIFT</kbd>рывок</div><div><kbd>R</kbd>перезарядка</div><div><kbd>1–3 / Q</kbd>оружие</div><div><kbd>ESC</kbd>пауза</div></div>
+<div class="keys" id="kTouch" style="display:none"><div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd>⚡</kbd>рывок</div><div><kbd>⟳</kbd>перезарядка</div></div>
+<div class="tip" id="menuTip"></div>
+</div>
+<div class="tab" id="tab-arsenal">
+<div class="arsTop"><div class="slotChip"><span class="sk">СЛОТ 1</span><b id="arsA">—</b></div><div class="slotChip"><span class="sk">СЛОТ 2</span><b id="arsB">—</b></div><div class="slotChip" id="arsCSlot" style="cursor:pointer"><span class="sk">СЛОТ 3</span><b id="arsC">—</b></div></div>
+<div class="sh" style="text-align:left">Оружие открывается за уровень аккаунта (XP за убийства). Смена снаряжения применяется к новому забегу.</div>
+<div class="fchips" id="arsFilter"><button class="fchip on" data-f="all">Все</button><button class="fchip" data-f="gun">Огнестрел</button><button class="fchip" data-f="melee">Ближний / Гранаты</button><button class="fchip" data-f="boom">Взрывное</button><button class="fchip" data-f="energy">Энергия</button><button class="fchip" data-f="exotic">Экзотика</button></div>
+<div class="wgrid" id="arsGrid"></div>
+</div>
+<div class="tab" id="tab-skins">
+<div class="sh" style="text-align:left">Персонажи из разных вселенных. Открываются за уровень, убийства и победы над боссами. Выбранный скин применяется сразу.</div>
+<div class="skgrid" id="skinGrid"></div>
+</div>
+<div class="tab" id="tab-leaders">
+<div class="profRow"><select id="profSelect"></select><input type="text" id="newProfName" maxlength="20" placeholder="Новый игрок…"><button class="btn sm" id="btnNewProf">＋ Профиль</button></div>
+<div class="seg" id="lbSource"><button data-src="online" class="on">🌐 Онлайн-топ</button><button data-src="local">💾 Моя лига</button></div>
+<div class="sh" id="lbDesc" style="text-align:left"></div>
+<div class="seg" id="lbFilter"><button data-f="all" class="on">Все</button><button data-f="easy">Лёгкая</button><button data-f="normal">Обычная</button><button data-f="night">Кошмар</button></div>
+<div class="league" id="leagueStats"></div>
+<div class="lbstatus" id="lbStatus"></div>
+<div class="pend" id="lbPending"><span>📤 Не отправлено онлайн: <b id="pendN">0</b></span><button class="btn sm" id="btnFlush">Отправить сейчас</button></div>
+
+<div id="lbList"></div>
+<div class="ioRow"><button class="btn" id="btnLbRefresh">↻ Обновить</button><button class="btn" id="btnExport">⬇ Экспорт лиги</button><button class="btn" id="btnImport">⬆ Импорт лиги</button><input type="file" id="fileImport" accept=".json,application/json" style="display:none"></div>
+<div id="importBox"><textarea id="importText" placeholder="Вставьте JSON лиги…"></textarea><div class="urow"><button class="btn" id="btnImportCancel">Отмена</button><button class="btn pri" id="btnDoImport" style="font-size:14px;padding:10px">Объединить</button></div><div class="iohint">Импорт объединяет локальные записи без дубликатов. Можно вставить JSON или выбрать файл.</div></div>
+</div>
+<div class="tab" id="tab-stats">
+<div class="grid" id="statGrid"></div>
+<div class="sect">Достижения</div><div class="achgrid" id="achGrid"></div>
+<div class="sect">Убийства по оружию</div><div id="wBars"></div>
+<div class="sect">Убийства по врагам</div><div id="eBars"></div>
+</div>
+<div class="tab" id="tab-settings">
+<div class="sr"><div><div class="sl">Звук</div><div class="sd">Музыка, эффекты, атмосфера</div></div><label class="tg"><input type="checkbox" id="tglSound"><span class="tr"></span></label></div>
+<div class="sr"><div class="sl">Громкость</div><div style="display:flex;align-items:center;gap:8px"><input type="range" id="volRange" min="0" max="100"><span class="vv" id="volVal">80%</span></div></div>
+<div class="sr"><div class="sl">Тряска камеры</div><label class="tg"><input type="checkbox" id="tglShake"><span class="tr"></span></label></div>
+<div class="sr"><div class="sl">Числа урона</div><label class="tg"><input type="checkbox" id="tglDmg"><span class="tr"></span></label></div>
+<div class="sr" style="border:none"><div><div class="sl">Темп игры</div><div class="sd">Спокойный темп — рекорды не идут в онлайн-топ</div></div></div>
+<div class="seg" id="spdSeg"><button data-s="0.85">Спокойный</button><button data-s="1">Обычный</button><button data-s="1.2">Быстрый</button></div>
+<div class="sr" style="border:none"><div><div class="sl">Качество графики</div><div class="sd">Частицы, свет, чёткость</div></div></div>
+<div class="seg" id="qualSeg"><button data-q="low">Низкое</button><button data-q="med">Среднее</button><button data-q="high">Высокое</button></div>
+<div class="sr" style="border:none"><div><div class="sl">Сложность</div><div class="sd">Для нового забега</div></div></div>
+<div class="seg" id="diffSeg2"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
+<button class="btn warn" id="btnReset" style="margin-top:15px">⚠ Сбросить весь прогресс</button>
+</div>
+</div></div></div>
+<div class="ov" id="ovPause"><div class="pn">
+<div class="pt">ПАУЗА</div>
+<div class="ms"><span>Волна <b id="pWave">1</b></span><span>Счёт <b id="pScore">0</b></span><span>Время <b id="pTime">00:00</b></span></div>
+<div class="chips" id="pChips"></div>
+<button class="btn pri" id="btnResume">▶ Продолжить</button>
+<button class="btn" id="btnPauseSettings">⚙ Настройки</button>
+<button class="btn" id="btnPauseMenu">☰ Главное меню</button>
+</div></div>
+<div class="ov" id="ovUpgrade"><div class="pn wide">
+<div class="pt acid" id="uTitle">ВОЛНА ЗАЧИЩЕНА</div><div class="sh" id="uSub"></div>
+<div class="cards" id="uCards"></div>
+<div class="urow"><button class="btn" id="btnReroll">🎲 Другой набор (<span id="rrLeft">2</span>)</button><button class="btn" id="btnSkip">✚ Пропустить · +25 HP</button></div>
+</div></div>
+<div class="ov" id="ovOver"><div class="pn">
+<div class="pt red">ВЫ ПОГИБЛИ</div>
+<div class="badge" id="oBadge">★ НОВЫЙ РЕКОРД ★</div>
+<div class="bs"><small>СЧЁТ</small><span id="oScore">0</span></div>
+<div class="xpgain" id="oXp"></div>
+<div class="xpgain" id="oOnline"></div>
+<div class="grid">
+<div class="cell"><div class="l">Убийств</div><div class="v ac" id="oKills">0</div></div>
+<div class="cell"><div class="l">Волна</div><div class="v am" id="oWave">1</div></div>
+<div class="cell"><div class="l">Боссов</div><div class="v vi" id="oBoss">0</div></div>
+<div class="cell"><div class="l">Время</div><div class="v cy" id="oTime">00:00</div></div>
+<div class="cell"><div class="l">Точность</div><div class="v" id="oAcc">0%</div></div>
+<div class="cell"><div class="l">Макс. серия</div><div class="v am" id="oCombo">×1</div></div>
+</div>
+<div class="sect">Сборка забега</div><div class="chips" id="oChips"></div>
+<button class="btn pri" id="btnAgain">↻ Ещё раз</button>
+<button class="btn" id="btnOverMenu">☰ Главное меню</button>
+</div></div>
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/map.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
