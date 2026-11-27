@@ -309,7 +309,9 @@ if(d>0&&d<hr){const ux=dx/d,uy=dy/d,dot=g.vx*ux+g.vy*uy;
 if(dot<0){g.vx=(g.vx-2*dot*ux)*.6;g.vy=(g.vy-2*dot*uy)*.6;A.play('bounce');}
 nx=o.x+ux*(hr+1);ny=o.y+uy*(hr+1);return true;}return false;});
 g.x=nx;g.y=ny;
-    if(g.mine&&!g.armed&&g.vz===0){g.armed=true;g.fuse=Math.max(g.fuse,20);A.play('ready');FL(g.x,g.y-16,'МИНА','#ffb020');}
+    if(g.mine&&!g.armed&&g.vz===0){
+      if(isWater(g.x,g.y)&&!isIce(g.x,g.y)){g.dead=true;A.play('water');burst(g.x,g.y,'blood',8,120,.45,3,'#74b9ff');ripples.push({x:g.x,y:g.y,r:8,life:.7,t:0});}
+      else{g.armed=true;g.fuse=Math.max(g.fuse,20);A.play('ready');FL(g.x,g.y-16,'МИНА','#ffb020');}}
 if(!g.dead&&g.nadeType==='molotov'){
 let contact=hitGround;
 for(const e of enemies){if(e.dead||e.spawnT>0)continue;
@@ -346,7 +348,9 @@ for(const sc of scorches)sc.life-=wdt;scorches=scorches.filter(sc=>sc.life>0);
 for(const k of pickups){k.life-=wdt;const d=Math.hypot(p.x-k.x,p.y-k.y);
 if(d<st.magnet&&d>1){k.x+=(p.x-k.x)/d*260*wdt;k.y+=(p.y-k.y)/d*260*wdt;}
 if(play&&d<24){k.dead=true;
-if(k.kind==='medkit'){p.hp=Math.min(p.maxhp,p.hp+30);FL(p.x,p.y-26,'+30 HP','#46e08a',true);A.play('heal');burst(k.x,k.y,'heal',6,60,.6,4,'#46e08a');}
+if(k.kind==='medkit'){
+if(st.berserk){run.score+=150;FL(p.x,p.y-26,'+150','#ffb020',true);A.play('up');}
+else{p.hp=Math.min(p.maxhp,p.hp+30);FL(p.x,p.y-26,'+30 HP','#46e08a',true);A.play('heal');burst(k.x,k.y,'heal',6,60,.6,4,'#46e08a');}}
 else{const lw=loadoutW(),cands=[];
 lw.forEach((w,i)=>{const s=ws[i];if(s&&s.res!==null&&w.kind!=='nuke'&&s.res<maxAmmoRes(w))cands.push({i,w});});
 if(cands.length){let roll=Math.random()*cands.reduce((n,c)=>n+(c.i===curW?50:25),0),pick=cands[0];
@@ -354,7 +358,8 @@ for(const c of cands){roll-=c.i===curW?50:25;if(roll<=0){pick=c;break;}}
 const ti=pick.i,w2=pick.w,mti=maxAmmoRes(w2);
 const amt=w2.kind==='nade'?2:Math.ceil(magSize(w2)*1.5),added=Math.min(mti,ws[ti].res+amt)-ws[ti].res;
 ws[ti].res+=added;toast('Боеприпасы: '+w2.name+' +'+added);A.play('ammo');FL(p.x,p.y-26,'+'+added+' патр.','#ffb020');}
-else{run.score+=25;p.hp=Math.min(p.maxhp,p.hp+10);FL(p.x,p.y-26,'+25 очк. +10 HP','#ffb020',true);A.play('up');}}}
+else{run.score+=25;if(st.berserk){run.score+=150;FL(p.x,p.y-26,'+175 очк.','#ffb020',true);}
+else{p.hp=Math.min(p.maxhp,p.hp+10);FL(p.x,p.y-26,'+25 очк. +10 HP','#ffb020',true);}A.play('up');}}}
 if(k.life<=0)k.dead=true;}
 pickups=pickups.filter(k=>!k.dead);
   const lookX=aStick?Math.cos(p.dir)*60:clamp(((mouse.x-W/2)/ZOOM+cam.x-p.x)*.16,-85,85);
@@ -408,8 +413,8 @@ function weaponIconURL(w){if(!w||!w.id)return '';if(wIconCache[w.id])return wIco
   gunIcon(wIconCv,w,2.1);const url=wIconCv.toDataURL('image/png');wIconCache[w.id]=url;return url;}
 const skPrevCv=document.createElement('canvas');skPrevCv.width=130;skPrevCv.height=120;
 const skPrevCache={};
-function skinPrevURL(sk){if(!sk||!sk.id)return '';if(skPrevCache[sk.id])return skPrevCache[sk.id];
-  skinPrev(skPrevCv,sk);const url=skPrevCv.toDataURL('image/png');skPrevCache[sk.id]=url;return url;}
+function skinPrevURL(sk){if(!sk||!sk.id)return '';const key=sk.id+':'+(S.loadout[0]||'');if(skPrevCache[key])return skPrevCache[key];
+  skinPrev(skPrevCv,sk);const url=skPrevCv.toDataURL('image/png');skPrevCache[key]=url;return url;}
 function renderArsenal(){const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]);$('arsA').textContent=wa.name;$('arsB').textContent=wb.name;$('arsC').textContent=wc.name;
 const list=WEAPONS.filter(w=>arsF==='all'||(arsF==='slot3'?isSlot3Weapon(w):arsF==='spec'?w.cls==='special':w.cls===arsF)),BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
 $('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=isSlot3Weapon(w)?[2]:[0,1];
@@ -483,9 +488,9 @@ function openLbDetail(r){
     ['Убийства',esc(r.kills||0)],
     ['Уровень',esc(r.lvl||1)],
     ['Персонаж',esc(sk.name)],
-    ['Дата забега',esc(lbDate(r.date))],
-    ['Время',tm?'<span class="cy">'+esc(fmtTime(tm))+'</span>':'<span class="na">—</span>']
+    ['Дата забега',esc(lbDate(r.date))]
   ];
+  if(r.time)cells.push(['Время','<span class="cy">'+esc(fmtTime(tm))+'</span>']);
   $('lbDetailBody').innerHTML='<div class="lbd-head">'+
     '<div class="lbd-portrait" style="--lbd-glow:'+glow+'"><canvas width="96" height="96"></canvas></div>'+
     '<div class="lbd-title"><span class="lbd-rank">#'+esc(r.rank)+'</span>'+
@@ -493,7 +498,7 @@ function openLbDetail(r){
       '<div class="lbd-badges">'+flagHTML(r.country)+(r.isOnline?'<span class="lbd-on on">🟢 В сети</span>':'<span class="lbd-on off">⚪ Не в сети</span>')+'<span class="dc '+dc+'">'+DIFFS[dc].label+'</span></div>'+
     '</div></div>'+
     '<div class="lbd-score">'+esc(r.score)+'</div>'+
-    '<div class="lbd-sub">'+(r.isMe?'Ваш рекорд':'Рекорд игрока')+' · боссов '+esc(r.bosses||0)+'</div>'+
+    '<div class="lbd-sub">'+(r.isMe?'Ваш рекорд':'Рекорд игрока')+(r.bosses===null?'':' · боссов '+esc(r.bosses||0))+'</div>'+
     '<div class="lbd-grid">'+cells.map(c=>'<div class="cell"><div class="l">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>').join('')+'</div>';
   const cnv=$('lbDetailBody').querySelector('canvas');if(cnv)skinPrev(cnv,sk);
   $('lbDetailModal').classList.add('show');
@@ -505,7 +510,7 @@ lastLbRows=recs.map((r,i)=>({rank:i+1,name:r.name||'Игрок',skin:r.skin||'su
 return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm">'+esc(v.name)+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
 paintLbAvatars();return;}
 function renderOnlineList(rows){
-  lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:r.time||r.p_time||0,bosses:r.bosses||r.p_bosses||0}));
+  lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:r.time??r.p_time??null,bosses:r.bosses??r.p_bosses??null}));
   if(!rows.length){$('lbList').innerHTML='<div class="empty">Онлайн-топ пока пуст в этой лиге</div>';return;}
  $('lbList').innerHTML=lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name,on=v.isOnline;
      return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,on)+flagHTML(v.country)+'<span class="nm">'+esc(v.name)+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join('');
@@ -682,7 +687,8 @@ $('btnPauseMenu').onclick=()=>{A.play('click');gotoMenu();};
 $('btnAgain').onclick=()=>{A.play('click');startGame();};
 $('btnOverMenu').onclick=()=>{A.play('click');gotoMenu();};
 $('btnReroll').onclick=()=>{if(rerolls<=0)return;rerolls--;cardSet=rollCards(upBoss);renderCards();$('rrLeft').textContent=rerolls;$('btnReroll').disabled=rerolls<=0;A.play('swap');};
-$('btnSkip').onclick=()=>{player.hp=Math.min(player.maxhp,player.hp+25);A.play('heal');toast('✚ +25 HP');nextWave();};
+$('btnSkip').onclick=()=>{if(st.berserk){run.score+=150;A.play('up');toast('✚ +150 очков');}
+else{player.hp=Math.min(player.maxhp,player.hp+25);A.play('heal');toast('✚ +25 HP');}nextWave();};
 $('btnSound').onclick=()=>{initAudio();setSound(!S.settings.sound);};
 $('btnPause').onclick=()=>{if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();};
 $('btnFull').onclick=async()=>{try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(isTouch&&screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});}
@@ -704,6 +710,8 @@ addEventListener('beforeunload',()=>{save();saveRun();});
 for(let i=0;i<im.data.length;i+=4){const v=(Math.random()*255)|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
 c.putImageData(im,0,0);$('grain').style.backgroundImage='url('+g.toDataURL()+')';})();
 soundBtn();applyQuality();if(!loadRun()){initDemo();buildSlots();}showScreen('hub');showTab('play');updatePending();
+resolveCountry();
+initUniqueStarterName();
 setTimeout(()=>{flushOutbox();},1500);
 setTimeout(()=>{pingOnline();},2000);
 setInterval(()=>{pingOnline();},50000);

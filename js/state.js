@@ -6,6 +6,8 @@ const SUPABASE_KEY='sb_publishable_3q634ImjER6Oxi9c0D51_A_4rFJ8TSS';
 const SB_HEADERS={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
 let leadersSource='online',lbReqId=0,netDenied=false,netOffline=false,flushing=false;
 const KEY='deadlands_arsenal_v2';
+const isFirstLaunch = !localStorage.getItem(KEY) && !localStorage.getItem('deadlands_arsenal_v1');
+let detectedCountry = localStorage.getItem('dl_country') || '';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
 const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{}},loadout:['pistol','smg','bat'],skin:'survivor',settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[]});
 const SLOT3_DEFAULT='bat';
@@ -46,7 +48,7 @@ cam.x=player.x;cam.y=player.y;tScale=1;hitStop=0;slowT=0;hasRun=true;buildSlots(
 
 const profName=()=>{const p=S.profiles.find(p=>p.id===S.pid);return p?p.name:'Игрок';};
 const currentPlayerKey=()=>getDeviceId()+'_'+S.pid;
-function getCountryCode(){
+function getLocalCountryFallback(){
   const zones={'Europe/Minsk':'BY','Europe/Moscow':'RU','Europe/Samara':'RU','Asia/Yekaterinburg':'RU','Asia/Novosibirsk':'RU','Asia/Vladivostok':'RU','Europe/Kaliningrad':'RU','Europe/Kiev':'UA','Europe/Kyiv':'UA','Asia/Almaty':'KZ','Asia/Qyzylorda':'KZ','Asia/Aqtau':'KZ','Asia/Tashkent':'UZ','Asia/Bishkek':'KG','Asia/Tbilisi':'GE','Asia/Yerevan':'AM','Asia/Baku':'AZ','Europe/Warsaw':'PL','Europe/Berlin':'DE','Europe/Vilnius':'LT','Europe/Riga':'LV','Europe/Tallinn':'EE','America/New_York':'US','America/Los_Angeles':'US','Europe/London':'GB'};
   const numeric={'112':'BY','643':'RU','398':'KZ','804':'UA','860':'UZ','417':'KG','268':'GE','051':'AM','031':'AZ','616':'PL','276':'DE','440':'LT','428':'LV','233':'EE','840':'US','826':'GB','250':'FR','792':'TR','156':'CN','392':'JP','410':'KR','076':'BR'};
   let tz='',locale='';
@@ -58,6 +60,28 @@ function getCountryCode(){
   for(const raw of langs){const parts=String(raw||'').replace(/_/g,'-').split('-');
     for(let i=parts.length-1;i>=0;i--){const p=parts[i];if(/^[A-Z]{2}$/.test(p))return p;if(/^\d{3}$/.test(p)&&numeric[p])return numeric[p];}}
   return '';
+}
+function getCountryCode(){
+  return /^[A-Z]{2}$/.test(detectedCountry)?detectedCountry:getLocalCountryFallback();
+}
+async function resolveCountry(){
+  if(/^[A-Z]{2}$/.test(detectedCountry))return detectedCountry;
+  let ctl=null,timer=null;
+  try{
+    if(typeof AbortController!=='undefined'){ctl=new AbortController();timer=setTimeout(()=>ctl.abort(),3000);}
+    const res=await fetch('https://api.country.is/',ctl?{signal:ctl.signal}:undefined);
+    if(!res.ok)throw new Error('country.is '+res.status);
+    const data=await res.json();
+    const code=String((data&&data.country)||'').toUpperCase();
+    if(/^[A-Z]{2}$/.test(code)){
+      detectedCountry=code;
+      try{localStorage.setItem('dl_country',code);}catch(e){}
+      pingOnline();
+      return code;
+    }
+  }catch(e){}
+  finally{if(timer)clearTimeout(timer);}
+  return getLocalCountryFallback();
 }
 
 async function sbRequest(path,opts){
@@ -79,6 +103,27 @@ async function pingOnline(){
     body:JSON.stringify({p_player_id:currentPlayerKey(),p_country:getCountryCode()})
   });}
   finally{pinging=false;}
+}
+let starterNameRequested=false;
+async function initUniqueStarterName(){
+  if(starterNameRequested||!isFirstLaunch)return;
+  if(!S.profiles.length||S.profiles[0].name!=='Игрок#1')return;
+  starterNameRequested=true;
+  const r=await sbRequest('/rest/v1/rpc/next_player_name',{method:'POST',headers:SB_HEADERS,body:'{}'});
+  if(!r.ok)return;
+  const name=typeof r.data==='string'?r.data:(r.data&&typeof r.data.next_player_name==='string'?r.data.next_player_name:'');
+  if(!/^Игрок#\d+$/.test(name))return;
+  S.profiles[0].name=name;
+  save();
+  if(scr==='hub'){
+    const chip=$('profChip');if(chip&&S.pid===S.profiles[0].id)chip.textContent=profName();
+    const sel=$('profSelect');
+    if(sel){
+      const opt=Array.from(sel.options).find(o=>o.value===S.profiles[0].id);
+      if(opt)opt.textContent=name;
+      else sel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('');
+    }
+  }
 }
 
 async function setOffline(key=currentPlayerKey()){

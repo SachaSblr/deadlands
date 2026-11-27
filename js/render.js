@@ -592,7 +592,7 @@ const cx1=Math.floor(L/CH),cx2=Math.floor(R/CH),cy1=Math.floor(T/CH),cy2=Math.fl
 ctx.imageSmoothingEnabled=false;const vis=[];
 for(let cx=cx1;cx<=cx2;cx++)for(let cy=cy1;cy<=cy2;cy++){const c=chunkAt(cx,cy);vis.push(c);ctx.drawImage(c.g,cx*CH,cy*CH,CH,CH);}
 ctx.imageSmoothingEnabled=true;
-if(typeof iceHoles!=='undefined')for(const h of iceHoles){if(h.life<=0)continue;const k=clamp(h.life/(h.max||10),0,1),rr=h.r*(.28+.72*k);
+if(typeof iceHoles!=='undefined')for(const h of iceHoles){if(h.life<=0)continue;if(isBridge(h.x,h.y))continue;const k=clamp(h.life/(h.max||10),0,1),rr=h.r*(.28+.72*k);
 if(h.x+rr<L||h.x-rr>R||h.y+rr<T||h.y-rr>B)continue;
 ctx.save();ctx.translate(h.x,h.y);ctx.scale(1,.62);
 const hg=ctx.createRadialGradient(0,0,rr*.1,0,0,rr);hg.addColorStop(0,'rgba(8,35,62,.96)');hg.addColorStop(.72,'rgba(17,71,110,.92)');hg.addColorStop(1,'rgba(36,110,157,.85)');
@@ -802,7 +802,7 @@ const rRad=(mobRadar?(H<440?54:62):90)*s;
 const ids=Object.keys(build);
 if(ids.length){const startX=mobRadar?22+rRad*2:16,maxX=mobRadar?(isLand?Math.min(W*.48,14+hw+110*s):14+hw+54*s):14+hw-26*s;let cxp=startX,cyp=14+70*s+10;
 for(let i=0;i<ids.length&&i<18;i++){const u=UPG.find(x=>x.id===ids[i]);if(!u)continue;
-const col=u.r==='e'?'#b06bff':u.r==='r'?'#3fd6ff':'#5dc22a';
+const col=u.r==='l'?'#ffd23f':u.r==='e'?'#b06bff':u.r==='r'?'#3fd6ff':'#5dc22a';
 ctx.fillStyle='rgba(9,16,10,.8)';rr(ctx,cxp,cyp,26*s,26*s,7*s);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.stroke();
 ctx.font=(13*s)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#e9f3e2';ctx.fillText(u.i,cxp+13*s,cyp+18*s);
 if(build[u.id]>1){ctx.font='800 '+(8*s)+'px Rubik,sans-serif';ctx.fillStyle=col;ctx.fillText(build[u.id],cxp+21*s,cyp+9*s);}

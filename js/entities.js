@@ -64,7 +64,20 @@ function nukeBlast(n){
 }
 const GLOW=new Set(['spark','fire','firefly','ghost','ring','heal','ember','frost','void']);
 function recalc(){const g=id=>build[id]||0;
-st={dmg:1+.18*g('dmg'),rof:Math.pow(.88,g('rof')),speed:1+.1*g('speed'),maxHp:100+25*g('hp'),mag:1+.4*g('mag'),rel:Math.pow(.78,g('reload')),dashCd:1.5*Math.pow(.72,g('dash')),magnet:70*(1+g('magnet')),crit:.08+.12*g('crit'),critMul:2.2,pierce:g('pierce'),regen:.8*g('regen'),dr:Math.pow(.85,g('dr')),ls:.05*g('lifesteal'),expl:.18*g('explosive'),droneN:g('drone'),flame:g('flamedash')>0};
+const berserk=g('berserk')>0,glass=g('glass_cannon')>0;
+st={dmg:1+.18*g('dmg')+.45*g('blood_pact')+.35*g('heavy_barrel')-.18*g('hair_trigger')+2*g('glass_cannon')+1.2*g('berserk'),
+rof:Math.pow(.88,g('rof'))*Math.pow(1.22,g('heavy_barrel'))*Math.pow(.75,g('hair_trigger'))*Math.pow(.7,g('gun_baron')),
+speed:Math.max(.1,1+.1*g('speed')-.12*g('heavy_armor')+.2*g('adrenaline')+.35*g('berserk')-.3*g('juggernaut')),
+maxHp:Math.max(1,100+25*g('hp')+60*g('heavy_armor')-25*g('adrenaline')-30*g('blood_pact')+180*g('juggernaut')),
+mag:(1+.4*g('mag'))*Math.pow(.7,g('overcharge'))*(g('gun_baron')?2:1),
+rel:Math.pow(.78,g('reload'))*(g('gun_baron')?1.6:1),
+dashCd:1.5*Math.pow(.72,g('dash'))*Math.pow(.75,g('adrenaline'))*(g('juggernaut')?1.5:1),
+magnet:70*(1+g('magnet')),crit:.08+.12*g('crit'),critMul:2.2,pierce:g('pierce')+g('heavy_barrel'),
+regen:berserk?0:.8*g('regen'),
+dr:Math.pow(.85,g('dr'))*Math.pow(.88,g('heavy_armor'))*Math.pow(.55,g('juggernaut'))*(berserk?1.4:1),
+ls:berserk?0:.05*g('lifesteal'),expl:.18*g('explosive')+.3*g('overcharge'),
+droneN:g('drone'),flame:g('flamedash')>0,berserk,glass,juggernaut:g('juggernaut')>0};
+if(glass)st.maxHp=1;
 if(player){player.maxhp=st.maxHp;player.hp=Math.min(player.hp,st.maxHp);}
 while(drones.length<st.droneN)drones.push({a:rand(TAU),cd:rand(.2,.9)});
 while(drones.length>st.droneN)drones.pop();}
@@ -291,7 +304,7 @@ if(any&&run){run.hits++;S.account.hits++;hitT=.15;}
 eachSolid(x,y,r+20,s=>{if((s.kind==='barrel'||s.kind==='crate')&&dist2(x,y,s.x,s.y)<r*r)damageBarrel(s,dmg*.7);return false;});
 const pd=Math.hypot(player.x-x,player.y-y),safe=player.inv>0||player.dashT>0;
 if(o.hurt&&pd<r&&!safe)damagePlayer(o.hurt*Math.max(.3,1-pd/r));
-if(o.knock!==false&&pd<r*1.3&&pd>0&&(!o.nuke||!safe)){const kn=300*(1-pd/(r*1.3));player.kx+=(player.x-x)/pd*kn;player.ky+=(player.y-y)/pd*kn;}
+if(o.knock!==false&&pd<r*1.3&&pd>0&&(!o.nuke||!safe)){const kn=300*(1-pd/(r*1.3))*(build.juggernaut?.15:1);player.kx+=(player.x-x)/pd*kn;player.ky+=(player.y-y)/pd*kn;}
 for(const obj of nearObjs(x,y,r*1.45)){if(obj.dead)continue;const d=Math.hypot(obj.x-x,obj.y-y);
 if(obj.kind==='tree'||obj.kind==='cactus'){obj.shake=Math.max(obj.shake||0,.28);
 if(obj.kind==='tree'&&d<r*1.2){const lc=obj.style==='autumn'?'#e68a1e':obj.style==='acacia'?'#739434':obj.style==='snowpine'?'#dce8f0':obj.style==='pine'?'#1e5731':'#2e8b3c';
@@ -337,7 +350,7 @@ const bonus=Math.round((600+200*e.tier)*DIFFS[run.diff].score);run.score+=bonus;
 slowT=1.1;flash(.5,e.col);shake(1);A.play('roar');
 if(S.account.bosses===1)grantAch('boss1');if(S.account.bosses===5)grantAch('boss5');checkBossUnlocks();
 BAN(e.name+' ПОВЕРЖЕН','+'+bonus+' очков · трофей высокого ранга',e.col);
-player.hp=Math.min(player.maxhp,player.hp+45);
+if(st.berserk)run.score+=150;else player.hp=Math.min(player.maxhp,player.hp+45);
 const s1=ws[1];if(s1.res!==null)s1.res+=Math.round((loadoutW()[1].res||20)*.5);
 const s3=ws[2];if(s3&&s3.res!==null)s3.res+=3;for(let i=0;i<5;i++)drop(i%2?'ammo':'medkit',e.x+rand(-60,60),e.y+rand(-60,60));}
 function damagePlayer(dmg){if(mode!=='play'||player.inv>0||player.dashT>0)return;
@@ -445,7 +458,13 @@ let sub=b+' врагов';
   else if(run.wave===8)sub='Новый враг: Гнилец — взрывается при смерти';
 BAN('ВОЛНА '+run.wave,sub);A.play('wave');}}
 function waveDone(){const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');if(!run.boss)openUpgrade(isBossWave(run.wave),bonus);}
-function rollCards(fr){const pool2=UPG.filter(u=>(build[u.id]||0)<u.max),out=[],used=new Set();
+function rollCards(fr){const glass=!!(build.glass_cannon||0),lowHp=st.maxHp<=35;
+const pool2=UPG.filter(u=>{
+if((build[u.id]||0)>=u.max)return false;
+if(glass&&['hp','heavy_armor','juggernaut','regen','lifesteal'].indexOf(u.id)>=0)return false;
+if((glass||lowHp)&&(u.id==='adrenaline'||u.id==='blood_pact'))return false;
+return true;
+}),out=[],used=new Set();
 for(let i=0;i<3&&pool2.length;i++){let cand=pool2.filter(u=>!used.has(u.id));if(!cand.length)break;
 if(fr&&i===0){const hi=cand.filter(u=>u.r!=='c');if(hi.length)cand=hi;}
 let tot=0;const wg=cand.map(u=>{let w=RAR[u.r].w;if(fr&&u.r==='e')w*=2.2;if(fr&&u.r==='c')w*=.35;tot+=w;return w;});
@@ -461,7 +480,11 @@ function renderCards(){$('uCards').innerHTML=cardSet.map((u,i)=>{const lv=build[
 return '<div class="card '+u.r+'" data-i="'+i+'"><span class="ck">'+(i+1)+'</span>'+(lv?'<span class="cl">ур. '+lv+'/'+u.max+'</span>':'')+'<div class="ci">'+u.i+'</div><div><div class="cn">'+u.n+'</div><div class="cd">'+u.d+'</div><span class="cr">'+RAR[u.r].n+'</span></div></div>';}).join('');
 for(const el of $('uCards').children){el.onclick=()=>takeCard(+el.dataset.i);el.onmouseenter=()=>A.play('card');}}
 function takeCard(i){const u=cardSet[i];if(!u)return;build[u.id]=(build[u.id]||0)+1;const before=st.maxHp;recalc();
-if(u.id==='hp')player.hp=Math.min(player.maxhp,player.hp+25+(st.maxHp-before));
+if(build.glass_cannon)player.hp=1;
+else{if(u.id==='hp')player.hp=Math.min(player.maxhp,player.hp+25+(st.maxHp-before));
+if(u.id==='heavy_armor')player.hp=Math.min(player.maxhp,player.hp+60);
+if(u.id==='juggernaut')player.hp=Math.min(player.maxhp,player.hp+180);
+player.hp=Math.min(player.hp,player.maxhp);}
 if(u.id==='mag')for(let k=0;k<ws.length;k++)ws[k].ammo=Math.min(magSize(loadoutW()[k]),ws[k].ammo+Math.ceil(loadoutW()[k].mag*.4));
 A.play('up');toast(u.i+' '+u.n+' — '+u.d,3);FL(player.x,player.y-34,u.n,'#8dff3a',true);
 burst(player.x,player.y,'heal',14,110,.8,5,'#8dff3a');LT(player.x,player.y,220,.9,.5);nextWave();}

@@ -224,7 +224,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 @keyframes cin{from{opacity:0;transform:translateY(22px) scale(.94)}}
 .card::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,currentColor,transparent 62%);opacity:.1;pointer-events:none}
 .card:hover{transform:translateY(-6px) scale(1.03);border-color:currentColor;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 26px currentColor}
-.card.c{color:var(--mut)}.card.r{color:var(--cyan)}.card.e{color:var(--violet)}
+.card.c{color:var(--mut)}.card.r{color:var(--cyan)}.card.e{color:var(--violet)}.card.l{color:#ffd23f;border-color:#ffb020;box-shadow:0 0 28px rgba(255,176,32,.35),inset 0 0 18px rgba(255,210,63,.14)}
 .card .ci{font-size:34px;line-height:1;filter:drop-shadow(0 0 12px currentColor)}
 .card .cn{font-family:var(--disp);font-size:14px;margin:9px 0 5px;color:var(--tx)}
 .card .cd{font-size:12px;color:var(--mut);line-height:1.4;min-height:48px}
