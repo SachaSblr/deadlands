@@ -228,6 +228,9 @@ burst(s2.x,s2.y,'frost',7,150,.35,2.5,'#9be7ff');def++;}
 if(def){A.play('crit');hits+=def;LT(player.x,player.y,90,.7,.12);}}
 for(const o of nearObjs(player.x,player.y,w.range+40)){if(o.dead||o.hp===undefined)continue;
 if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))continue;
+if(o.kind==='barrel'&&(w.id==='bat'||w.id==='shield')){
+o.vx=nx*420;o.vy=ny*420;damageBarrel(o,10);A.play('meleeHit');
+burst(o.x,o.y,'spark',5,140,.25,2,'#ffb020');hits++;continue;}
 if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
 else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,chain?'saw':'chop'))hits++;
 else if(o.kind==='lamp'&&damageProp(o,w.dmg,'melee'))hits++;}
