@@ -52,6 +52,7 @@ case'meleeHit':N(.1,.42,800,220,'bandpass',0,1.1);T(320,90,.09,.26,'square');bre
 case'break':N(.3,.55,1200,320,'bandpass',0,.8);T(180,48,.22,.3,'sawtooth');break;
 case'glass':N(.22,.5,5200,1800,'highpass',0,2);T(1200,420,.12,.16,'triangle');break;
 case'boom':T(115,26,.6,.95);N(.65,.85,1000,110);N(.12,.5,4200,1500,'highpass');break;
+case'boomWater':T(95,22,.55,.95);N(.5,.8,650,90,'lowpass',0,.9);N(.35,.45,2200,450,'bandpass',.06,1.1);break;
 case'bounce':T(640,380,.05,.16,'square');break;
 case'reload':T(920,700,.05,.16,'square');T(1320,1000,.05,.16,'square',.13);break;
 case'ready':T(1500,1950,.07,.2,'square');break;

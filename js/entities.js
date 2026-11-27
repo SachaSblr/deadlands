@@ -61,7 +61,8 @@ function damageBarrel(o,dmg){if(o.dead)return;o.hp-=dmg;o.flash=.12;
 if(o.kind==='crate'){burst(o.x,o.y,'dirt',3,110,.28,2.5,'#9c7342');
 if(o.hp<=0){o.dead=true;const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;burst(o.x,o.y,'dirt',10,150,.6,4,'#8a6238');if(Math.random()<.35)drop('ammo',o.x,o.y);}return;}
 burst(o.x,o.y,'spark',3,120,.25,2,'#ffb020');
-if(o.hp<=0){o.dead=true;const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;explode(o.x,o.y,110,95,'Баррель',{hurt:32,col:'#ff9a3c'});}}
+if(o.hp<=0){o.dead=true;const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;explode(o.x,o.y,110,95,'Баррель',{hurt:32,col:'#ff9a3c'});
+if(!isWater(o.x,o.y)){pool(o.x,o.y,68,2.8,'fire');for(const e of enemies){if(!e.dead&&dist2(o.x,o.y,e.x,e.y)<90*90){e.burn=2.5;e.burnDmg=10*st.dmg;}}}}}
 function inSector(x,y,dir,range,arc,tx,ty,rad){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);
 if(d>range+(rad||0))return false;if(d<1)return true;
 const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-dir),Math.cos(Math.atan2(dy,dx)-dir));
@@ -138,7 +139,9 @@ burst(x,y,'smoke',o.small?5:12,95,.9,o.small?6:11,'#dff3ff');
 for(let i=0;i<5;i++)ripples.push({x:x+rand(-10,10),y:y+rand(-10,10),r:12+i*14,life:.9+i*.2,t:0});
 for(let i=0;i<16;i++){const a=rand(TAU),sp=rand(10,55);P({type:'drop',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.9,1.2),size:rand(3,6),col:i%2?'#74b9ff':'#ffffff',ph:0,rot:0,vr:0,z:rand(4,14),vz:rand(340,560)});}
 pools=pools.filter(z=>!(z.type==='fire'&&dist2(x,y,z.x,z.y)<r*r));}
-else if(!o.frost)burst(x,y,'smoke',o.small?4:10,90,1.1,o.small?6:10,'#555');
+else if(!o.frost){const bw=biomeInfo(x,y).w,dust=bw.desert>.45||bw.savanna>.45?'#d9b86c':bw.snow>.5?'#dce8f0':'#555';
+burst(x,y,'smoke',o.small?4:10,90,1.1,o.small?6:10,dust);
+if(bw.snow>.5)burst(x,y,'frost',o.small?4:8,110,.7,o.small?2.5:3.5,'#dce8f0');}
 burst(x,y,'spark',o.small?6:16,o.small?250:430,.4,3,o.frost?'#9be7ff':onWater?'#dff3ff':'#ffd23f');
 if(!onWater)burst(x,y,'ember',o.small?8:22,o.small?190:340,.85,o.small?2.4:3.6,o.frost?'#9be7ff':'#ff7a2a');
 if(!onWater){for(let i=0;i<8;i++){const a=TAU/8*i,sx=Math.cos(a),sy=Math.sin(a);if(!isWater(x+sx*r*.75,y+sy*r*.75))continue;let wx=x,wy=y;
@@ -148,7 +151,7 @@ for(let j=0;j<3;j++)ripples.push({x:wx+rand(-5,5),y:wy+rand(-5,5),r:6+j*9,life:.
 for(let j=0;j<(o.small?5:9);j++){const sa=a+rand(-.4,.4),sp=rand(90,240);P({type:'blood',x:wx,y:wy,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,life:rand(.25,.5),size:rand(2,4.5),col:'#74b9ff',ph:0,rot:0,vr:0,z:0,vz:0});}}}
 if(!o.frost&&!onWater){const sn=o.small?6:8+Math.floor(Math.random()*3);
 for(let i=0;i<sn;i++){const a=rand(TAU),sp=rand(120,320);P({type:'rock',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.5,.9),size:rand(2.2,4.2),col:'#ff9a3c',ph:0,rot:rand(TAU),vr:rand(-9,9),z:rand(2,8),vz:rand(150,300)});}}
-if(!o.small){if(!onWater)scorch(x,y,r);shake(.5);A.play(o.frost?'freeze':'boom');flash(.12,onWater?'#dff3ff':(o.col||'#ffb020'));}else{shake(.12);A.play('plasma');}
+if(!o.small){if(!onWater)scorch(x,y,r);shake(.5);A.play(o.frost?'freeze':onWater?'boomWater':'boom');flash(.12,onWater?'#dff3ff':(o.col||'#ffb020'));if(!onWater&&darkness()>.25)LT(x,y,r*1.25,.65,.55);}else{shake(.12);A.play('plasma');}
 let any=false;
 for(const e of enemies){if(e.dead)continue;const d=Math.hypot(e.x-x,e.y-y);
 if(d<=r+e.r){any=true;const fall=Math.max(.35,1-(d/(r+15))*.65),kn=(e.isBoss?60:e.type==='brute'?120:340)*(1-d/(r+40)),nx=d>0?(e.x-x)/d:1,ny=d>0?(e.y-y)/d:0;
@@ -157,7 +160,15 @@ if(any&&run){run.hits++;S.account.hits++;hitT=.15;}
 eachSolid(x,y,r+20,s=>{if((s.kind==='barrel'||s.kind==='crate')&&dist2(x,y,s.x,s.y)<r*r)damageBarrel(s,dmg*.7);return false;});
 const pd=Math.hypot(player.x-x,player.y-y);
 if(o.hurt&&pd<r)damagePlayer(o.hurt*Math.max(.3,1-pd/r));
-if(o.knock!==false&&pd<r*1.3&&pd>0){const kn=300*(1-pd/(r*1.3));player.kx+=(player.x-x)/pd*kn;player.ky+=(player.y-y)/pd*kn;}}
+if(o.knock!==false&&pd<r*1.3&&pd>0){const kn=300*(1-pd/(r*1.3));player.kx+=(player.x-x)/pd*kn;player.ky+=(player.y-y)/pd*kn;}
+for(const obj of nearObjs(x,y,r*1.45)){if(obj.dead)continue;const d=Math.hypot(obj.x-x,obj.y-y);
+if(obj.kind==='tree'||obj.kind==='cactus'){obj.shake=Math.max(obj.shake||0,.28);
+if(obj.kind==='tree'&&d<r*1.2){const lc=obj.style==='autumn'?'#e68a1e':obj.style==='acacia'?'#739434':obj.style==='snowpine'?'#dce8f0':obj.style==='pine'?'#1e5731':'#2e8b3c';
+burst(obj.x,obj.y-obj.th*.5,obj.style==='snowpine'?'frost':'leaf',4,90,.8,3.2,lc);}}
+else if(obj.kind==='bush'||obj.kind==='leafpile'){obj.rustle=1;
+if(obj.kind==='leafpile'&&!o.frost&&!onWater&&dist2(x,y,obj.x,obj.y)<r*r){burst(obj.x,obj.y,'leaf',10,160,1.1,4,'#c47a2e');if(!o.small)pool(obj.x,obj.y,44,2.5,'fire');}}}
+for(const k of pickups){if(k.kind!=='medkit'&&k.kind!=='ammo')continue;const d=Math.hypot(k.x-x,k.y-y);
+if(d>0&&d<r*1.2){const push=(1-d/(r*1.2))*42;k.x+=(k.x-x)/d*push;k.y+=(k.y-y)/d*push;}}}
 function hurtEnemy(e,dmg,weapon,dx,dy,noChain){if(e.dead)return;let d=dmg,crit=false;
 if(!noChain&&Math.random()<st.crit){d*=st.critMul;crit=true;}
 if(e.freeze>0)d*=1.4;
