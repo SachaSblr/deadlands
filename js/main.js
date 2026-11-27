@@ -425,17 +425,50 @@ if(!skUnlocked(s)){toast('🔒 Нужно: '+reqText(s));A.play('dry');return;}
 S.skin=s.id;save();A.play('up');toast('Персонаж: '+s.name);renderSkins();renderHub();};}
 function lbDiff(d){return DIFFS[d]?d:'normal';}
 function lbDate(v){if(!v)return '';const d=new Date(v);return isNaN(d.getTime())?String(v).slice(0,10):d.toLocaleDateString('ru-RU');}
+function flagHTML(cc){cc=String(cc||'').toUpperCase();if(!/^[A-Z]{2}$/.test(cc))return '';
+const names={RU:'Россия',BY:'Беларусь',KZ:'Казахстан',UA:'Украина',UZ:'Узбекистан',KG:'Кыргызстан',AM:'Армения',AZ:'Азербайджан',GE:'Грузия',PL:'Польша',DE:'Германия',LT:'Литва',LV:'Латвия',EE:'Эстония',US:'США',GB:'Великобритания',FR:'Франция',TR:'Турция',CN:'Китай',JP:'Япония',KR:'Южная Корея',BR:'Бразилия'};
+const R=(x,y,w,h,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"/>';
+const C=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>';
+const L=(x1,y1,x2,y2,s,w)=>'<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+const H=(...cs)=>cs.map((c,i)=>R(0,i*13/cs.length,18,13/cs.length+.08,c)).join('');
+const V=(...cs)=>cs.map((c,i)=>R(i*18/cs.length,0,18/cs.length+.08,13,c)).join('');
+const star=(cx,cy,r,f)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.46:r;d+=(i?'L':'M')+(cx+Math.cos(a)*q).toFixed(1)+' '+(cy+Math.sin(a)*q).toFixed(1);}return '<path d="'+d+'Z" fill="'+f+'"/>';};
+const crescent=(x,y,r,fg,bg)=>C(x,y,r,fg)+C(x+r*.42,y-r*.18,r*.86,bg);
+let p='';
+if(cc==='RU')p=H('#ffffff','#0039a6','#d52b1e');
+else if(cc==='BY')p=H('#e62338','#e62338','#0f9b52')+R(0,0,3.6,13,'#ffffff')+R(4.2,0,1.5,13,'#d9a441');
+else if(cc==='KZ')p=R(0,0,18,13,'#00a3e3')+star(9,5.2,3.2,'#f9c92b')+R(0,9.2,18,.75,'#f9c92b')+R(0,10.6,18,.45,'#f9c92b');
+else if(cc==='UA')p=H('#0057b7','#ffd700');
+else if(cc==='UZ')p=H('#0099b5','#ffffff','#1eb53a')+crescent(3.5,4.3,1.7,'#ffffff','#0099b5')+star(5.8,2.4,.55,'#ffffff')+star(7.2,3.8,.45,'#ffffff')+star(6.3,5.2,.4,'#ffffff');
+else if(cc==='KG')p=R(0,0,18,13,'#e42b30')+star(9,6.5,3.9,'#ffdd00')+C(9,6.5,1.1,'#e42b30');
+else if(cc==='AM')p=H('#d90012','#0033a0','#f2a800');
+else if(cc==='AZ')p=H('#00aae4','#e30a17','#009a49')+crescent(5,6.5,2.4,'#ffffff','#e30a17')+star(7.7,6.5,1.2,'#ffffff');
+else if(cc==='GE')p=R(0,0,18,13,'#ffffff')+R(6.8,0,4.4,13,'#e00')+R(0,4.5,18,4,'#e00')+R(3,1.8,1,3,'#e00')+R(2,2.8,3,1,'#e00')+R(14,1.8,1,3,'#e00')+R(13,2.8,3,1,'#e00')+R(3,9.2,1,3,'#e00')+R(2,10.2,3,1,'#e00')+R(14,9.2,1,3,'#e00')+R(13,10.2,3,1,'#e00');
+else if(cc==='PL')p=H('#ffffff','#d52b1e');
+else if(cc==='DE')p=H('#111111','#dd0000','#ffce00');
+else if(cc==='LT')p=H('#ffd200','#009b3e','#c8102e');
+else if(cc==='LV')p=H('#9e3039','#ffffff','#9e3039');
+else if(cc==='EE')p=H('#4891d9','#111111','#ffffff');
+else if(cc==='US'){for(let i=0;i<13;i++)p+=R(0,i,18,1.02,i%2?'#ffffff':'#b22234');p+=R(0,0,7.7,7,'#3c3b6e');for(let r=0;r<4;r++)for(let q=0;q<5;q++)p+=C(1.1+q*1.5,1+r*1.6,.3,'#ffffff');}
+else if(cc==='GB')p=R(0,0,18,13,'#012169')+L(0,0,18,13,'#ffffff',3.4)+L(18,0,0,13,'#ffffff',3.4)+L(0,0,18,13,'#c8102e',1.6)+L(18,0,0,13,'#c8102e',1.6)+R(7,0,4,13,'#ffffff')+R(0,4.5,18,4,'#ffffff')+R(8,0,2,13,'#c8102e')+R(0,5.5,18,2,'#c8102e');
+else if(cc==='FR')p=V('#002395','#ffffff','#ed2939');
+else if(cc==='TR')p=R(0,0,18,13,'#e30a17')+crescent(5,6.5,2.8,'#ffffff','#e30a17')+star(10.5,6.5,2,'#ffffff');
+else if(cc==='CN'){p=R(0,0,18,13,'#de2910')+star(4,4.3,2.7,'#ffde00')+star(8.8,2,.85,'#ffde00')+star(10.7,4,.85,'#ffde00')+star(10.7,6.5,.85,'#ffde00')+star(8.8,8.4,.85,'#ffde00');}
+else if(cc==='JP')p=R(0,0,18,13,'#ffffff')+C(9,6.5,3.6,'#bc002d');
+else if(cc==='KR'){p=R(0,0,18,13,'#ffffff')+C(9,6.5,3.2,'#cd2e3a')+'<path d="M9 3.3A3.2 3.2 0 0 0 9 9.7A2.6 2.6 0 0 1 9 3.3Z" fill="#0047a0"/>'+L(1.6,2,4.4,2,'#111',.9)+L(1.6,3.6,4.4,3.6,'#111',.9)+R(2.6,1.1,.8,3.6,'#111')+L(13.6,10.6,16.4,10.6,'#111',.9)+L(13.6,9,16.4,9,'#111',.9)+R(14.6,8.7,.8,3.6,'#111');}
+else if(cc==='BR')p=R(0,0,18,13,'#009c3b')+'<path d="M9 1.2L16.6 6.5L9 11.8L1.4 6.5Z" fill="#ffdf00"/>'+C(9,6.5,2.4,'#002776')+L(6.9,5.8,11.1,5.8,'#ffffff',.7);
+return '<span class="lb-flag" title="'+esc(names[cc]||cc)+'">'+(p?'<svg viewBox="0 0 18 13" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+p+'</svg>':'<b>'+cc+'</b>')+'</span>';}
 function lbAvatar(id,online){return '<div class="lb-ava"><canvas class="lb-cv" width="34" height="34" data-s="'+esc(id||'survivor')+'"></canvas>'+(online?'<span class="on-dot" title="В сети"></span>':'')+'</div>';}
 function paintLbAvatars(){for(const c of $('lbList').querySelectorAll('canvas.lb-cv'))skinAvatar(c,SMAP[c.dataset.s]||SKINS[0]);}
 function renderLocalList(){
 const recs=S.records.filter(r=>lbF==='all'||r.diff===lbF).slice().sort((a,b)=>b.score-a.score||b.time-a.time).slice(0,50);
     $('lbList').innerHTML=recs.length?recs.map((r,i)=>{const dc=lbDiff(r.diff),me=r.pid===S.pid,sk=(SMAP[r.skin]||SKINS[0]).name;
-return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(r.skin,me)+'<span class="nm">'+esc(r.name)+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
+return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(r.skin,me)+flagHTML(r.country)+'<span class="nm">'+esc(r.name)+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
 paintLbAvatars();return;}
 function renderOnlineList(rows){
   if(!rows.length){$('lbList').innerHTML='<div class="empty">Онлайн-топ пока пуст в этой лиге</div>';return;}
  $('lbList').innerHTML=rows.map((r,i)=>{const dc=lbDiff(r.difficulty),me=Boolean(r.is_me),sk=(SMAP[r.skin]||SKINS[0]).name,on=me||Boolean(r.is_online);
-    return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(r.skin,on)+'<span class="nm">'+esc(r.player_name||'Игрок')+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.created_at))+'</span></div>';}).join('');
+    return '<div class="recrow r'+(i+1)+(me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(r.skin,on)+flagHTML(r.country||r.country_code||r.p_country)+'<span class="nm">'+esc(r.player_name||'Игрок')+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(r.lvl||1)+' · '+esc(sk)+' · '+esc(r.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+r.score+'</span><span class="wv">в.'+r.wave+'</span><span class="dt">'+esc(lbDate(r.created_at))+'</span></div>';}).join('');
 paintLbAvatars();}
 
 
@@ -536,7 +569,7 @@ function resumeGame(){if(!hasRun)return;mode='play';keys.clear();mouse.down=fals
 function finishRun(){clearRun();hasRun=false;mode='over';tScale=1;const a=S.account;a.games++;
 const rec=run.score>a.bestScore&&run.score>0;
 a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bestWave,run.wave);a.bestTime=Math.max(a.bestTime,run.time);
-if(run.score>0||run.time>=5){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:run.diff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU')});
+if(run.score>0||run.time>=5){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,country:getCountryCode(),score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:run.diff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU')});
 S.records.sort((x,y)=>y.score-x.score);S.records=S.records.slice(0,200);}
 save();$('oBadge').classList.toggle('show',rec);
 $('oScore').textContent=run.score;$('oKills').textContent=run.kills;$('oWave').textContent=run.wave;$('oBoss').textContent=run.bosses;
@@ -575,7 +608,7 @@ function mergeRecords(txt){try{const d=JSON.parse(txt),arr=Array.isArray(d)?d:d.
   const have=new Set(S.records.map(r=>r.id));let merged=0;
   for(const r of arr.slice(0,200)){if(!r||typeof r.score!=='number'||!isFinite(r.score)||!r.name)continue;const id=String(r.id||uid()).slice(0,40);if(have.has(id))continue;have.add(id);
     const sc=Math.max(0,Math.floor(r.score)),wv=Math.max(1,Math.floor(r.wave||1)),tm=Math.max(0,Math.floor(r.time||0));
-    S.records.push({id,pid:String(r.pid||'ext').slice(0,40),name:String(r.name).trim().slice(0,20)||'Игрок',score:sc,wave:wv,diff:String(r.diff||'normal').slice(0,12),time:tm,skin:String(r.skin||'survivor').slice(0,24),kills:Math.max(0,Math.floor(r.kills||0)),bosses:Math.max(0,Math.floor(r.bosses||0)),lvl:Math.max(1,Math.floor(r.lvl||1)),date:String(r.date||new Date().toLocaleDateString('ru-RU')).slice(0,10)});merged++;}
+    S.records.push({id,pid:String(r.pid||'ext').slice(0,40),name:String(r.name).trim().slice(0,20)||'Игрок',score:sc,wave:wv,diff:String(r.diff||'normal').slice(0,12),time:tm,skin:String(r.skin||'survivor').slice(0,24),country:String(r.country||r.country_code||'').slice(0,2).toUpperCase(),kills:Math.max(0,Math.floor(r.kills||0)),bosses:Math.max(0,Math.floor(r.bosses||0)),lvl:Math.max(1,Math.floor(r.lvl||1)),date:String(r.date||new Date().toLocaleDateString('ru-RU')).slice(0,10)});merged++;}
   S.records.sort((a,b)=>b.score-a.score);S.records=S.records.slice(0,200);save();leadersSource='local';renderLeaders();A.play('up');toast('Импортировано записей: '+merged,2.5);}catch(e){toast('Ошибка импорта');}}
 $('btnDoImport').onclick=()=>{mergeRecords($('importText').value);$('importText').value='';$('importBox').classList.remove('show');};
 $('fileImport').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;

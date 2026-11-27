@@ -46,6 +46,19 @@ cam.x=player.x;cam.y=player.y;tScale=1;hitStop=0;slowT=0;hasRun=true;buildSlots(
 
 const profName=()=>{const p=S.profiles.find(p=>p.id===S.pid);return p?p.name:'Игрок';};
 const currentPlayerKey=()=>getDeviceId()+'_'+S.pid;
+function getCountryCode(){
+  const zones={'Europe/Minsk':'BY','Europe/Moscow':'RU','Europe/Samara':'RU','Asia/Yekaterinburg':'RU','Asia/Novosibirsk':'RU','Asia/Vladivostok':'RU','Europe/Kaliningrad':'RU','Europe/Kiev':'UA','Europe/Kyiv':'UA','Asia/Almaty':'KZ','Asia/Qyzylorda':'KZ','Asia/Aqtau':'KZ','Asia/Tashkent':'UZ','Asia/Bishkek':'KG','Asia/Tbilisi':'GE','Asia/Yerevan':'AM','Asia/Baku':'AZ','Europe/Warsaw':'PL','Europe/Berlin':'DE','Europe/Vilnius':'LT','Europe/Riga':'LV','Europe/Tallinn':'EE','America/New_York':'US','America/Los_Angeles':'US','Europe/London':'GB'};
+  const numeric={'112':'BY','643':'RU','398':'KZ','804':'UA','860':'UZ','417':'KG','268':'GE','051':'AM','031':'AZ','616':'PL','276':'DE','440':'LT','428':'LV','233':'EE','840':'US','826':'GB','250':'FR','792':'TR','156':'CN','392':'JP','410':'KR','076':'BR'};
+  let tz='',locale='';
+  try{if(typeof Intl!=='undefined'){const opt=Intl.DateTimeFormat().resolvedOptions();tz=opt.timeZone||'';locale=opt.locale||'';}}catch(e){}
+  if(zones[tz])return zones[tz];
+  const langs=[];
+  try{if(typeof navigator!=='undefined'){if(navigator.language)langs.push(navigator.language);if(navigator.languages)for(const l of navigator.languages)langs.push(l);}}catch(e){}
+  if(locale)langs.push(locale);
+  for(const raw of langs){const parts=String(raw||'').replace(/_/g,'-').split('-');
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];if(/^[A-Z]{2}$/.test(p))return p;if(/^\d{3}$/.test(p)&&numeric[p])return numeric[p];}}
+  return '';
+}
 
 async function sbRequest(path,opts){
   try{const res=await fetch(SUPABASE_URL+path,opts);
@@ -63,7 +76,7 @@ async function pingOnline(){
   try{await sbRequest('/rest/v1/rpc/ping_online',{
     method:'POST',
     headers:SB_HEADERS,
-    body:JSON.stringify({p_player_id:currentPlayerKey()})
+    body:JSON.stringify({p_player_id:currentPlayerKey(),p_country:getCountryCode()})
   });}
   finally{pinging=false;}
 }
@@ -88,6 +101,7 @@ async function sendOnlineScore(o){
   const sc=Math.floor(o.score),wv=Math.floor(o.wave||1),kl=Math.floor(o.kills||0),tm=Math.floor(o.time||0),sh=Math.floor(o.shots||0);
   const payload={
     p_player_id:pKey,
+    p_country:getCountryCode(),
     p_player_name:(o.playerName||'Игрок').trim().slice(0,20).replace(/[<>]/g,''),
     p_score:sc,
     p_wave:wv,
@@ -129,8 +143,9 @@ async function flushOutbox(){
   let sent=0;
   while(S.outbox.length){
     const item=S.outbox[0];
-    const payload=item.p_player_id?item:{
+    const payload=item.p_player_id?Object.assign({p_country:getCountryCode()},item):{
       p_player_id:item.player_id||currentPlayerKey(),
+      p_country:item.country||getCountryCode(),
       p_player_name:item.player_name||profName(),
       p_score:item.score||0,
       p_wave:item.wave||1,
