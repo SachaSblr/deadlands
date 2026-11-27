@@ -271,10 +271,8 @@ function nextWave(){run.wave++;run.phase='inter';run.phaseT=4.5;mode='play';save
 function darkness(){
 const t=(wTime/240+.18)%1;
 if(t>=.08&&t<.42)return 0;
-if(t<.08)return(1-t/.08)*.35;
-if(t<.58)return((t-.42)/.16)*.62;
-if(t>.92)return(.35+(1-(t-.92)/.08)*.27);
-return .62;}
+const nt=t>=.42?(t-.42)/.66:(t+.58)/.66;
+return Math.pow(Math.sin(nt*Math.PI),1.4)*.62;}
 function dayInfo(){const t=(wTime/240+.18)%1;if(t<.08)return['Рассвет','#ffb020'];if(t<.42)return['День','#ffd23f'];if(t<.58)return['Закат','#ff9a3c'];return['Ночь','#3fd6ff'];}
 function updateBoss(e,dt,night){const p=player,dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
 e.phase=e.hp/e.maxhp<.4?2:1;e.kx*=Math.exp(-5*dt);e.ky*=Math.exp(-5*dt);

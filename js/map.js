@@ -3,75 +3,61 @@
 const CH=512;
 const BIO={snow:{c:['#dce8f0','#d8e4ed','#e1eaf2','#d5e2eb'],s:'#b0c4d4',d:'#ffffff'},taiga:{c:['#2f5c33','#336137','#2b5730','#36653a'],s:'#26492a',d:'#3a6e3e'},meadow:{c:['#3e7a36','#417f39','#3a7433','#44823c'],s:'#356b2e',d:'#4a8a3e'},swamp:{c:['#3c5a3b','#41603f','#38553a','#456544'],s:'#2f4a30',d:'#4a6e48'},autumn:{c:['#6f6c33','#75713a','#6a6630','#7a7440'],s:'#5c582a',d:'#847c42'},savanna:{c:['#8c8238','#968b3e','#827832','#9e9244'],s:'#6e662a',d:'#b0a252'},desert:{c:['#dcc06f','#dfc373','#d9bd6b','#ddc271'],s:'#c2a158',d:'#f0d99a'}};
 function heightAt(x,y){
+const bi=biomeInfo(x,y),swK=bi.w.swamp;
 const rx=x*.8-y*.6,ry=x*.6+y*.8;
-const wx=rx+(vnoise(rx,ry,420,seed+17)-.5)*150;
-const wy=ry+(vnoise(rx,ry,420,seed+19)-.5)*150;
-const rx2=wx*.6+wy*.8,ry2=-wx*.8+wy*.6;
+const wx=rx+(vnoise(rx,ry,460,seed+17)-.5)*220;
+const wy=ry+(vnoise(rx,ry,460,seed+19)-.5)*220;
+const rx2=wx*.28-wy*.96,ry2=wx*.96+wy*.28;
 const ridge=Math.abs(vnoise(wx,wy,1900,seed+101)-.5)*2,rw=.085+.015*vnoise(rx2,ry2,700,seed+103),river=ridge<rw?(1-ridge/rw)*.65:0;
-let h=.455+vnoise(wx,wy,1200,1337)*.22+vnoise(rx2,ry2,480,7331)*.12+vnoise(wx,wy,140,991)*.12*(1-river*.85);
-const ln=vnoise(rx2,ry2,1350,seed+404),lake=ln<.24?Math.pow((.24-ln)/.24,1.4)*(.55+.45*vnoise(wx,wy,220,seed+405)):0;
-h-=1-(1-river)*(1-lake*.32);
+let h=.51+vnoise(wx,wy,1200,1337)*.15+vnoise(rx2,ry2,520,7331)*.11+vnoise(wx,wy,160,991)*.1*(1-river*.88);
+const ln=vnoise(rx2,ry2,1350,seed+404)*.7+vnoise(wx,wy,540,seed+406)*.3;
+const lake=ln<.21?Math.pow((.21-ln)/.21,1.4)*(.55+.45*vnoise(rx2,ry2,240,seed+405)):0;
+h-=1-(1-river)*(1-lake*.22);
+if(swK>0){const sx=x*.8-y*.6+(vnoise(x,y,240,seed+71)-.5)*95,sy=x*.6+y*.8+(vnoise(x,y,240,seed+73)-.5)*95;
+const sn=vnoise(sx,sy,260,seed+77)*.65+vnoise(sx,sy,95,seed+79)*.35;
+if(sn<.36)h-=Math.pow((.36-sn)/.36,1.2)*.075*swK;}
 const d=Math.hypot(x,y);if(d<380)h+=(1-d/380)*.35;return h;}
 function mixHex(a,b,t){t=clamp(t,0,1);const n=h=>parseInt(h.slice(1),16),x=n(a),y=n(b),r=Math.round(((x>>16)&255)*(1-t)+((y>>16)&255)*t),g=Math.round(((x>>8)&255)*(1-t)+((y>>8)&255)*t),bl=Math.round((x&255)*(1-t)+(y&255)*t);return '#'+((1<<24)|(r<<16)|(g<<8)|bl).toString(16).slice(1);}
+function mixMultiHex(w,getter){let r=0,g=0,b=0,tot=0;
+for(const k in w){const v=parseInt(getter(k).slice(1),16),a=w[k];r+=((v>>16)&255)*a;g+=((v>>8)&255)*a;b+=(v&255)*a;tot+=a;}
+if(tot<=.001)return getter('meadow');
+tot=tot||1;return '#'+((1<<24)|(Math.round(r/tot)<<16)|(Math.round(g/tot)<<8)|Math.round(b/tot)).toString(16).slice(1);}
 function climateAt(x,y){const cx=x*.866-y*.5,cy=x*.5+y*.866;
 const wx=cx+(vnoise(cx,cy,850,seed+61)-.5)*320;
 const wy=cy+(vnoise(cx,cy,850,seed+67)-.5)*320;
 return{t:vnoise(wx,wy,4200,seed+11),h:vnoise(wx,wy,3800,seed+22)};}
 function biomeInfo(x,y){const c=climateAt(x,y),t=c.t,h=c.h;
-const up=(v,b)=>clamp(.5+(v-b)/.06,0,.5),down=(v,b)=>clamp(.5-(v-b)/.06,0,.5);
-if(t<.28)return{b:'snow',alt:'taiga',mix:up(t,.28)};
-if(t<.34){const ms=down(t,.28),mm=up(t,.44);return ms>=mm?{b:'taiga',alt:'snow',mix:ms}:{b:'taiga',alt:'meadow',mix:mm};}
-if(t<.44)return{b:'taiga',alt:'meadow',mix:up(t,.44)};
-if(h>.62)return{b:'swamp',alt:'meadow',mix:down(h,.62)};
-if(t>=.78){if(h<.45){const mt=down(t,.78),mh=up(h,.45);return{b:'desert',alt:'savanna',mix:Math.max(mt,mh)};}
-const mt=down(t,.78),mh=down(h,.45);return mt>=mh?{b:'savanna',alt:'autumn',mix:mt}:{b:'savanna',alt:'desert',mix:mh};}
-if(t>.62){if(h<.38){const mh=up(h,.38),md=up(t,.78);return md>=mh?{b:'savanna',alt:'desert',mix:md}:{b:'savanna',alt:'autumn',mix:mh};}
-const mt=down(t,.62),mh=down(h,.38),ms=up(t,.78);
-if(ms>=mt&&ms>=mh)return{b:'autumn',alt:'savanna',mix:ms};
-return mt>=mh?{b:'autumn',alt:'meadow',mix:mt}:{b:'autumn',alt:'savanna',mix:mh};}
-const mt=down(t,.44),mh=up(h,.62),ma=up(t,.62);
-if(ma>=mt&&ma>=mh)return{b:'meadow',alt:'autumn',mix:ma};
-if(mh>=mt)return{b:'meadow',alt:'swamp',mix:mh};
-return{b:'meadow',alt:'taiga',mix:mt};}
+const zone=(v,a,b,f)=>clamp(Math.min((v-a)/f,(b-v)/f)+.5,0,1);
+const raw=[['snow',zone(t,-1,.28,.18)],['taiga',zone(t,.28,.44,.18)*(1-zone(h,.62,2,.18)*.7)],['meadow',zone(t,.44,.62,.18)*zone(h,.36,.62,.18)],['swamp',zone(h,.62,2,.18)],['autumn',zone(t,.62,.78,.18)*zone(h,.38,.64,.18)],['savanna',zone(t,.56,.80,.18)*zone(h,-1,.48,.18)],['desert',zone(t,.78,2,.18)*zone(h,-1,.46,.18)]];
+let sum=0;const w={};for(const r of raw)sum+=r[1];sum=sum||1;for(const r of raw)w[r[0]]=r[1]/sum;
+raw.sort((a,b)=>b[1]-a[1]);return{b:raw[0][0],alt:raw[1][0],mix:raw[1][1]/(raw[0][1]+raw[1][1]||1),w};}
 function biomeAt(x,y){return biomeInfo(x,y).b;}
-function swampWaterAt(x,y,h){
-const bi=biomeInfo(x,y);
-const swK=bi.b==='swamp'?(1-bi.mix):(bi.alt==='swamp'?bi.mix:0);
-if(swK<=.25||h>=.375)return false;
-const sx=x*.8-y*.6+(vnoise(x,y,260,seed+71)-.5)*90;
-const sy=x*.6+y*.8+(vnoise(x,y,260,seed+73)-.5)*90;
-const n=vnoise(sx,sy,240,seed+77)*.65+vnoise(sx,sy,95,seed+79)*.35;
-return n>(.76-swK*.12);
-}
-function waterAt(x,y,h){return h<.33||swampWaterAt(x,y,h);}
+function swampWaterAt(x,y,h){return false;}
+function waterAt(x,y,h){return h<.33;}
 function isWater(x,y){const h=heightAt(x,y),wat=waterAt(x,y,h);if(!wat)return false;if(bridgeAt(x,y,h,true))return false;return true;}
 function isShore(x,y){const h=heightAt(x,y);return h>=.315&&h<.345;}
 function pathField(x,y){
-const wx=x+(vnoise(x,y,680,seed+301)-.5)*340+(vnoise(x,y,210,seed+302)-.5)*85;
-const wy=y+(vnoise(x,y,680,seed+305)-.5)*340+(vnoise(x,y,210,seed+306)-.5)*85;
-return vnoise(wx,wy,1450,seed+303)-.5;
+const wx=x+(vnoise(x,y,760,seed+301)-.5)*320+(vnoise(x,y,340,seed+302)-.5)*48;
+const wy=y+(vnoise(x,y,760,seed+305)-.5)*320+(vnoise(x,y,340,seed+306)-.5)*48;
+return vnoise(wx,wy,1700,seed+303)-.5;
 }
-function pathMetric(x,y){
-const v=pathField(x,y),e=16;
+function pathMetric(x,y,e){
+e=e||16;const v=pathField(x,y);
 const gx=(pathField(x+e,y)-v)/e,gy=(pathField(x,y+e)-v)/e;
 const grad=Math.hypot(gx,gy)||.0005;
 return{dist:Math.abs(v)/grad,lim:21+5*vnoise(x,y,240,seed+307),ang:Math.atan2(gy,gx)};
 }
 function pathAt(x,y,h,water){if(h<=.354||water)return false;const pm=pathMetric(x,y);return pm.dist<pm.lim;}
 function bridgeAt(x,y,h,wat){
-if(h>=.344)return false;
-const pm=pathMetric(x,y);
+if(h>=.354)return false;
+const pm=pathMetric(x,y,64);
 if(pm.dist>=pm.lim+2)return false;
 const tx=-Math.sin(pm.ang),ty=Math.cos(pm.ang);
-const cross=(dx,dy)=>{let seen=wat;
-for(let s=16;s<=240;s+=24){const ax=x+dx*s,ay=y+dy*s;if(waterAt(ax,ay,heightAt(ax,ay)))seen=true;else if(seen)return true;}
-return false;};
-if(wat?(cross(tx,ty)&&cross(-tx,-ty)):(cross(tx,ty)||cross(-tx,-ty)))return true;
-const e=12,gx=(heightAt(x+e,y)-heightAt(x-e,y))/(2*e),gy=(heightAt(x,y+e)-heightAt(x,y-e))/(2*e),gl=Math.hypot(gx,gy);
-if(gl<.0005)return false;
-const nx=gx/gl,ny=gy/gl;
-return wat?(cross(nx,ny)&&cross(-nx,-ny)):(cross(nx,ny)||cross(-nx,-ny));
-}
+const nearWat=wat||waterAt(x+tx*20,y+ty*20,heightAt(x+tx*20,y+ty*20))||waterAt(x-tx*20,y-ty*20,heightAt(x-tx*20,y-ty*20));
+if(!nearWat)return false;
+const reach=(dx,dy)=>{let seen=wat;for(let s=8;s<=260;s+=8){const ax=x+dx*s,ay=y+dy*s,w2=waterAt(ax,ay,heightAt(ax,ay));if(w2)seen=true;else if(seen)return s;}return Infinity;};
+const distA=reach(tx,ty),distB=reach(-tx,-ty);
+return distA<Infinity&&distB<Infinity&&distA+distB<=260;}
 function isBridge(x,y){const h=heightAt(x,y);return bridgeAt(x,y,h,waterAt(x,y,h));}
 function isPath(x,y){const h=heightAt(x,y);return pathAt(x,y,h,waterAt(x,y,h));}
 function landAt(x,y,r){const d=Math.max(r*.85,18);if(heightAt(x,y)<.385||isWater(x,y))return false;
@@ -79,24 +65,27 @@ return heightAt(x-d,y)>=.385&&heightAt(x+d,y)>=.385&&heightAt(x,y-d)>=.385&&heig
 function chunkAt(cx,cy){const key=cx+','+cy;let c=chunks.get(key);if(c)return c;
 const rng=mulberry32((hash2(cx,cy,seed)*4294967295)>>>0),g=document.createElement('canvas');g.width=256;g.height=256;
 const gc=g.getContext('2d');gc.scale(.5,.5);const x0=cx*CH,y0=cy*CH,objs=[],glints=[],bioC=biomeAt(x0+256,y0+256),wet=new Uint8Array(4096);
-for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,px=ix*8,py=iy*8,wx=x0+px+4,wy=y0+py+4,h=heightAt(wx,wy),bi=biomeInfo(wx,wy),b=bi.b,base=BIO[b],alt=BIO[bi.alt],m=bi.mix,snowK=b==='snow'?(1-m):(bi.alt==='snow'?m:0),pal={c:base.c.map((v,i)=>mixHex(v,alt.c[i],m)),s:mixHex(base.s,alt.s,m),d:mixHex(base.d,alt.d,m)},sw=swampWaterAt(wx,wy,h),wat=h<.33||sw,path=pathAt(wx,wy,h,wat),bridge=bridgeAt(wx,wy,h,wat),pm=bridge?pathMetric(wx,wy):null;let col,iceK=0;
-if(wat){const baseWater=sw?'#3a7ca5':mixHex('#173f5f','#2e86c1',clamp((h-.22)/.11,0,1));iceK=clamp((0.36-climateAt(wx,wy).t)/0.14,0,1);col=mixHex(baseWater,'#8ec5e8',iceK);}
-else if(h<.352){const sandCol=hash2(gx,gy,seed+8)<.5?'#c2b280':'#b3a374';col=mixHex(sandCol,'#b8c9d6',snowK);}
-else if(path){const dirtPathCol=hash2(gx,gy,seed+12)<.5?'#6b5636':'#75603c',snowPathCol=hash2(gx,gy,seed+12)<.5?'#9eb5c9':'#8da6bc';col=mixHex(dirtPathCol,snowPathCol,snowK);}
-else{const soft=mixHex(pal.c[0],pal.c[1],vnoise(wx,wy,480,seed+5));col=hash2(gx,gy,seed+5)<.35?mixHex(soft,pal.c[2],.3):soft;}
+for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,px=ix*8,py=iy*8,wx=x0+px+4,wy=y0+py+4,h=heightAt(wx,wy),bi=biomeInfo(wx,wy),b=bi.b,w=bi.w,swK=w.swamp,snowK=w.snow,pal={c:[0,1,2,3].map(i=>mixMultiHex(w,k=>BIO[k].c[i])),s:mixMultiHex(w,k=>BIO[k].s),d:mixMultiHex(w,k=>BIO[k].d)},wat=h<.33,bridge=bridgeAt(wx,wy,h,wat),pm=bridge?pathMetric(wx,wy,64):null,pm2=!wat&&h>.348?pathMetric(wx,wy):null,pathK=pm2?clamp((pm2.lim+3-pm2.dist)/7,0,1):0;
+const sandRaw=hash2(gx,gy,seed+8)<.5?'#c2b280':'#b3a374',shoreCol=mixHex(mixHex(sandRaw,'#4e4b34',swK*.85),'#b8c9d6',snowK);
+const dirtPathCol=hash2(gx,gy,seed+12)<.5?'#6b5636':'#75603c',snowPathCol=hash2(gx,gy,seed+12)<.5?'#9eb5c9':'#8da6bc',pathCol=mixHex(dirtPathCol,snowPathCol,snowK);
+const soft=mixHex(pal.c[0],pal.c[1],vnoise(wx,wy,480,seed+5)),grassCol=hash2(gx,gy,seed+5)<.35?mixHex(soft,pal.c[2],.3):soft,groundCol=mixHex(grassCol,pathCol,pathK);
+let col,iceK=0;
+if(wat){const riverWater=mixHex('#173f5f','#2e86c1',clamp((h-.22)/.11,0,1)),baseWater=mixHex(riverWater,'#275952',swK*.8);iceK=clamp((0.36-climateAt(wx,wy).t)/0.14,0,1);col=mixHex(baseWater,'#8ec5e8',iceK);if(h>.322&&!bridge)col=mixHex(col,mixHex(col,shoreCol,.55),(h-.322)/.008);}
+else if(h<.356)col=h>.345?mixHex(shoreCol,groundCol,(h-.345)/.011):shoreCol;
+else col=groundCol;
 gc.fillStyle=col;gc.fillRect(px,py,8,8);
 if(bridge){gc.save();gc.translate(px+4,py+4);gc.rotate(pm.ang);
 for(let k=-1;k<=1;k++){const oy=k*3;gc.fillStyle=hash2(gx,gy,seed+15+k)<.5?'#7d4e24':'#69401c';gc.fillRect(-5,oy-1.2,10,2.4);gc.fillStyle='#3b2412';gc.fillRect(-5,oy+1.2,10,.7);}
 if(pm.dist>pm.lim-1){gc.fillStyle='#4a2c11';gc.fillRect(-5,-5,1.5,10);gc.fillRect(3.5,-5,1.5,10);}
 gc.restore();}
-if(path){const bx=px+((hash2(gx,gy,seed+13)*6)|0),by=py+((hash2(gx,gy,seed+14)*6)|0);
+if(pathK>.55){const bx=px+((hash2(gx,gy,seed+13)*6)|0),by=py+((hash2(gx,gy,seed+14)*6)|0);
 gc.fillStyle=mixHex('#5c4a2e','#7d96aa',snowK);
 if(snowK>.5){gc.fillRect(bx,by,2,1);gc.fillRect(bx+2,by+2,1,2);}
 else gc.fillRect(bx,by,2,2);}
-if(!wat&&!path&&h>=.365){const h1=hash2(gx,gy,seed+6);
+if(!wat&&pathK<=.55&&h>=.365){const h1=hash2(gx,gy,seed+6);
 if(snowK>.5){if(snowK>.82&&h1<.14){gc.fillStyle='#ffffff';gc.beginPath();gc.ellipse(px+4,py+5,3.5,2,0,0,TAU);gc.fill();}
 else if(h1>.93){gc.strokeStyle='#8a7a66';gc.lineWidth=1;const bx=px+4,by=py+4;gc.beginPath();gc.moveTo(bx-2,by+1);gc.lineTo(bx,by-1);gc.lineTo(bx+2,by-2);gc.stroke();}}
-else if(b==='desert'){if(h1<.65){gc.strokeStyle=pal.d;gc.lineWidth=1;gc.beginPath();gc.moveTo(px+1,py+3);gc.quadraticCurveTo(px+4,py+1,px+7,py+3);gc.moveTo(px+1,py+6);gc.quadraticCurveTo(px+4,py+4,px+7,py+6);gc.stroke();}}
+else if(w.desert>.3){if(h1<.65){gc.save();gc.globalAlpha=clamp((w.desert-.3)/.5,0,1);gc.strokeStyle=pal.d;gc.lineWidth=1;gc.beginPath();gc.moveTo(px+1,py+3);gc.quadraticCurveTo(px+4,py+1,px+7,py+3);gc.moveTo(px+1,py+6);gc.quadraticCurveTo(px+4,py+4,px+7,py+6);gc.stroke();gc.restore();}}
 else if(b==='savanna'){if(h1<.3){gc.strokeStyle='#9a8a3a';gc.lineWidth=1;const bx=px+3,by=py+6;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx-1,by-4);gc.moveTo(bx+1,by);gc.lineTo(bx+3,by-5);gc.stroke();}
 else if(h1<.46){gc.fillStyle='#8b8372';gc.beginPath();gc.ellipse(px+5,py+5,2,1.4,0,0,TAU);gc.fill();}}
 else{if(h1<.025){gc.fillStyle='#6b5636';gc.fillRect(px+((hash2(gx,gy,seed+1)*5)|0),py+((hash2(gx,gy,seed+2)*5)|0),3,2);}
@@ -122,7 +111,7 @@ else if(roll<.6){gc.fillStyle='#7f8c8d';gc.beginPath();gc.ellipse(lx2,ly2,rng()*
 else if(roll<.74&&b==='meadow'){gc.strokeStyle='#27ae60';gc.lineWidth=1;gc.beginPath();gc.moveTo(lx2,ly2+4);gc.lineTo(lx2,ly2);gc.stroke();gc.fillStyle=choice(['#f4d03f','#ffffff','#85c1e9','#f1948a']);gc.beginPath();gc.arc(lx2,ly2,2.4,0,TAU);gc.fill();}
 else if(b==='swamp'&&roll<.8){gc.fillStyle='#e8dcc8';gc.fillRect(lx2-1,ly2-3,2,4);gc.fillStyle='#c0392b';gc.beginPath();gc.arc(lx2,ly2-4,3,Math.PI,0);gc.fill();}}
 function place(kind,size,opt){opt=opt||{};for(let a=0;a<12;a++){const ox=opt.x!==undefined?opt.x:x0+size+12+rng()*(CH-2*(size+12)),oy=opt.y!==undefined?opt.y:y0+size+12+rng()*(CH-2*(size+12));
-const b=biomeAt(ox,oy);
+const bw=biomeInfo(ox,oy).w;let roll=rng(),acc=0,b='meadow';for(const k in bw){acc+=bw[k];if(roll<acc){b=k;break;}}
 if(kind==='tree'&&b==='desert'){kind='cactus';size=size*(.8+rng()*.45);}
 if(kind==='bush'&&b==='desert')continue;
 const m=size+12;
