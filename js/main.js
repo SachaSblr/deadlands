@@ -196,15 +196,15 @@ for(const o of nearObjs(player.x,player.y,1200)){
     if(nc.objs.indexOf(o)<0)nc.objs.push(o);
     oc.dirty=true;nc.dirty=true;
   }
-  let crashed=false;
+  let crashed=false,struckEnemy=false;
   eachSolid(o.x,o.y,o.hitR+4,s=>{if(s===o||s.dead)return false;
     if(dist2(o.x,o.y,s.x,s.y)<Math.pow(o.hitR+s.hitR+4,2)){crashed=true;return true;}
     return false;});
   if(!crashed)for(const e of enemies){
     if(e.dead||e.spawnT>0)continue;
-    if(dist2(o.x,o.y,e.x,e.y)<Math.pow(o.hitR+e.r+4,2)){crashed=true;break;}
+    if(dist2(o.x,o.y,e.x,e.y)<Math.pow(o.hitR+e.r+4,2)){crashed=true;struckEnemy=true;break;}
   }
-  if(crashed&&speed>140)damageBarrel(o,999);
+  if(crashed&&speed>140){if(struckEnemy&&o.pushed===true)grantAch('barrel_bowl');damageBarrel(o,999);}
 }
 }
 for(let i=0;i<enemies.length;i++){const a=enemies[i];if(a.dead||a.spawnT>0)continue;
@@ -425,14 +425,21 @@ for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===t);
 for(const el of document.querySelectorAll('.tab'))el.classList.toggle('on',el.id==='tab-'+t);
 if(t==='arsenal')renderArsenal();if(t==='skins')renderSkins();if(t==='leaders'){updatePending();renderLeaders();}
 if(t==='stats')renderStats();if(t==='settings')syncSettings();if(t==='play')renderHub();}
-let menuTour=null,runTut=null,tutHighlights=[];
+let menuTour=null,runTut=null,tutHighlights=[],diffSub=0,tutAdvanceLock=0,menuTutFocus=[];
+const DIFF_TUT=[
+{d:'easy',text:'Лёгкая сложность — если вы впервые играете в подобные игры: враги слабее, урон по вам ×0.6.'},
+{d:'normal',text:'Обычная сложность — для тех, у кого уже есть опыт: классический баланс выживания.'},
+{d:'night',text:'Кошмар — для тех, кто готов испытать себя на прочность: толпы больше, урон выше, но множитель очков ×1.5.'}];
 const MENU_TUT=[
-{tab:'play',focus:['#diffSeg'],title:'Выбор сложности',text:'Лёгкая — если вы впервые играете в подобные игры; Обычная — для тех, у кого уже есть опыт; Кошмар — для тех, кто готов испытать себя на прочность (больше врагов и множитель очков ×1.5).'},
-{tab:'play',focus:['.loRow','#tabs .tabbtn[data-t="arsenal"]'],title:'Снаряжение и Арсенал',text:'Нажмите на карточки снаряжения или вкладку «Арсенал», чтобы выбрать основное оружие (1 слот), запасное (2 слот) и оружие ближнего боя, гранаты или ядерный удар (3 слот).'},
-{tab:'play',focus:['#loSkin','#tabs .tabbtn[data-t="skins"]'],title:'Персонажи',text:'Во вкладке «Скины» можно выбрать персонажей из разных вселенных — они открываются за уровень, убийства и боссов.'},
-{tab:'leaders',focus:['#tabs .tabbtn[data-t="leaders"]'],title:'Лидеры',text:'Во вкладке «Лидеры» находятся ваши личные рекорды («Моя лига») и мировой онлайн-топ с флагами стран и статусом игроков в сети. Нажмите на любого игрока, чтобы открыть подробную статистику его матча.'},
-{when:()=>tutVisible($('btnFull')),tab:'play',focus:['#btnFull'],title:'Полноэкранный режим',text:'Полноэкранный режим (или клавиша F на ПК) — разворачивает игру на весь экран без рамок браузера'},
-{tab:'play',focus:['#tabs .tabbtn[data-t="stats"]','#tabs .tabbtn[data-t="settings"]','#btnNew'],title:'Статистика и Настройки',text:'В «Статистике» видны ваши достижения, точность и убийства по каждому оружию и врагу. В «Настройках» можно настроить звук, качество графики и темп игры. Зайти в настройки или поставить игру на паузу можно прямо во время боя (кнопка ⏸ в правом верхнем углу или ESC) — не переживайте, забег автоматически сохраняется, и вы всегда сможете нажать «Продолжить забег»! Нажмите «В БОЙ», чтобы перейти к обучению в бою!'}];
+{diff:true,tab:'play',focus:()=>['#diffSeg button[data-d="'+DIFF_TUT[diffSub].d+'"]'],title:'Выбор сложности',text:DIFF_TUT[0].text},
+{tab:'play',focus:['#loA','#loB','#loC','#tabs .tabbtn[data-t="arsenal"]'],title:'Снаряжение и Арсенал',text:'Нажмите на карточки оружия или вкладку «Арсенал», чтобы выбрать основное (1 слот), запасное (2 слот) и ближний бой, гранаты или ядерку (3 слот).'},
+{tab:'play',focus:['#loSkin','#tabs .tabbtn[data-t="skins"]'],title:'Персонажи',text:'Нажмите на карточку персонажа или вкладку «Скины» — там открываются герои из разных вселенных с уникальными пассивными бонусами.'},
+{tab:'leaders',source:'online',focus:['#tabs .tabbtn[data-t="leaders"]','#lbSource [data-src="online"]'],title:'Мировой онлайн-топ',text:'Здесь отображается мировой онлайн-топ с флагами стран и зелёными точками игроков в сети. Между ним и «Моей лигой» есть «Топ страны». Нажмите на игрока, чтобы посмотреть статистику матча.'},
+{tab:'leaders',source:'local',focus:['#lbSource [data-src="local"]','.profRow'],title:'Моя лига и профили',text:'Во вкладке «Моя лига» хранятся ваши личные рекорды на этом устройстве. Здесь же можно создать или переключить профиль игрока.'},
+{tab:'stats',focus:['#tabs .tabbtn[data-t="stats"]'],title:'Статистика',text:'В «Статистике» собраны ваши достижения, точность стрельбы, убийства по каждому оружию и прогресс побед над всеми 10 боссами.'},
+{tab:'settings',focus:['#tabs .tabbtn[data-t="settings"]'],title:'Настройки и сохранение боя',text:'В «Настройках» регулируются звук, тряска, качество графики и темп игры. Зайти сюда или поставить паузу (⏸ / ESC) можно прямо в бою — забег сохранится, и вы всегда сможете продолжить!'},
+{when:()=>tutVisible($('btnFull')),tab:'play',focus:['#btnFull'],title:'Полноэкранный режим',text:'Разворачивает игру на весь экран без рамок браузера (клавиша F на ПК).'},
+{tab:'play',focus:['#btnNew'],title:'Готовы к бою!',text:'Нажмите «В БОЙ», чтобы перейти к короткому обучению управлению прямо на полигоне!'}];
 const RADAR_TUT_TEXT='Это радар: красные точки — враги, цветные крупные — боссы, зелёные и жёлтые — аптечки и патроны. В любой момент боя можно нажать паузу ⏸ (или ESC), чтобы зайти в настройки или выйти в меню — прогресс сохранится, и вы сможете продолжить забег. Теперь вы готовы к бою!';
 const COMBAT_TUT=[
 {title:'Движение',pc:'Нажмите W, A, S, D (или стрелки), чтобы двигаться',touch:'Потяните левый стик (в левой части экрана), чтобы двигаться',focus:()=>[]},
@@ -444,19 +451,30 @@ function tutTouch(){return !!(isTouch||(typeof matchMedia==='function'&&matchMed
 function tutVisible(el){if(!el)return false;if(el.style&&el.style.display==='none')return false;return typeof getComputedStyle!=='function'||getComputedStyle(el).display!=='none';}
 function menuTutSteps(){return MENU_TUT.filter(s=>!s.when||s.when());}
 function clearTutHighlights(){for(const el of tutHighlights)el.classList.remove('tut-highlight');tutHighlights=[];document.body.classList.remove('tut-on');}
+function syncTutTapHint(){const el=$('tutTapHint');if(!el)return;const show=menuTour===0&&diffSub<2&&!runTut;el.classList.toggle('show',!!show);el.classList.toggle('bottom',$('tutBox').classList.contains('bottom'));}
 function showTutBox(step,total,title,text,next,focus){clearTutHighlights();
 $('tutStep').textContent='ШАГ '+step+'/'+total;$('tutTitle').textContent=title;$('tutText').textContent=text;
 $('btnTutNext').textContent=next||'Понятно →';$('tutBox').classList.add('show');
 for(const sel of focus||[]){const el=document.querySelector(sel);if(el){el.classList.add('tut-highlight');tutHighlights.push(el);if(typeof el.scrollIntoView==='function')el.scrollIntoView({block:'nearest'});}}
 document.body.classList.toggle('tut-on',tutHighlights.length>0);
 const first=tutHighlights[0],rect=first&&typeof first.getBoundingClientRect==='function'?first.getBoundingClientRect():null;
-$('tutBox').classList.toggle('bottom',!!rect&&rect.top<innerHeight*.45);}
-function hideTutBox(){$('tutBox').classList.remove('show','bottom');clearTutHighlights();}
-function startMenuTour(){if(menuTour!==null||runTut)return;showMenuTutStep(0);}
-function showMenuTutStep(i){const steps=menuTutSteps();menuTour=i;const s=steps[i];showTab(s.tab);showTutBox(i+1,steps.length,s.title,s.text,i===steps.length-1?'В бой →':'Понятно →',s.focus);}
-function nextMenuTut(){if(menuTour===null)return;const steps=menuTutSteps();if(menuTour<steps.length-1){showMenuTutStep(menuTour+1);return;}
-hideTutBox();menuTour=null;startGame();}
-function skipTutorial(){S.tutDone=true;save();hideTutBox();menuTour=null;
+$('tutBox').classList.toggle('bottom',!!rect&&rect.top<innerHeight*.45);syncTutTapHint();}
+function hideTutBox(){$('tutBox').classList.remove('show','bottom');const hint=$('tutTapHint');if(hint)hint.classList.remove('show','bottom');clearTutHighlights();}
+function setDiffTutorialVisual(d){for(const b of $('diffSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===d);}
+function restoreDifficultySetting(){for(const seg of[$('diffSeg'),$('diffSeg2')])for(const b of seg.querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
+$('diffHint').textContent=DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':'');}
+function startMenuTour(){if(menuTour!==null||runTut)return;diffSub=0;showMenuTutStep(0);}
+function showMenuTutStep(i){const steps=menuTutSteps(),prev=menuTour;menuTour=i;const s=steps[i];
+if(s.source)leadersSource=s.source;
+showTab(s.tab);
+if(prev===0&&i!==0)restoreDifficultySetting();
+if(s.diff)setDiffTutorialVisual(DIFF_TUT[diffSub].d);
+const text=s.diff?DIFF_TUT[diffSub].text:s.text,focus=typeof s.focus==='function'?s.focus():s.focus;
+menuTutFocus=focus||[];
+showTutBox(i+1,steps.length,s.title,text,i===steps.length-1?'В бой →':'Понятно →',focus);}
+function nextMenuTut(){if(menuTour===null)return;if(menuTour===0){showMenuTutStep(1);return;}const steps=menuTutSteps();if(menuTour<steps.length-1){showMenuTutStep(menuTour+1);return;}
+hideTutBox();menuTour=null;menuTutFocus=[];startGame();}
+function skipTutorial(){if(menuTour===0)restoreDifficultySetting();S.tutDone=true;save();hideTutBox();menuTour=null;menuTutFocus=[];
 if(runTut){const wasInter=run&&run.phase==='inter';runTut=null;if(wasInter)startWave();}}
 function beginCombatTutorial(){if(!run||run.wave!==1)return;runTut={step:0,touch:tutTouch(),sx:player.x,sy:player.y,shots:run.shots,radarAt:0};
 run.phase='inter';run.phaseT=999;showCombatTutStep(0);}
@@ -490,7 +508,8 @@ la.querySelector('.ln2').textContent=wa.name;lb.querySelector('.ln2').textConten
 gunIcon(la.querySelector('canvas'),wa,1.7);gunIcon(lb.querySelector('canvas'),wb,1.7);gunIcon(lc.querySelector('canvas'),wc,1.7);
 const sc=ls.querySelector('canvas'),scc=sc.getContext('2d');scc.setTransform(1,0,0,1,0,0);scc.clearRect(0,0,sc.width,sc.height);
 scc.save();scc.translate(sc.width/2,sc.height*.72);scc.scale(1.5,1.5);drawDude(scc,sk,.7,-.35,{w:wa,rel:0,muz:0,water:false,flash:0});scc.restore();
-for(const seg of[$('diffSeg'),$('diffSeg2')])for(const b of seg.querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
+if(menuTour!==0)for(const b of $('diffSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
+for(const b of $('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
   $('diffHint').textContent=DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':'');
   $('menuTip').innerHTML=choice(['Совет: SHIFT — рывок с неуязвимостью.','Совет: элитные враги светятся золотом и дают больше наград.','Совет: босс каждые 5 волн — не трать патроны зря.','Совет: серия убийств увеличивает счёт.']);
 const t=matchMedia('(pointer:coarse)').matches||isTouch;
@@ -581,7 +600,14 @@ else if(cc==='BR')p=R(0,0,18,13,'#009c3b')+'<path d="M9 1.2L16.6 6.5L9 11.8L1.4 
 return '<span class="lb-flag" title="'+esc(names[cc]||cc)+'">'+(p?'<svg viewBox="0 0 18 13" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+p+'</svg>':'<b>'+cc+'</b>')+'</span>';}
 function lbAvatar(id,online){return '<div class="lb-ava"><canvas class="lb-cv" width="34" height="34" data-s="'+esc(id||'survivor')+'"></canvas>'+(online?'<span class="on-dot" title="В сети"></span>':'')+'</div>';}
 function paintLbAvatars(){for(const c of $('lbList').querySelectorAll('canvas.lb-cv'))skinAvatar(c,SMAP[c.dataset.s]||SKINS[0]);}
-let lastLbRows=[],lbTapStart=null;
+let lastLbRows=[],lbTapStart=null,lbCountry='';
+const LB_COUNTRIES=[['BY','Беларусь'],['RU','Россия'],['KZ','Казахстан'],['UA','Украина'],['UZ','Узбекистан'],['KG','Кыргызстан'],['AM','Армения'],['AZ','Азербайджан'],['GE','Грузия'],['PL','Польша'],['DE','Германия'],['LT','Литва'],['LV','Латвия'],['EE','Эстония'],['US','США'],['GB','Великобритания'],['FR','Франция'],['TR','Турция'],['CN','Китай'],['JP','Япония'],['KR','Южная Корея'],['BR','Бразилия']];
+function countryName(code){const row=LB_COUNTRIES.find(x=>x[0]===String(code||'').toUpperCase());return row?row[1]:String(code||'—');}
+function countryFlag(code){const cc=String(code||'').toUpperCase();return /^[A-Z]{2}$/.test(cc)?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):'🏳️';}
+function syncCountrySelect(){const sel=$('countrySelect');if(!sel)return;
+if(!lbCountry)lbCountry=getCountryCode()||'BY';
+if(!LB_COUNTRIES.some(x=>x[0]===lbCountry))lbCountry='BY';
+sel.innerHTML=LB_COUNTRIES.map(x=>'<option value="'+x[0]+'">'+x[0]+' — '+x[1]+'</option>').join('');sel.value=lbCountry;}
 function closeLbDetail(){$('lbDetailModal').classList.remove('show');lbTapStart=null;}
 function openLbDetail(r){
   if(!r)return;
@@ -596,6 +622,13 @@ function openLbDetail(r){
     ['Дата забега',esc(lbDate(r.date))]
   ];
   if(r.time)cells.push(['Время','<span class="cy">'+esc(fmtTime(tm))+'</span>']);
+  const gear=(Array.isArray(r.loadout)?r.loadout:[]).map(id=>WMAP[id]).filter(Boolean).slice(0,3);
+  let gearHTML='';
+  if(gear.length){
+    const cards=[];
+    for(let i=0;i<3;i++){const w=gear[i];cards.push(w?'<div class="lbd-w"><img src="'+weaponIconURL(w)+'" alt=""><span>'+esc(w.name)+'</span></div>':'<div class="lbd-w"><span>—</span></div>');}
+    gearHTML='<div class="sect" style="margin:12px 0 6px;text-align:center">Снаряжение забега</div><div class="lbd-gear">'+cards.join('')+'</div>';
+  }
   $('lbDetailBody').innerHTML='<div class="lbd-head">'+
     '<div class="lbd-portrait" style="--lbd-glow:'+glow+'"><canvas width="96" height="96"></canvas></div>'+
     '<div class="lbd-title"><span class="lbd-rank">#'+esc(r.rank)+'</span>'+
@@ -604,19 +637,19 @@ function openLbDetail(r){
     '</div></div>'+
     '<div class="lbd-score">'+esc(r.score)+'</div>'+
     '<div class="lbd-sub">'+(r.isMe?'Ваш рекорд':'Рекорд игрока')+(r.bosses===null?'':' · боссов '+esc(r.bosses||0))+'</div>'+
-    '<div class="lbd-grid">'+cells.map(c=>'<div class="cell"><div class="l">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>').join('')+'</div>';
+    '<div class="lbd-grid">'+cells.map(c=>'<div class="cell"><div class="l">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>').join('')+'</div>'+gearHTML;
   const cnv=$('lbDetailBody').querySelector('canvas');if(cnv)skinPrev(cnv,sk);
   $('lbDetailModal').classList.add('show');
 }
 function renderLocalList(){
 const recs=S.records.filter(r=>lbF==='all'||r.diff===lbF).slice().sort((a,b)=>b.score-a.score||b.time-a.time).slice(0,50);
-lastLbRows=recs.map((r,i)=>({rank:i+1,name:r.name||'Игрок',skin:r.skin||'survivor',country:r.country||'',isOnline:r.pid===S.pid,isMe:r.pid===S.pid,diff:lbDiff(r.diff),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.date||'',time:r.time||0,bosses:r.bosses||0}));
+lastLbRows=recs.map((r,i)=>({rank:i+1,name:r.name||'Игрок',skin:r.skin||'survivor',country:r.country||'',isOnline:r.pid===S.pid,isMe:r.pid===S.pid,diff:lbDiff(r.diff),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.date||'',time:r.time||0,bosses:r.bosses||0,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
     $('lbList').innerHTML=lastLbRows.length?lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name;
 return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
 paintLbAvatars();return;}
-function renderOnlineList(rows){
-  lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:r.time??r.p_time??null,bosses:r.bosses??r.p_bosses??null}));
-  if(!rows.length){$('lbList').innerHTML='<div class="empty">Онлайн-топ пока пуст в этой лиге</div>';return;}
+function renderOnlineList(rows,emptyMsg){
+  lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:Number(r.run_time??r.time??0)||null,bosses:r.bosses??r.p_bosses??null,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
+  if(!rows.length){$('lbList').innerHTML='<div class="empty">'+(emptyMsg||'Онлайн-топ пока пуст в этой лиге')+'</div>';return;}
  $('lbList').innerHTML=lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name,on=v.isOnline;
      return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,on)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join('');
 paintLbAvatars();}
@@ -627,19 +660,22 @@ async function renderLeaders(){
 pingOnline();
 const sel=$('profSelect');
 sel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('');
+$('countryRow').style.display=leadersSource==='country'?'flex':'none';
+if(leadersSource==='country')syncCountrySelect();
 for(const b of $('lbSource').children)b.classList.toggle('on',b.dataset.src===leadersSource);
 updatePending();
-const reqId=++lbReqId;
-  if(leadersSource==='online'){
-    $('lbDesc').textContent='Глобальный топ игроков Deadlands 2.0. Первый забег синхронизируется с сервером.';
+const reqId=++lbReqId,countryMode=leadersSource==='country';
+  if(leadersSource==='online'||countryMode){
+    const status=countryMode?countryFlag(lbCountry)+' Онлайн · топ страны: '+countryName(lbCountry):'🌐 Онлайн · мировой рейтинг';
+    $('lbDesc').textContent=countryMode?('Рекорды игроков страны '+countryName(lbCountry)+'. Выберите другой регион, чтобы сравнить результаты.'):'Глобальный топ игроков Deadlands 2.0. Первый забег синхронизируется с сервером.';
     $('leagueStats').innerHTML='<span class="league">Топ-50 · Рекорд: <b>'+S.account.bestScore+'</b> · '+fmtTime(S.account.bestTime)+'</span>';
-    $('lbStatus').textContent='⏳ Загрузка глобального рейтинга...';
+    $('lbStatus').textContent=countryMode?('⏳ Загрузка топа страны: '+countryName(lbCountry)+'...'):'⏳ Загрузка глобального рейтинга...';
     $('lbList').innerHTML='<div class="empty">Загрузка…</div>';
     try{
-      const data=await fetchOnlineLeaderboard(lbF);
+      const data=await fetchOnlineLeaderboard(lbF,countryMode?lbCountry:'');
       if(reqId!==lbReqId)return;
       if(Array.isArray(data)){
-        renderOnlineList(data);$('lbStatus').textContent='🌐 Онлайн · глобальный рейтинг';
+        renderOnlineList(data,countryMode?'В этой стране пока нет рекордов. Станьте первым!':undefined);$('lbStatus').textContent=status;
       }else if(netDenied){renderLocalList();$('lbStatus').textContent='⚠ Сервер отклонил запрос (403) · показан локальный топ';}
       else{renderLocalList();$('lbStatus').textContent='⚠ Не удалось загрузить рейтинг · показан локальный топ';}
     }catch(e){renderLocalList();$('lbStatus').textContent='⚠ Ошибка сети, показан локальный топ';return;}
@@ -653,7 +689,12 @@ function renderStats(){const a=S.account,acc=a.shots>0?Math.min(100,a.hits/a.sho
   const avgScore=a.games>0?Math.round(S.records.reduce((s,r)=>s+(Number(r.score)||0),0)/Math.max(1,S.records.length)):0;
   const cells=[['Забегов',a.games,''],['Убийств',a.kills,''],['Рекорд',a.bestScore,'acid'],['Лучшая волна',a.bestWave,'acid'],['Макс. серия',a.maxCombo,'blood'],['Боссов',a.bosses,'gold'],['Время в игре',fmtTime(a.totalTime),''],['Точность',acc,''],['Средний счёт',avgScore,''],['Уровень',a.level,'acid']];
 $('statGrid').innerHTML=cells.map(x=>'<div class="cell"><div class="l">'+x[0]+'</div><div class="v '+x[2]+'">'+x[1]+'</div></div>').join('');
-$('achGrid').innerHTML=ACH.map(x=>'<div class="ach'+(a.ach[x.id]?' got':'')+'"><span class="ai">'+x.i+'</span><div><div class="an">'+x.n+'</div><div class="ad">'+x.d+'</div></div></div>').join('');
+$('achGrid').innerHTML=ACH.map(x=>{const got=!!a.ach[x.id],hidden=!!x.secret&&!got;
+  const icon=hidden?'❓':x.i,name=hidden?'Секретное достижение':x.n;
+  let desc=hidden?'Условие скрыто — откройте в бою':x.d;
+  if(!got&&x.id==='all_weapons'){const n=WEAPONS.filter(w=>((a.byWeapon||{})[w.name]||0)>0).length;desc+=' ('+n+' / '+WEAPONS.length+')';}
+  if(!got&&x.id==='all_skins'){const n=SKINS.filter(s=>((a.skinsPlayed||{})[s.id]||0)>0).length;desc+=' ('+n+' / '+SKINS.length+')';}
+  return '<div class="ach'+(got?' got':'')+(x.secret?' secret':'')+'"><span class="ai">'+icon+'</span><div><div class="an">'+esc(name)+'</div><div class="ad">'+esc(desc)+'</div></div></div>';}).join('');
 const bars=(el,data,cols)=>{const rows=Object.entries(data).filter(x=>x[1]>0);
 if(!rows.length){el.innerHTML='<div class="empty" style="padding:8px 0">Пока пусто</div>';return;}
 const en=rows.map(x=>x[1]);
@@ -714,6 +755,8 @@ sl.rl.style.width=s.rel>0?clamp((1-s.rel/Math.max(1,w.kind==='nuke'?(w.rel||120)
 $('btnDash').style.setProperty('--p',String(1-clamp(player.dashCd/st.dashCd,0,1)));}
 function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)initDemo();showScreen('hub');showTab(menuTab);}
 function startGame(){clearRun();initRun();hideTutBox();menuTour=null;buildSlots();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
+S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
+if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
 if(!S.tutDone)beginCombatTutorial();saveRun();}
 function pauseGame(){if(mode!=='play')return;mode='pause';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
@@ -721,17 +764,33 @@ if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
 function finishRun(){clearRun();hasRun=false;mode='over';tScale=1;hideTutBox();runTut=null;menuTour=null;const a=S.account;a.games++;
 const rec=run.score>a.bestScore&&run.score>0;
 a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bestWave,run.wave);a.bestTime=Math.max(a.bestTime,run.time);
-if(run.score>0||run.time>=5){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,country:getCountryCode(),score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:run.diff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU')});
+if(run.score>0||run.time>=5){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,country:getCountryCode(),score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:run.diff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU'),loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});
 S.records.sort((x,y)=>y.score-x.score);S.records=S.records.slice(0,200);}
 save();$('oBadge').classList.toggle('show',rec);
 $('oScore').textContent=run.score;$('oKills').textContent=run.kills;$('oWave').textContent=run.wave;$('oBoss').textContent=run.bosses;
 $('oTime').textContent=fmtTime(run.time);$('oAcc').textContent=(run.shots>0?Math.min(100,Math.round(run.hits/run.shots*100)):0)+'%';
 $('oCombo').textContent='×'+run.maxChain;$('oXp').textContent='+'+run.xp+' XP · уровень аккаунта '+a.level;
 $('oChips').innerHTML=chipsHTML();showScreen('over');
-sendOnlineScore({playerName:profName(),score:run.score,wave:run.wave,kills:run.kills,time:run.time,shots:run.shots,difficulty:run.diff,gamePace:S.settings.speed<1?'slow':'normal'});}
+sendOnlineScore({playerName:profName(),score:run.score,wave:run.wave,kills:run.kills,time:run.time,shots:run.shots,difficulty:run.diff,gamePace:S.settings.speed<1?'slow':'normal',loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tabbtn');if(!b)return;A.play('click');showTab(b.dataset.t);});
-$('btnTutNext').onclick=()=>{A.play('click');if(runTut){if(runTut.step===COMBAT_TUT.length-1)finishCombatTutorial();else nextCombatTut();}else nextMenuTut();};
+$('btnTutNext').onclick=()=>{A.play('click');if(runTut){if(runTut.step===COMBAT_TUT.length-1)finishCombatTutorial();else nextCombatTut();}else if(menuTour===0)showMenuTutStep(1);else nextMenuTut();};
 $('btnTutSkip').onclick=()=>{A.play('click');skipTutorial();};
+function tutorialGlobalPointer(e){if(menuTour!==0||diffSub>=2||!tutVisible($('tutBox')))return;
+const t=e.target;
+if(t&&typeof t.closest==='function'&&(t.closest('#btnTutSkip')||t.closest('#btnTutNext')||t.closest('#diffSeg button')))return;
+const now=performance.now();if(now-tutAdvanceLock<250)return;tutAdvanceLock=now;
+e.preventDefault();e.stopPropagation();A.play('click');diffSub++;showMenuTutStep(0);}
+function tutorialMenuAdvance(e){if(menuTour===null||menuTour===0||runTut||!tutVisible($('tutBox')))return;
+const t=e.target;if(!t||typeof t.closest!=='function')return;
+if(t.closest('#btnTutSkip')||t.closest('#btnTutNext'))return;
+let hit=false;for(const sel of menuTutFocus){try{if(t.closest(sel)){hit=true;break;}}catch(_){}}
+if(!hit)return;
+const now=performance.now();if(now-tutAdvanceLock<250)return;tutAdvanceLock=now;
+e.preventDefault();e.stopPropagation();A.play('click');nextMenuTut();}
+document.addEventListener('pointerdown',tutorialGlobalPointer,true);
+document.addEventListener('click',tutorialGlobalPointer,true);
+document.addEventListener('pointerdown',tutorialMenuAdvance,true);
+document.addEventListener('click',tutorialMenuAdvance,true);
 for(const b of document.querySelectorAll('.btnReplayTut'))b.onclick=()=>{A.play('click');S.tutDone=false;save();hideTutBox();menuTour=null;runTut=null;mode='menu';showScreen('hub');showTab('play');startMenuTour();};
 addEventListener('keydown',e=>{if(e.repeat||!runTut||runTut.touch||mode!=='play')return;
 if(runTut.step===2&&['KeyR','KeyQ','Digit1','Digit2','Digit3'].includes(e.code))tutAction('swap');
@@ -757,6 +816,7 @@ $('btnArsClear').onclick=()=>{const input=$('arsSearch');input.value='';arsQuery
 $('lbFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbF=b.dataset.f;
 for(const x of $('lbFilter').children)x.classList.toggle('on',x===b);A.play('click');renderLeaders();});
 $('lbSource').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;leadersSource=b.dataset.src;A.play('click');renderLeaders();});
+$('countrySelect').onchange=e=>{lbCountry=e.target.value;A.play('click');renderLeaders();};
 $('btnLbRefresh').onclick=()=>{A.play('click');flushOutbox();renderLeaders();};
 $('btnFlush').onclick=()=>{A.play('click');flushOutbox();};
 $('btnCloseLbDetail').onclick=()=>{A.play('click');closeLbDetail();};

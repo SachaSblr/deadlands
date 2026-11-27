@@ -9,13 +9,13 @@ const KEY='deadlands_arsenal_v2';
 const isFirstLaunch = !localStorage.getItem(KEY) && !localStorage.getItem('deadlands_arsenal_v1');
 let detectedCountry = localStorage.getItem('dl_country') || '';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
-const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{}},loadout:['pistol','smg','bat'],skin:'survivor',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[],favWeapons:[]});
+const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{}},loadout:['pistol','smg','bat'],skin:'survivor',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[],favWeapons:[]});
 const SLOT3_DEFAULT='bat';
 const maxAmmoRes = w => w.kind === 'nade' ? 25 : magSize(w) * 18;
 function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
 return base.map((fallback,i)=>{const w=WMAP[a[i]];if(i<2)return w&&!isSlot3Weapon(w)?a[i]:fallback;return w&&isSlot3Weapon(w)?a[i]:fallback;});}
 let S=defSave();
-try{const raw=localStorage.getItem(KEY)||localStorage.getItem('deadlands_arsenal_v1');if(raw){const d=JSON.parse(raw);S=Object.assign(defSave(),d);S.account=Object.assign(defSave().account,d.account||{});S.settings=Object.assign(defSave().settings,d.settings||{});S.account.byWeapon=S.account.byWeapon||{};S.account.byEnemy=S.account.byEnemy||{};S.account.ach=S.account.ach||{};if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=defSave().profiles;if(!S.profiles.some(p=>p.id===S.pid))S.pid=S.profiles[0].id;if(!Array.isArray(S.records))S.records=[];if(!Array.isArray(S.outbox))S.outbox=[];if(!Array.isArray(S.favWeapons))S.favWeapons=[];S.loadout=normalizeLoadout(S.loadout);}}catch(e){}
+try{const raw=localStorage.getItem(KEY)||localStorage.getItem('deadlands_arsenal_v1');if(raw){const d=JSON.parse(raw);S=Object.assign(defSave(),d);S.account=Object.assign(defSave().account,d.account||{});S.settings=Object.assign(defSave().settings,d.settings||{});S.account.byWeapon=S.account.byWeapon||{};S.account.byEnemy=S.account.byEnemy||{};S.account.ach=S.account.ach||{};S.account.skinsPlayed=S.account.skinsPlayed||{};if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=defSave().profiles;if(!S.profiles.some(p=>p.id===S.pid))S.pid=S.profiles[0].id;if(!Array.isArray(S.records))S.records=[];if(!Array.isArray(S.outbox))S.outbox=[];if(!Array.isArray(S.favWeapons))S.favWeapons=[];S.loadout=normalizeLoadout(S.loadout);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const RUN_KEY='deadlands_active_run_v1',USED_KEY='deadlands_used_runs_v1';
 let activeRunId='';
@@ -39,7 +39,7 @@ if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
 player=freshPlayer();player.x=Number(d.p.x)||0;player.y=Number(d.p.y)||0;player.dir=Number(d.p.dir)||0;
 player.maxhp=st.maxHp;player.hp=clamp(Number(d.p.hp)||player.maxhp,1,player.maxhp);
 const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
-run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0,loadout:runLoadout});
+run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0,loadout:runLoadout});run.glassWaves=run.glassWaves||0;
 resetW();if(Array.isArray(d.ws))d.ws.forEach((w,i)=>{if(ws[i]&&w){const cfg=loadoutW()[i];ws[i].ammo=clamp(Math.floor(Number(w.ammo)||0),0,magSize(cfg));if(ws[i].res!==null)ws[i].res=clamp(Math.floor(Number(w.res)||0),0,maxAmmoRes(cfg));ws[i].rel=clamp(Number(w.rel)||0,0,Math.max(300,(cfg.rel||0)*(st.rel||1)));ws[i].cd=clamp(Number(w.cd)||0,0,Math.max(10,(cfg.cd||0)*(st.rof||1)));}});
 curW=clamp(Math.floor(Number(d.curW)||0),0,ws.length-1);rerolls=clamp(Math.floor(Number(d.rerolls)??2),0,5);
 try{d.resumes=resCnt;d.run.score=safeScore;localStorage.setItem(RUN_KEY,JSON.stringify(d));}catch(e){}
@@ -154,6 +154,7 @@ async function sendOnlineScore(o){
     p_difficulty:diff,
     p_lvl:S.account.level||1,
     p_skin:S.skin||'survivor',
+    p_loadout:Array.isArray(o.loadout)?o.loadout.slice(0,3):[...S.loadout],
     p_time:tm,
     p_shots:sh,
     p_sig:md5(pKey+':'+sc+':'+wv+':'+kl+':'+diff+':'+tm+':dl_salt_94x')
@@ -173,12 +174,12 @@ async function sendOnlineScore(o){
   }
 }
 
-async function fetchOnlineLeaderboard(difficulty){
+async function fetchOnlineLeaderboard(difficulty,country=''){
   difficulty=difficulty||'all';
   const r=await sbRequest('/rest/v1/rpc/get_leaderboard',{
     method:'POST',
     headers:SB_HEADERS,
-    body:JSON.stringify({p_difficulty:difficulty,p_caller_id:currentPlayerKey()})
+    body:JSON.stringify({p_difficulty:difficulty,p_caller_id:currentPlayerKey(),p_country:country})
   });
   return r.ok&&Array.isArray(r.data)?r.data:null;
 }
@@ -188,7 +189,8 @@ async function flushOutbox(){
   let sent=0;
   while(S.outbox.length){
     const item=S.outbox[0];
-    const payload=item.p_player_id?Object.assign({p_country:getCountryCode()},item):{
+    const loadout=Array.isArray(item.p_loadout)?item.p_loadout:[];
+    const payload=item.p_player_id?Object.assign({p_country:getCountryCode()},item,{p_loadout:loadout}):{
       p_player_id:item.player_id||currentPlayerKey(),
       p_country:item.country||getCountryCode(),
       p_player_name:item.player_name||profName(),
@@ -197,7 +199,8 @@ async function flushOutbox(){
       p_kills:item.kills||0,
       p_difficulty:item.difficulty||'normal',
       p_lvl:item.lvl||1,
-      p_skin:item.skin||'survivor'
+      p_skin:item.skin||'survivor',
+      p_loadout:loadout
     };
     const r=await sbRequest('/rest/v1/rpc/submit_score',{
       method:'POST',

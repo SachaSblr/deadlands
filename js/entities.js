@@ -58,7 +58,9 @@ function nukeBlast(n){
       burst(o.x,o.y,'fire',6,180,.6,4,'#ff6a2a');
     }
   }
+  const killsBefore=run?run.kills:0;
   explode(x,y,460,2200,'Судный день',{hurt:140,nuke:true,col:'#a8ff3a'});
+  if(run&&run.kills-killsBefore>=50)grantAch('nuke_multi');
   pool(x,y,320,10,'fire');pool(x,y,460,10,'acid');
   n.dead=true;
 }
@@ -129,7 +131,7 @@ function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={}
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
 player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
-run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,diff:DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal',boss:null,bosses:0,xp:0,loadout:[...S.loadout]};
+run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,diff:DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal',boss:null,bosses:0,xp:0,glassWaves:0,loadout:[...S.loadout]};
 resetW();
 rerolls=2;for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;spawnFxPlayer();}
@@ -285,7 +287,7 @@ if(def){A.play('crit');hits+=def;LT(player.x,player.y,90,.7,.12);}}
 for(const o of nearObjs(player.x,player.y,w.range+40)){if(o.dead||o.hp===undefined)continue;
 if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))continue;
 if(o.kind==='barrel'&&(w.id==='bat'||w.id==='shield')){
-o.vx=nx*420;o.vy=ny*420;damageBarrel(o,10);
+o.vx=nx*420;o.vy=ny*420;o.pushed=true;damageBarrel(o,10);
 burst(o.x,o.y,'spark',5,140,.25,2,'#ffb020');hits++;continue;}
 if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
 else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,chain?'saw':'chop'))hits++;
@@ -379,6 +381,8 @@ const nm=e.isBoss?e.name:ET[e.type].name;acc.byEnemy[nm]=(acc.byEnemy[nm]||0)+1;
 const xpGain=Math.round(e.xp*(1+.05*run.wave)*(S.skin==='survivor'?1.1:1));run.xp+=xpGain;addXp(xpGain);
 if(S.skin==='reaper'){player.reaperSpdT=2;if(!st.berserk)player.hp=Math.min(player.maxhp,player.hp+2);}
 if(acc.kills===1)grantAch('kill1');if(acc.kills===100)grantAch('kill100');if(acc.kills===1000)grantAch('kill1000');
+if(acc.kills>=5000)grantAch('kill5000');
+if(WEAPONS.every(w=>(acc.byWeapon[w.name]||0)>0))grantAch('all_weapons');
 if(run.chain===15)grantAch('combo15');checkKillUnlocks();
   FL(e.x,e.y-20,'+'+gain,'#ffb020',e.isBoss||e.type==='brute');if(e.elite)FL(e.x,e.y-36,'ЭЛИТА','#ffd23f',true);
 burst(e.x,e.y,e.freeze>0?'frost':'blood',e.isBoss?46:e.type==='brute'?22:12,e.isBoss?320:190,.65,e.isBoss?8:5,e.freeze>0?'#9be7ff':'#a02428');
@@ -398,7 +402,10 @@ if(near)queueOven(near);}}
 function bossDown(e){run.boss=null;run.bosses++;S.account.bosses++;
 const bonus=Math.round((600+200*e.tier)*DIFFS[run.diff].score);run.score+=bonus;
 slowT=1.1;flash(.5,e.col);shake(1);A.play('roar');
-if(S.account.bosses===1)grantAch('boss1');if(S.account.bosses===5)grantAch('boss5');checkBossUnlocks();
+if(S.account.bosses===1)grantAch('boss1');if(S.account.bosses===5)grantAch('boss5');
+if(S.account.bosses>=15)grantAch('boss15');
+if(e.boss==='omega'||run.wave>=50)grantAch('wave50_boss');
+checkBossUnlocks();
 BAN(e.name+' ПОВЕРЖЕН','+'+bonus+' очков · трофей высокого ранга',e.col);
 if(st.berserk)run.score+=150;else player.hp=Math.min(player.maxhp,player.hp+45);
 const s1=ws[1];if(s1.res!==null)s1.res+=Math.round((loadoutW()[1].res||20)*.5);
@@ -410,7 +417,7 @@ if(src==='fire'&&S.skin==='inferno')final*=.6;
 player.hp-=final;player.inv=.55;player.flash=.25;hurtFx=1;shake(.32);flash(blocked?.16:.1,blocked?'#9be7ff':'#ff3b30');
 FL(player.x,player.y-26,'-'+Math.round(final),blocked?'#9be7ff':'#ff5d5d');burst(player.x,player.y,'blood',blocked?3:6,150,.5,4,blocked?'#9be7ff':'#a02428');A.play(blocked?'shield':'hurt');
 if(player.hp<=0){
-if(player.secondLife===true){player.secondLife=false;player.hp=Math.max(1,Math.round(player.maxhp*.5));player.inv=2.5;
+if(player.secondLife===true){player.secondLife=false;player.hp=Math.max(1,Math.round(player.maxhp*.5));player.inv=2.5;grantAch('phoenix_rise');
 A.play('nova');flash(.65,'#ffb020');spawnFxPlayer();A.last.spawnFire=0;A.play('spawnFire');explode(player.x,player.y,240,320,'Возрождение Феникса',{col:'#ff6a2a',hurt:false});
 BAN('ВТОРАЯ ЖИЗНЬ!','Пламя Феникса вернуло вас в бой','#ffb020');}
 else{player.hp=0;die();}}}
@@ -521,6 +528,7 @@ function updateMicrowave(wdt,w,s){
 }
 const isBossWave=w=>w%5===0;
 function startWave(){const d=DIFFS[run.diff];if(run.wave===10)grantAch('wave10');if(run.wave===20)grantAch('wave20');
+if(run.wave>=35)grantAch('wave35');if(run.wave>=10&&run.diff==='night')grantAch('nightmare');
 if(isBossWave(run.wave)){run.phase='active';run.toSpawn=Math.round(4*d.budget);run.spawnT=2.5;spawnBoss();}
 else{const b=Math.min(58,Math.round((6+3*run.wave)*d.budget));run.phase='active';run.toSpawn=b;run.spawnT=.4;
 let sub=b+' врагов';
@@ -530,7 +538,9 @@ let sub=b+' врагов';
   else if(run.wave===8)sub='Новый враг: Гнилец — взрывается при смерти';
   else if(run.wave===9)sub='Новый враг: Подрывник — взрывная бочка';
 BAN('ВОЛНА '+run.wave,sub);A.play('wave');}}
-function waveDone(){const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');if(!run.boss)openUpgrade(isBossWave(run.wave),bonus);}
+function waveDone(){const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');
+run.glassWaves=build.glass_cannon?(run.glassWaves||0)+1:0;if(run.glassWaves>=5)grantAch('glass_win');
+if(!run.boss)openUpgrade(isBossWave(run.wave),bonus);}
 function rollCards(fr){const glass=!!(build.glass_cannon||0),lowHp=st.maxHp<=35;
 const pool2=UPG.filter(u=>{
 if((build[u.id]||0)>=u.max)return false;

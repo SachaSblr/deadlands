@@ -25,6 +25,7 @@
 </div>
 <div id="weaponbar"></div>
 <div id="touchUI"><button class="ab" id="btnReload"><span>⟳</span></button><button class="ab" id="btnDash"><span>⚡</span></button></div>
+<div id="tutTapHint" class="tut-tap-hint">👆 Нажмите в любом месте экрана, чтобы посмотреть следующий режим</div>
 <div id="tutBox" class="tutbox">
   <div class="tut-top"><span id="tutStep" class="tut-step">ШАГ 1/5</span><button id="btnTutSkip" class="tut-skip">Пропустить ×</button></div>
   <div id="tutTitle" class="tut-title"></div>
@@ -74,7 +75,8 @@
 </div>
 <div class="tab" id="tab-leaders">
 <div class="profRow"><select id="profSelect"></select><input type="text" id="newProfName" maxlength="20" placeholder="Новый игрок…"><button class="btn sm" id="btnNewProf">＋ Профиль</button></div>
-<div class="seg" id="lbSource"><button data-src="online" class="on">🌐 Онлайн-топ</button><button data-src="local">💾 Моя лига</button></div>
+<div class="seg" id="lbSource"><button class="on" data-src="online">🌐 Мировой топ</button><button data-src="country">🏳️ Топ страны</button><button data-src="local">💾 Моя лига</button></div>
+<div id="countryRow" class="profRow" style="display:none;margin-top:6px"><select id="countrySelect" aria-label="Выбор страны"></select></div>
 <div class="sh" id="lbDesc" style="text-align:left"></div>
 <div class="seg" id="lbFilter"><button data-f="all" class="on">Все</button><button data-f="easy">Лёгкая</button><button data-f="normal">Обычная</button><button data-f="night">Кошмар</button></div>
 <div class="league" id="leagueStats"></div>
