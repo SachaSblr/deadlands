@@ -274,7 +274,7 @@ function ascendRaidFloor(){
     run.raidWon=true;run.raidHappy=!alone;run.raidEnding=alone?'heli_alone':'heli_escape';
     run.score+=Math.round(12000*DIFFS.raid.score);
     if(!alone){const xpBonus=250;run.score+=Math.round(6000*DIFFS.raid.score);run.xp+=xpBonus;addXp(xpBonus);}
-    else grantAch('cold_heart');
+    else grantAch('gynophobia');
     startRaidCutscene(run.raidEnding);return;
   }
   const next=clamp(run.wave+1,1,50);
@@ -301,7 +301,7 @@ function startRaidCutscene(kind){
     if(nuke||orbital){run.raidDisaster=true;run.raidWon=false;run.raidHappy=false;run.raidEnding=kind;}
     else{run.raidHappy=!alone;run.raidWon=true;run.raidEnding=kind;}
   }
-  if(nu&&S&&S.account){
+  if(nuke&&S&&S.account){
     const nd=S.account.nukeDeaths||(S.account.nukeDeaths={low:false,high:false}),low=!!(run&&run.wave<5);
     nd[low?'low':'high']=true;
     grantAch(low?'nuke_low':'nuke_high');

@@ -114,7 +114,7 @@ if(mStick){dx=mStick.dx;dy=mStick.dy;}
 const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
 p.onIce=isIce(p.x,p.y);p.inWater=isWater(p.x,p.y)&&!p.onIce;
 const latchedLeg=houndLatch()&&houndLatch().latchPart==='leg';
-const sp=250*st.speed*(p.reaperSpdT>0?1.12:1)*(p.chillT>0?.75:1)*(p.onIce?1.28:(p.inWater?.55:1))*(latchedLeg?.45:1);
+const sp=250*st.speed*(p.reaperSpdT>0?1.12:1)*(p.chillT>0?.75:1)*(p.onIce?1.28:(p.inWater?.55:1))*(latchedLeg?.45:1)*(isRaidRun()&&raidFloor&&raidFloor.hostage&&raidFloor.hostage.rescued?.85:1);
 let mvx=dx*sp,mvy=dy*sp;
 const dashing=p.dashT>0;
 if(dashing){p.dashT-=wdt;mvx=p.ddx*820;mvy=p.ddy*820;if(p.onIce){p.iceVx=mvx;p.iceVy=mvy;}p.gt-=wdt;
@@ -182,9 +182,6 @@ if(isRaidRun()&&raidFloor&&raidFloor.hostage){
     A.play('unlock');BAN('ПЛЕННИК СПАСЁН!','Ведите его к вертолёту на крыше!','#3fd6ff');
     if(loadoutW()[curW]&&loadoutW()[curW].id==='lightsaber')toast('🆘 Пленник: Ого, лазерный меч?! За тобой я точно пойду!',4);
     flash(.22,'#3fd6ff');saveRun();
-  }else if(h.rescued&&player){
-    const dx=player.x-h.x,dy=player.y-h.y,d=Math.hypot(dx,dy)||1;
-    if(d>28){const mv=Math.min(d-28,235*wdt),nx=h.x+dx/d*mv,ny=h.y+dy/d*mv,wr=resolveWallCircle(nx,ny,h.r);h.x=wr.x;h.y=wr.y;}
   }
 }
 if(runTut)run.phaseT=999;
@@ -357,7 +354,7 @@ if(d2<R*R&&d2>.01){const d=Math.sqrt(d2),push=(R-d)/d*.5,f=a.isBoss?.15:b.isBoss
 a.x-=dx*push*f;a.y-=dy*push*f;b.x+=dx*push*(1-f);b.y+=dy*push*(1-f);}}}
 enemies=enemies.filter(e=>!e.dead);
 for(const e of enemies){
-  if(!e.isBoss&&!e.demo&&dist2(e.x,e.y,p.x,p.y)>=2560000){
+  if(!isRaidRun()&&!e.isBoss&&!e.demo&&dist2(e.x,e.y,p.x,p.y)>=2560000){
     const mv=Math.hypot(p.vx,p.vy)>20?Math.atan2(p.vy,p.vx):rand(0,TAU);
     const a=mv+rand(-1.05,1.05),d=rand(760,950);
     const nx=p.x+Math.cos(a)*d,ny=p.y+Math.sin(a)*d;
@@ -934,17 +931,17 @@ sel.innerHTML=LB_COUNTRIES.map(x=>'<option value="'+x[0]+'">'+x[0]+' — '+x[1]+
 function closeLbDetail(){$safe('lbDetailModal').classList.remove('show');lbTapStart=null;}
 function openLbDetail(r){
   if(!r)return;
-  const sk=SMAP[r.skin]||SKINS[0],dc=DIFFS[r.diff]?r.diff:'normal';
+  const sk=SMAP[r.skin]||SKINS[0],dc=DIFFS[r.diff]?r.diff:'normal',raid=dc==='raid';
   const glow=(String(sk.glow||'#8dff3a').replace(/[^#0-9a-fA-F]/g,'')||'#8dff3a');
   const tm=Number(r.time)||0;
   const cells=[
-    ['Этаж',`${r.wave}`],
+    [raid?'Этаж':'Волна',`${r.wave}`],
     ['Убийства',esc(r.kills||0)],
     ['Уровень',esc(r.lvl||1)],
     ['Персонаж',esc(sk.name)],
     ['Дата забега',esc(lbDate(r.date))]
   ];
-  if(r.time)cells.push(['Время','<span class="cy">'+esc(fmtTime(tm))+'</span>']);
+  if(tm>0)cells.push(['⏱ Время','<span class="cy">'+esc(fmtTime(tm))+'</span>']);
   const gear=(Array.isArray(r.loadout)?r.loadout:[]).map(id=>WMAP[id]).filter(Boolean).slice(0,3);
   let gearHTML='';
   if(gear.length){
@@ -968,7 +965,8 @@ function renderLocalList(){
 const recs=S.records.filter(r=>lbF==='all'||r.diff===lbF).slice().sort((a,b)=>b.score-a.score||b.time-a.time).slice(0,50);
 lastLbRows=recs.map((r,i)=>({rank:i+1,name:r.name||'Игрок',skin:r.skin||'survivor',country:r.country||'',isOnline:r.pid===S.pid,isMe:r.pid===S.pid,diff:lbDiff(r.diff),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.date||'',time:r.time||0,bosses:r.bosses||0,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
     $safe('lbList').innerHTML=lastLbRows.length?lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name;
-return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">Этаж '+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
+const meta='ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.'+(dc==='raid'&&v.time>0?' · ⏱ '+fmtTime(v.time):'');
+return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+'</span><span class="mt">'+meta+'</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">'+(dc==='raid'?'Этаж ':'Волна ')+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
 paintLbAvatars();return;}
 function friendLbRows(data){
   return (data||[]).map(f=>{
@@ -983,7 +981,8 @@ function renderOnlineList(rows,emptyMsg){
   lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:Number(r.run_time??r.time??0)||null,bosses:r.bosses??r.p_bosses??null,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
   if(!rows.length){$safe('lbList').innerHTML='<div class="empty">'+(emptyMsg||'Онлайн-топ пока пуст в этой лиге')+'</div>';return;}
  $safe('lbList').innerHTML=lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name,on=v.isOnline;
-     return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,on)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">Этаж '+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join('');
+     const meta='ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.'+(dc==='raid'&&v.time>0?' · ⏱ '+fmtTime(v.time):'');
+     return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,on)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">'+meta+'</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">'+(dc==='raid'?'Этаж ':'Волна ')+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join('');
 paintLbAvatars();}
 
 
@@ -1156,7 +1155,9 @@ $safe('admZoomSeg').addEventListener('click',e=>{const b=e.target.closest('butto
 $safe('admNextWave').onclick=()=>{if(!adminNeedRun())return;const n=run.wave+1;nextWave();A.play('wave');toast('▶ Волна '+n,1.5);};
 $safe('admSpawnBoss').onclick=()=>{if(!adminNeedRun())return;spawnBoss();A.play('roar');toast('👑 Босс заспавнен');};
 $safe('admKillAll').onclick=()=>{if(!adminNeedRun())return;let n=0;for(const e of [...enemies])if(!e.dead){killEnemy(e,'Админ');n++;}A.play('nova');toast('💀 Убито: '+n);};
-for(const b of document.querySelectorAll('#adminPanel [data-w]'))b.onclick=()=>{if(!adminNeedRun())return;const w=+b.dataset.w;run.wave=w;run.phase='inter';run.phaseT=.2;run.toSpawn=0;run.boss=null;for(const e of enemies)e.dead=true;startWave();$safe('adminPanel').classList.remove('show');syncAdminUI();A.play('wave');toast('⚡ Волна '+w,1.5);};
+for(const b of document.querySelectorAll('#adminPanel [data-w]'))b.onclick=()=>{if(!adminNeedRun())return;const w=+b.dataset.w;
+  if(isRaidRun()){clearField();setupRaidFloor(w);$safe('adminPanel').classList.remove('show');syncAdminUI();A.play('wave');toast('⚡ Этаж '+w,1.5);return;}
+  run.wave=w;run.phase='inter';run.phaseT=.2;run.toSpawn=0;run.boss=null;for(const e of enemies)e.dead=true;startWave();$safe('adminPanel').classList.remove('show');syncAdminUI();A.play('wave');toast('⚡ Волна '+w,1.5);};
 $safe('admAddXp').onclick=()=>{addXp(5000);save();adminRefreshViews();A.play('up');toast('⭐ +5000 XP');};
 $safe('admAddKills').onclick=()=>{S.account.kills+=100;save();adminRefreshViews();A.play('up');toast('☠ +100 убийств');};
 addEventListener('keydown',e=>{if(e.code!=='Escape')return;
