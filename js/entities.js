@@ -181,9 +181,9 @@ function houndAnchor(part,side){const s=side||1;if(part==='arm1')return{f:16,r:-
 function houndAnchorPos(part,side){const a=houndAnchor(part,side),c=Math.cos(player.dir),s=Math.sin(player.dir);return{x:player.x+a.f*c-a.r*s,y:player.y+a.f*s+a.r*c+a.y};}
 function houndDry(){if(!player||player.dryCd>0)return;player.dryCd=.28;A.play('dry');}
 function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];dieFx=[];iceHoles=[];icePatches=[],domes=[];if(typeof raidFloor!=='undefined')raidFloor=null;if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];if(typeof raidCutscene!=='undefined')raidCutscene=null;banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
-function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
+function initDemo(){seed=randi(0,1e9);chunks.clear();roadCells.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
-function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
+function initRun(){seed=randi(0,1e9);chunks.clear();roadCells.clear();clearField();build={};st={};recalc();
 player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
 const raid=S.gameMode==='raid';
 run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,mode:raid?'raid':'survival',diff:raid?'raid':(DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal'),boss:null,bosses:0,xp:0,glassWaves:0,raidWon:false,raidDisaster:false,raidHappy:false,raidEnding:'',missStreak:0,oneHpKills:0,loadout:[...S.loadout]};

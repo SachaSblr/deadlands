@@ -103,7 +103,7 @@ localStorage.setItem(activeRunKey(),JSON.stringify(snap));}catch(e){}}
 function clearRun(){markRunDead(activeRunId);activeRunId='';removeRunKeys(S.pid);}
 function loadRun(){try{const raw=activeRunRaw();if(!raw)return false;
 const d=JSON.parse(raw);if(!d||!d.run||!d.p||d.pid!==S.pid||!d.rid||isRunDead(d.rid)){removeRunKeys(S.pid);return false;}
-activeRunId=d.rid;seed=d.seed||randi(0,1e9);chunks.clear();clearField();
+activeRunId=d.rid;seed=d.seed||randi(0,1e9);chunks.clear();roadCells.clear();clearField();
 build={};if(d.build)for(const u of UPG){const v=Math.floor(Number(d.build[u.id])||0);if(v>0)build[u.id]=clamp(v,1,u.max);}
 const runSkill=SKILL_MAP[d.skill]||SKILL_MAP[S.skill];S.skill=runSkill&&skillUnlocked(runSkill)?runSkill.id:'dash';
 st={};recalc();

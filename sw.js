@@ -1,4 +1,4 @@
-const CACHE = 'deadlands-arsenal-v2.0.8';
+const CACHE = 'deadlands-arsenal-v2.1.1';
 const ASSETS = [
   './',
   './index.html',

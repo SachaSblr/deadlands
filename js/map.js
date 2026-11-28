@@ -34,49 +34,19 @@ raw.sort((a,b)=>b[1]-a[1]);return{b:raw[0][0],alt:raw[1][0],mix:raw[1][1]/(raw[0
 function biomeAt(x,y){return biomeInfo(x,y).b;}
 function swampWaterAt(x,y,h){return false;}
 function waterAt(x,y,h){return h<.33;}
-function isWater(x,y){const h=heightAt(x,y),wat=waterAt(x,y,h);if(!wat)return false;if(bridgeAt(x,y,h,true))return false;return true;}
+function isWater(x,y){return roadIsWater(x,y);}
 function isIce(x,y){if(!isWater(x,y))return false;if(typeof iceHoles!=='undefined'&&iceHoles.some(h=>h.life>0&&dist2(x,y,h.x,h.y)<h.r*h.r))return false;if(climateAt(x,y).t<.28)return true;return typeof icePatches!=='undefined'&&icePatches.some(p=>p.life>0&&dist2(x,y,p.x,p.y)<p.r*p.r);}
 function isShore(x,y){const h=heightAt(x,y);return h>=.315&&h<.345;}
-function pathField(x,y){
-const wx=x+(vnoise(x,y,760,seed+301)-.5)*320+(vnoise(x,y,340,seed+302)-.5)*48;
-const wy=y+(vnoise(x,y,760,seed+305)-.5)*320+(vnoise(x,y,340,seed+306)-.5)*48;
-return vnoise(wx,wy,1700,seed+303)-.5;
-}
-function pathMetric(x,y,e){
-e=e||16;const v=pathField(x,y);
-const gx=(pathField(x+e,y)-v)/e,gy=(pathField(x,y+e)-v)/e;
-const grad=Math.hypot(gx,gy)||.0005;
-return{dist:Math.abs(v)/grad,lim:21+5*vnoise(x,y,240,seed+307),ang:Math.atan2(gy,gx)};
-}
-function pathAt(x,y,h,water){if(h<=.354||water)return false;const pm=pathMetric(x,y);return pm.dist<pm.lim;}
-function bridgeAt(x,y,h,wat){
-if(h>=.364)return false;
-const pm=pathMetric(x,y);
-if(pm.dist>=pm.lim+3)return false;
-const tx=-Math.sin(pm.ang),ty=Math.cos(pm.ang);
-const reach=(dx,dy)=>{
-  let seenWater=wat,water=wat,nearWater=false,bank=Infinity,shore=h>=.33?8:Infinity;
-  for(let s=8;s<=220;s+=8){
-    const ax=x+dx*s,ay=y+dy*s,ah=heightAt(ax,ay),w2=waterAt(ax,ay,ah);
-    if(w2){seenWater=true;if(s<=180)water=true;if(s<=24)nearWater=true;continue;}
-    if(seenWater&&ah>=.345){bank=s;break;}
-  }
-  return{dist:bank<Infinity?bank:((nearWater||!seenWater)?shore:Infinity),water};
-};
-const ra=reach(tx,ty),rb=reach(-tx,-ty);
-if(!(ra.water||rb.water))return false;
-return ra.dist<Infinity&&rb.dist<Infinity&&ra.dist+rb.dist<=420;}
-function isBridge(x,y){const h=heightAt(x,y);return bridgeAt(x,y,h,waterAt(x,y,h));}
-function isPath(x,y){const h=heightAt(x,y);return pathAt(x,y,h,waterAt(x,y,h));}
+function isBridge(x,y){return roadIsBridge(x,y);}
+function isPath(x,y){return roadIsPath(x,y);}
 function landAt(x,y,r){const d=Math.max(r*.85,18);if(heightAt(x,y)<.385||isWater(x,y))return false;
 return heightAt(x-d,y)>=.385&&heightAt(x+d,y)>=.385&&heightAt(x,y-d)>=.385&&heightAt(x,y+d)>=.385&&!isWater(x-d,y)&&!isWater(x+d,y)&&!isWater(x,y-d)&&!isWater(x,y+d);}
 function chunkAt(cx,cy){const key=cx+','+cy;let c=chunks.get(key);if(c)return c;
 const rng=mulberry32((hash2(cx,cy,seed)*4294967295)>>>0),g=chunkCanvasPool.pop()||document.createElement('canvas');g.width=256;g.height=256;
 const gc=g.getContext('2d');gc.setTransform(1,0,0,1,0,0);gc.globalAlpha=1;gc.globalCompositeOperation='source-over';gc.clearRect(0,0,256,256);gc.scale(.5,.5);const x0=cx*CH,y0=cy*CH,objs=[],glints=[],bioC=biomeAt(x0+256,y0+256),wet=new Uint8Array(4096);
-for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,px=ix*8,py=iy*8,wx=x0+px+4,wy=y0+py+4,h=heightAt(wx,wy),bi=biomeInfo(wx,wy),b=bi.b,w=bi.w,swK=w.swamp,snowK=w.snow,pal={c:[0,1,2,3].map(i=>mixMultiHex(w,k=>BIO[k].c[i])),s:mixMultiHex(w,k=>BIO[k].s),d:mixMultiHex(w,k=>BIO[k].d)},wat=h<.33,bridge=bridgeAt(wx,wy,h,wat);const gi=iy*64+ix;_gridH[gi]=h;_gridBridge[gi]=bridge?1:0;const pm=bridge?pathMetric(wx,wy):null,pm2=!wat&&h>.348?pathMetric(wx,wy):null,pathK=pm2?clamp((pm2.lim+3-pm2.dist)/7,0,1):0;
+for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,px=ix*8,py=iy*8,wx=x0+px+4,wy=y0+py+4,h=heightAt(wx,wy),bi=biomeInfo(wx,wy),b=bi.b,w=bi.w,swK=w.swamp,snowK=w.snow,pal={c:[0,1,2,3].map(i=>mixMultiHex(w,k=>BIO[k].c[i])),s:mixMultiHex(w,k=>BIO[k].s),d:mixMultiHex(w,k=>BIO[k].d)},wat=h<.33,bridge=isBridge(wx,wy);const gi=iy*64+ix;_gridH[gi]=h;_gridBridge[gi]=bridge?1:0;
 const sandRaw=hash2(gx,gy,seed+8)<.5?'#c2b280':'#b3a374',shoreCol=mixHex(mixHex(sandRaw,'#4e4b34',swK*.85),'#b8c9d6',snowK);
-const dirtPathCol=hash2(gx,gy,seed+12)<.5?'#6b5636':'#75603c',snowPathCol=hash2(gx,gy,seed+12)<.5?'#9eb5c9':'#8da6bc',pathCol=mixHex(dirtPathCol,snowPathCol,snowK);
-const soft=mixHex(pal.c[0],pal.c[1],vnoise(wx,wy,480,seed+5)),grassCol=hash2(gx,gy,seed+5)<.35?mixHex(soft,pal.c[2],.3):soft,groundCol=mixHex(grassCol,pathCol,pathK);
+const soft=mixHex(pal.c[0],pal.c[1],vnoise(wx,wy,480,seed+5)),grassCol=hash2(gx,gy,seed+5)<.35?mixHex(soft,pal.c[2],.3):soft,groundCol=grassCol;
 let col,iceK=0,cold=false;
 if(wat){const riverWater=mixHex('#173f5f','#2e86c1',clamp((h-.22)/.11,0,1)),baseWater=mixHex(riverWater,'#275952',swK*.8),wt=climateAt(wx,wy).t;iceK=clamp((0.36-wt)/0.14,0,1);cold=wt<.28;
 col=cold?mixHex(mixHex(baseWater,'#bfe4f5',.82),'#f4fbff',clamp((.28-wt)/.18,0,1)):mixHex(baseWater,'#8ec5e8',iceK);
@@ -85,15 +55,7 @@ if(h>.322&&!bridge)col=mixHex(col,mixHex(col,shoreCol,.55),(h-.322)/.008);}
 else if(h<.356)col=h>.345?mixHex(shoreCol,groundCol,(h-.345)/.011):shoreCol;
 else col=groundCol;
 gc.fillStyle=col;gc.fillRect(px,py,8,8);
-if(bridge){gc.save();gc.translate(px+4,py+4);gc.rotate(pm.ang);
-for(let k=-1;k<=1;k++){const oy=k*3;gc.fillStyle=hash2(gx,gy,seed+15+k)<.5?'#7d4e24':'#69401c';gc.fillRect(-5,oy-1.2,10,2.4);gc.fillStyle='#3b2412';gc.fillRect(-5,oy+1.2,10,.7);}
-if(pm.dist>pm.lim-1.5&&h<.348){gc.fillStyle='#4a2c11';gc.fillRect(-5,-5,1.5,10);gc.fillRect(3.5,-5,1.5,10);}
-gc.restore();}
-if(pathK>.55){const bx=px+((hash2(gx,gy,seed+13)*6)|0),by=py+((hash2(gx,gy,seed+14)*6)|0);
-gc.fillStyle=mixHex('#5c4a2e','#7d96aa',snowK);
-if(snowK>.5){gc.fillRect(bx,by,2,1);gc.fillRect(bx+2,by+2,1,2);}
-else gc.fillRect(bx,by,2,2);}
-if(!wat&&pathK<=.55&&h>=.365){const h1=hash2(gx,gy,seed+6);
+if(!wat&&h>=.365){const h1=hash2(gx,gy,seed+6);
 if(snowK>.5){if(snowK>.82&&h1<.14){gc.fillStyle='#ffffff';gc.beginPath();gc.ellipse(px+4,py+5,3.5,2,0,0,TAU);gc.fill();}
 else if(h1>.93){gc.strokeStyle='#8a7a66';gc.lineWidth=1;const bx=px+4,by=py+4;gc.beginPath();gc.moveTo(bx-2,by+1);gc.lineTo(bx,by-1);gc.lineTo(bx+2,by-2);gc.stroke();}}
 else if(w.desert>.3){if(h1<.65){gc.save();gc.globalAlpha=clamp((w.desert-.3)/.5,0,1);gc.strokeStyle=pal.d;gc.lineWidth=1;gc.beginPath();gc.moveTo(px+1,py+3);gc.quadraticCurveTo(px+4,py+1,px+7,py+3);gc.moveTo(px+1,py+6);gc.quadraticCurveTo(px+4,py+4,px+7,py+6);gc.stroke();gc.restore();}}
@@ -103,12 +65,24 @@ else{if(h1<.025){gc.fillStyle='#6b5636';gc.fillRect(px+((hash2(gx,gy,seed+1)*5)|
 if(h1>=.025&&h1<.2){gc.fillStyle=h1<.1?pal.s:pal.d;gc.fillRect(px+((hash2(gx,gy,seed+1)*6)|0),py+((hash2(gx,gy,seed+2)*6)|0),2,2);}
 if(h1>.88&&b!=='swamp'){gc.strokeStyle=pal.d;gc.lineWidth=1;const bx=px+4,by=py+5;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx-2,by-4);gc.moveTo(bx,by);gc.lineTo(bx+2,by-5);gc.stroke();}}}
 if(wat){wet[iy*64+ix]=1;
-if(!bridge&&cold&&hash2(gx,gy,seed+34)<.62){gc.strokeStyle=hash2(gx,gy,seed+35)<.5?'rgba(255,255,255,.9)':'rgba(133,202,232,.9)';gc.lineWidth=1;const bx=px+2+(hash2(gx,gy,seed+36)*2|0),by=py+2+(hash2(gx,gy,seed+38)*2|0);gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.moveTo(bx+3,by+2);gc.lineTo(bx+4,by+5);gc.stroke();}
-if(!bridge&&cold&&hash2(gx,gy,seed+39)<.14){gc.strokeStyle='rgba(63,131,175,.75)';gc.lineWidth=1;const bx=px+1+(hash2(gx,gy,seed+40)*3|0),by=py+1+(hash2(gx,gy,seed+41)*3|0);gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+4,by+3);gc.lineTo(bx+7,by+2);gc.stroke();}
-if(!bridge&&!cold&&iceK>.5&&hash2(gx,gy,seed+34)<.12){gc.strokeStyle='#ffffff';gc.lineWidth=1;const bx=px+2,by=py+3;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.stroke();}
-if(!bridge&&!cold&&hash2(gx,gy,seed+9)<.035)glints.push({x:wx,y:wy,ph:hash2(gx,gy,seed+3)*TAU});}
-if(!bridge&&snowK<.5&&h>=.327&&h<.343&&hash2(gx,gy,seed+24)<.14){const stems=1+((hash2(gx,gy,seed+27)*2)|0);for(let k=0;k<stems;k++){const rx=px+1+hash2(gx*3+k,gy*5,seed+25)*6,ry=py+6+hash2(gx*7+k,gy*11,seed+26)*2;
+if(cold&&hash2(gx,gy,seed+34)<.62){gc.strokeStyle=hash2(gx,gy,seed+35)<.5?'rgba(255,255,255,.9)':'rgba(133,202,232,.9)';gc.lineWidth=1;const bx=px+2+(hash2(gx,gy,seed+36)*2|0),by=py+2+(hash2(gx,gy,seed+38)*2|0);gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.moveTo(bx+3,by+2);gc.lineTo(bx+4,by+5);gc.stroke();}
+if(cold&&hash2(gx,gy,seed+39)<.14){gc.strokeStyle='rgba(63,131,175,.75)';gc.lineWidth=1;const bx=px+1+(hash2(gx,gy,seed+40)*3|0),by=py+1+(hash2(gx,gy,seed+41)*3|0);gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+4,by+3);gc.lineTo(bx+7,by+2);gc.stroke();}
+if(!cold&&iceK>.5&&hash2(gx,gy,seed+34)<.12){gc.strokeStyle='#ffffff';gc.lineWidth=1;const bx=px+2,by=py+3;gc.beginPath();gc.moveTo(bx,by);gc.lineTo(bx+3,by+2);gc.lineTo(bx+6,by+1);gc.stroke();}
+if(!cold&&hash2(gx,gy,seed+9)<.035)glints.push({x:wx,y:wy,ph:hash2(gx,gy,seed+3)*TAU});}
+if(snowK<.5&&h>=.327&&h<.343&&hash2(gx,gy,seed+24)<.14){const stems=1+((hash2(gx,gy,seed+27)*2)|0);for(let k=0;k<stems;k++){const rx=px+1+hash2(gx*3+k,gy*5,seed+25)*6,ry=py+6+hash2(gx*7+k,gy*11,seed+26)*2;
 gc.strokeStyle='#1e8449';gc.lineWidth=1.5;gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx-2,ry-8);gc.stroke();gc.strokeStyle='#27ae60';gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx+2,ry-7);gc.stroke();gc.fillStyle='#6e2c00';gc.beginPath();gc.ellipse(rx-2,ry-9,1.5,2.5,0,0,TAU);gc.fill();}}}
+const roadData=isRaidRun()?{paths:[],bridges:[],nodes:[]}:roadsInBox(x0,y0,x0+CH,y0+CH);
+drawRoadNetwork(gc,x0,y0,roadData);
+for(const n of roadData.nodes){
+if(Math.hypot(n.x,n.y)<=260||rng()>=.5)continue;
+const a=rng()*TAU,d=40+rng()*16,lx=n.x+Math.cos(a)*d,ly=n.y+Math.sin(a)*d;
+if(isPath(lx,ly)||isBridge(lx,ly)||!landAt(lx,ly,70))continue;
+if(!place('lamp',8,{x:lx,y:ly}))continue;
+const fa=a+1.4,fd=44+rng()*16,fx=n.x+Math.cos(fa)*fd,fy=n.y+Math.sin(fa)*fd;
+if(!isPath(fx,fy)&&landAt(fx,fy,14))place('fire',14,{x:fx,y:fy});
+for(let i=0;i<randi(1,2);i++){
+const ca=a+(i?2.2:-2.2),cd=48+rng()*20,cxx=n.x+Math.cos(ca)*cd,cyy=n.y+Math.sin(ca)*cd;
+if(!isPath(cxx,cyy)&&landAt(cxx,cyy,13))place(rng()<.5?'crate':'barrel',rng()<.5?13:12,{x:cxx,y:cyy});}}
 if(bioC==='swamp'||biomeAt(x0+64,y0+448)==='swamp')for(let i=0;i<70;i++){const lx2=rng()*CH,ly2=rng()*CH,wx=x0+lx2,wy=y0+ly2,mi=((ly2/8)|0)*64+((lx2/8)|0);
 if(_gridBridge[mi])continue;
 if(!wet[mi]&&_gridH[mi]>=.47)continue;
