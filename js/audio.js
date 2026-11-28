@@ -26,7 +26,9 @@ if(s%2===0){const f=sc[(this.step>>1)%5];this.at(t,f,f,.22,it>=2?.16:.11,'sawtoo
 if(it>=2&&(s===3||s===7||s===11||s===14))this.at(t,sc[(this.step*3)%5]*4,sc[(this.step*3)%5]*4,.14,.07,'square');}
 else if(s%8===0){const f=choice([220,261.63,329.63,392,440]);this.at(t,f,f,1.3,.045,'triangle');}
 this.step++;this.next+=spb;}},
-play(n){if(!this.ctx||this.muted)return;const now=performance.now();if(now-(this.last[n]||0)<26)return;this.last[n]=now;const T=this.tone.bind(this),N=this.noise.bind(this);
+play(n){if(!this.ctx||this.muted)return;const now=performance.now();if(now-(this.last[n]||0)<26)return;this.last[n]=now;
+const j=()=>rand(.92,1.08),jitter=/^(pistol|smg|ak|m4|lmg|hit|step|stepSnow|stepWood|stepIce|stepSand)$/.test(n),jf=jitter?j():1;
+const T=(f0,f1,d,v,ty,dl)=>this.tone(f0*jf,f1*jf,d,v,ty,dl),N=(d,v,f0,f1,ty,dl,q)=>this.noise(d,v,f0*jf,f1*jf,ty,dl,q);
 switch(n){
 case'pistol':N(.09,.5,3400,700,'bandpass',0,1.2);T(430,140,.08,.22,'square');break;
 case'smg':N(.05,.32,4200,1200,'bandpass',0,1.4);T(600,220,.05,.13,'square');break;
@@ -61,8 +63,15 @@ case'nukeFall':T(1600,220,3.4,.45,'sine');N(3.4,.5,900,140,'bandpass',0,.7);brea
 case'nukeBoom':T(80,16,1.6,1);T(42,20,1.8,.8,'sawtooth');N(1.4,1,700,50);N(.3,.6,5000,900,'highpass');break;
 case'throw':N(.14,.2,900,2400,'bandpass');break;
 case'swing':N(.16,.26,1500,420,'bandpass',0,1.5);T(240,120,.1,.14,'triangle');break;
+case'bladeSwing':N(.16,.18,3200,900,'bandpass',0,2.2);T(900,2200,.14,.13,'sine');T(1400,3200,.1,.07,'triangle',.03);break;
+case'heavySwing':N(.22,.26,800,180,'lowpass',0,1.1);T(180,60,.2,.28,'sawtooth');T(260,90,.16,.12,'triangle',.02);break;
+case'deflect':T(1800,900,.09,.24,'square');T(2600,1500,.13,.16,'triangle',.02);N(.07,.24,5200,2200,'highpass',0,2.6);T(900,420,.2,.1,'sine',.06);break;
 case'meleeHit':N(.1,.42,800,220,'bandpass',0,1.1);T(320,90,.09,.26,'square');break;
 case'break':N(.3,.55,1200,320,'bandpass',0,.8);T(180,48,.22,.3,'sawtooth');break;
+case'chopWood':N(.12,.4,1100,260,'bandpass',0,1.1);T(240,70,.12,.3,'square');N(.09,.2,2600,800,'bandpass',.02,1.7);break;
+case'mineRock':N(.08,.34,4200,1200,'bandpass',0,2.2);T(1100,520,.07,.22,'triangle');T(420,180,.12,.16,'square',.015);break;
+case'rockBreak':N(.6,.5,1400,180,'lowpass',0,.8);N(.3,.34,3200,900,'bandpass',.04,1.4);T(160,45,.5,.42,'sawtooth');N(.16,.2,5000,1600,'highpass',.12,2);break;
+case'treeFall':N(.45,.36,900,150,'lowpass',0,.9);T(180,42,.55,.38,'sawtooth');N(.2,.24,2800,700,'bandpass',.08,1.3);N(.5,.18,5200,1300,'highpass',.18,1.5);break;
 case'glass':N(.22,.5,5200,1800,'highpass',0,2);T(1200,420,.12,.16,'triangle');break;
 case'boom':T(115,26,.6,.95);N(.65,.85,1000,110);N(.12,.5,4200,1500,'highpass');break;
 case'boomWater':T(95,22,.55,.95);N(.5,.8,650,90,'lowpass',0,.9);N(.35,.45,2200,450,'bandpass',.06,1.1);break;
@@ -73,11 +82,18 @@ case'hit':T(980,660,.04,.16,'square');break;
 case'crit':T(1500,900,.07,.24,'square');N(.06,.2,3000,1200,'bandpass');break;
 case'kill':N(.17,.4,750,190);T(270,70,.2,.28,'sawtooth');break;
 case'freeze':N(.14,.3,6000,2500,'highpass',0,2);T(2200,900,.12,.16,'triangle');break;
+case'fireCrackle':N(.045,.07,2400,900,'bandpass',0,2.4);N(.03,.05,4200,1800,'highpass',.06,2.2);break;
+case'shatter':N(.28,.3,6200,1800,'highpass',0,2.8);T(1800,700,.18,.18,'triangle');T(2600,1200,.22,.12,'sine',.04);N(.14,.16,900,260,'bandpass',.08,1.2);break;
+case'houndDie':T(900,220,.22,.24,'sawtooth');T(1400,380,.12,.12,'square',.03);N(.12,.18,2600,700,'bandpass',.02,1.8);break;
 case'hurt':T(210,75,.2,.5,'sawtooth');N(.13,.3,650,190);break;
 case'bite':N(.13,.34,2400,620,'bandpass',0,2.4);T(190,70,.16,.3,'sawtooth');break;
 case'death':T(230,38,1.2,.6,'sawtooth');N(1,.42,900,90);break;
 case'dash':N(.17,.3,1200,3800,'bandpass',0,1.5);break;
 case'step':N(.045,.1,520,240);break;
+case'stepWood':N(.055,.16,420,180,'lowpass',0,1.1);T(170,95,.075,.14,'triangle');T(310,150,.045,.07,'sine',.012);break;
+case'stepSnow':N(.09,.16,5200,1800,'bandpass',0,2.8);N(.05,.12,7200,3200,'highpass',.02,1.8);T(1600,900,.04,.06,'triangle');break;
+case'stepIce':N(.07,.22,6000,2600,'highpass',0,2.5);T(2400,1500,.07,.13,'triangle');N(.13,.14,2600,700,'bandpass',.04,3.2);T(900,520,.1,.07,'sine',.05);break;
+case'stepSand':N(.12,.16,2600,700,'bandpass',0,.7);N(.08,.1,4800,1400,'highpass',.015,1.1);break;
 case'water':N(.12,.18,1500,500,'bandpass',0,1.2);break;
 case'bush':N(.14,.2,1700,700,'bandpass',0,.8);break;
 case'heal':T(520,780,.12,.22,'triangle');T(780,1050,.14,.2,'triangle',.09);break;
@@ -88,8 +104,10 @@ case'up':T(392,784,.25,.28,'triangle');T(587,1175,.3,.2,'triangle',.08);break;
 case'lvl':T(523,523,.12,.3,'square');T(659,659,.12,.3,'square',.1);T(784,784,.12,.3,'square',.2);T(1046,1046,.3,.32,'square',.3);break;
 case'unlock':T(392,392,.14,.26,'triangle');T(523,523,.14,.26,'triangle',.12);T(659,659,.14,.26,'triangle',.24);T(784,784,.34,.3,'triangle',.36);break;
 case'ach':T(880,880,.1,.24,'triangle');T(1174,1174,.24,.26,'triangle',.1);break;
+case'secretAch':[523.25,659.25,783.99,1046.5].forEach((f,i)=>T(f,f*1.01,.6+i*.08,.12,'triangle',i*.07));[1318.5,1568].forEach((f,i)=>T(f,f,.5,.08,'sine',.18+i*.09));N(.6,.08,5200,2600,'highpass',.05,2);break;
 case'card':T(900,1200,.05,.12,'triangle');break;
 case'click':T(800,600,.04,.13,'square');break;
+case'tab':T(520,420,.035,.08,'sine');N(.025,.06,1800,900,'bandpass',0,1.2);break;
 case'swap':T(500,760,.05,.13,'square');break;
 case'spit':N(.14,.3,700,300,'bandpass',0,3);T(300,140,.12,.2,'sawtooth');break;
 case'acid':N(.12,.25,1300,400,'bandpass',0,2);break;

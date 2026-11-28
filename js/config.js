@@ -113,7 +113,7 @@ SKINS.filter(s=>s.lvl===a.level&&!s.kills&&!s.boss).forEach(s=>q.push('🎭 Ск
 if(a.level>=100)grantAch('lvl100');
 if(ups){A.play('lvl');if(run){BAN('УРОВЕНЬ '+a.level+'!','Аккаунт стал сильнее','#3fd6ff');burst(player.x,player.y,'heal',20,140,.9,6,'#3fd6ff');}
 q.forEach((m,i)=>setTimeout(()=>toast(m,3),400+i*900));save();}}
-function grantAch(id){const a=S.account;if(a.ach[id])return;const d=ACH.find(x=>x.id===id);if(!d)return;a.ach[id]=1;A.play('ach');toast(d.secret?'🔮 Секретное достижение: '+d.n:'🏆 Достижение: '+d.n,d.secret?3.5:3);save();}
+function grantAch(id){const a=S.account;if(a.ach[id])return;const d=ACH.find(x=>x.id===id);if(!d)return;a.ach[id]=1;A.play('ach');if(d.secret)A.play('secretAch');toast(d.secret?'🔮 Секретное достижение: '+d.n:'🏆 Достижение: '+d.n,d.secret?3.5:3);save();}
 function checkKillUnlocks(){SKINS.forEach(s=>{if(s.kills&&S.account.kills===s.kills&&S.account.level>=s.lvl&&S.account.bosses>=(s.boss||0)){A.play('unlock');toast('🎭 Открыт скин: '+s.name,3);}});}
 function checkBossUnlocks(){WEAPONS.forEach(w=>{if(w.boss&&S.account.bosses===w.boss&&S.account.level>=w.lvl){A.play('unlock');toast('🔓 Открыто оружие: '+w.name,3);}});
 SKINS.forEach(s=>{if(s.boss&&S.account.bosses===s.boss&&S.account.level>=s.lvl&&S.account.kills>=(s.kills||0)){A.play('unlock');toast('🎭 Открыт скин: '+s.name,3);}});}

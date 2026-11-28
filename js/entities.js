@@ -200,13 +200,13 @@ function damageProp(o,dmg,tool){if(!o||o.dead||o.broken||o.hp===undefined)return
  else if(o.kind==='tree'){const lc=o.style==='autumn'?'#e68a1e':o.style==='acacia'?'#739434':o.style==='snowpine'?'#dce8f0':o.style==='pine'?'#1e5731':'#2e8b3c';
  chips(o.x,o.y-o.th*.35,5,140,.5,2.6,'#7a4a22');burst(o.x,o.y-o.th*.55,'leaf',7,120,.9,3.5,lc);
  if(saw){chips(o.x,o.y-o.th*.35,8,190,.5,3,'#d9b86c');burst(o.x,o.y-o.th*.55,'leaf',12,170,1,4,lc);}}
- A.play(saw?'chainsaw':'meleeHit');
+  A.play(o.kind==='boulder'?'mineRock':o.kind==='tree'&&!saw?'chopWood':saw?'chainsaw':'meleeHit');
 
 if(o.hp>0)return false;
   o.dead=true;o.shake=0;
   const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;
 if(o.kind==='boulder'){
-chips(o.x,o.y,18,270,.9,5,'#85929e');burst(o.x,o.y,'dirt',14,190,.8,5,'#6b6250');
+A.play('rockBreak');chips(o.x,o.y,18,270,.9,5,'#85929e');burst(o.x,o.y,'dirt',14,190,.8,5,'#6b6250');
 const ORE={diamond:['#5dade2',500,60],gold:['#f1c40f',350,45],iron:['#d5dbdb',220,30],copper:['#d35400',140,20]};
 const info=ORE[o.ore];
   if(info){if(run){run.score+=info[1];run.xp+=info[2];}addXp(info[2]);
@@ -220,7 +220,7 @@ chips(o.x,o.y-o.th*.4,14,220,.8,4,'#7a4a22');burst(o.x,o.y-o.th*.65,'leaf',26,22
 burst(o.x,o.y,'dirt',10,140,.8,4,'#4d331d');
 const c=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));
 if(c){c.objs.push({kind:'stump',x:o.x,y:o.y,size:o.size*.42,hitR:o.size*.18,solid:false,ph:rand(TAU),flash:0,rustle:0});c.dirty=true;}}
-shake(.12);A.play('break');return true;}
+shake(.12);A.play(o.kind==='tree'?'treeFall':'break');return true;}
 function igniteFoliage(o,strong){
  if(!o||o.dead||o.broken)return false;
  if(o.kind==='leafpile'){
@@ -261,7 +261,7 @@ if(!guard&&!chain)player.swingSide=-(player.swingSide||-1);
 const side=player.swingSide||1;
 s.ammo=magSize(w);s.cd=w.cd*st.rof*(S.skin==='ronin'?.88:1);player.sw={t:0,dur,dir,arc:w.arc,side};
 meleeFx.push({x:player.x,y:player.y,dir,arc:w.arc,range:w.range,t:0,dur:Math.min(.34,w.cd),col:w.col,side});
-if(!chain)A.play('swing');shake(w.shake||.04);player.kx-=nx*(w.kick||0)*.15;player.ky-=ny*(w.kick||0)*.15;
+if(!chain)A.play(w.id==='sword'||w.id==='machete'?'bladeSwing':w.id==='hammer'||guard?'heavySwing':'swing');shake(w.shake||.04);player.kx-=nx*(w.kick||0)*.15;player.ky-=ny*(w.kick||0)*.15;
 if(chain){A.play('chainsaw');burst(player.x+nx*w.range*.4,player.y+ny*w.range*.4,'blood',12,240,.5,5,'#a02428');}
 if(guard){A.play('shield');player.shieldT=.55;burst(player.x+nx*22,player.y+ny*22,'spark',12,210,.4,3,'#9be7ff');LT(player.x,player.y,100,.8,.14);
 const clearR=75;
@@ -290,7 +290,7 @@ for(const e of enemies){if(e.dead||e.spawnT>0)continue;const dd=dist2(s2.x,s2.y,
 const a=best?Math.atan2(best.y-s2.y,best.x-s2.x):dir+Math.PI,sp=Math.hypot(s2.vx,s2.vy)||320;
 s2.vx=Math.cos(a)*sp*1.1;s2.vy=Math.sin(a)*sp*1.1;s2.friendly=true;s2.dmg=Math.max(24,(s2.dmg||12)*2);s2.life=2.5;
 burst(s2.x,s2.y,'frost',7,150,.35,2.5,'#9be7ff');def++;}
-if(def){A.play('crit');hits+=def;LT(player.x,player.y,90,.7,.12);}}
+if(def){A.play('deflect');hits+=def;LT(player.x,player.y,90,.7,.12);}}
 for(const o of nearObjs(player.x,player.y,w.range+40)){if(o.dead||o.hp===undefined)continue;
 if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))continue;
 if(o.kind==='barrel'&&(w.id==='bat'||w.id==='shield')){
@@ -395,7 +395,7 @@ if(run.chain===15)grantAch('combo15');checkKillUnlocks();
 burst(e.x,e.y,e.freeze>0?'frost':'blood',e.isBoss?46:e.type==='brute'?22:12,e.isBoss?320:190,.65,e.isBoss?8:5,e.freeze>0?'#9be7ff':'#a02428');
 if(e.isBoss){for(let i=0;i<3;i++)P({type:'ring',x:e.x,y:e.y,vx:0,vy:0,life:.5+i*.18,size:150+i*120,col:i%2?'#ffffff':e.col,ph:0,rot:0,vr:0,z:0,vz:0});
 burst(e.x,e.y,'spark',60,420,1.1,7,e.col);burst(e.x,e.y,'void',30,300,1,6,e.col);}
-stamp(e.x,e.y,e.isBoss||e.type==='brute');A.play(e.freeze>0?'freeze':'kill');killT=.2;shake(e.isBoss?.9:e.type==='brute'?.3:.08);
+stamp(e.x,e.y,e.isBoss||e.type==='brute');A.play(e.freeze>0?'shatter':'kill');if(e.type==='hound')A.play('houndDie');killT=.2;shake(e.isBoss?.9:e.type==='brute'?.3:.08);
 if(e.type==='brute'||e.isBoss)hitStop=e.isBoss?.12:.06;
   if(run.chain>0&&run.chain%10===0){BAN('СЕРИЯ ×'+run.chain,'Множитель очков ×'+(1+.25*Math.min(run.chain-1,8)).toFixed(2),'#ffb020');A.play('clear');}
   if(e.type==='bloater'){pool(e.x,e.y,64,7,'acid');explode(e.x,e.y,72,26,'Гнилец',{hurt:16,col:'#a8d84f'});}
@@ -705,6 +705,9 @@ parts=parts.filter(p=>p.t<p.life);}
 function ambient(dt){const q=S.settings.quality;
 if(player)for(const c of chunks.values())for(const o of c.objs)if(o.kind==='leafpile'&&o.rustle<.2&&dist2(o.x,o.y,player.x,player.y)<Math.pow(o.size+player.r+8,2)){
 o.rustle=1;A.play('bush');burst(o.x,o.y,'leaf',7,80,.8,3.5,choice(['#b06a28','#c47a2e','#d4883a']));}
+ambient.fireT=(ambient.fireT||0)-dt;
+if(ambient.fireT<=0){ambient.fireT=rand(1.8,3.2);
+if(player){let nearFire=false;for(const c of chunks.values()){for(const o of c.objs)if(o.kind==='fire'&&!o.dead&&!o.broken&&dist2(o.x,o.y,player.x,player.y)<140*140){nearFire=true;break;}if(nearFire)break;}if(nearFire)A.play('fireCrackle');}}
 if(q==='low')return;
 if(darkness()>.35){flyT-=dt;if(flyT<=0){flyT=.4;
 if(parts.filter(p=>p.type==='firefly').length<(q==='high'?18:10)){const a=rand(TAU),d=rand(150,520);

@@ -99,7 +99,7 @@ if(p.onIce&&!dashing){const kIce=1-Math.exp(-3.4*wdt);p.iceVx+=(mvx-p.iceVx)*kIc
 else if(!p.onIce){const kIce=Math.exp(-8*wdt);p.iceVx*=kIce;p.iceVy*=kIce;}
 p.vx=(p.onIce?p.iceVx:mvx+p.iceVx)+p.kx;p.vy=(p.onIce?p.iceVy:mvy+p.iceVy)+p.ky;moveEnt(p,p.vx*wdt,p.vy*wdt);
 if(Math.hypot(p.vx,p.vy)>30){p.step+=wdt*(p.inWater?6:(p.onIce?13:11));stepT-=wdt;
-if(stepT<=0){stepT=p.inWater?.38:(p.onIce?.24:.3);A.play(p.inWater?'water':'step');}
+if(stepT<=0){const bio=biomeAt(p.x,p.y);stepT=p.inWater?.38:(p.onIce?.24:.3);A.play(p.inWater?'water':p.onIce?'stepIce':isBridge(p.x,p.y)?'stepWood':bio==='snow'?'stepSnow':bio==='desert'||bio==='savanna'?'stepSand':'step');}
 if(p.onIce){ripT-=wdt;if(ripT<=0){ripT=.09;burst(p.x+rand(-3,3),p.y+6,'frost',2,70,.4,2.4,'#dff3ff');}}
 else if(p.inWater){ripT-=wdt;if(ripT<=0){ripT=.14;ripples.push({x:p.x,y:p.y+6,r:4,life:.8,t:0});}}
 for(const o of nearObjs(p.x,p.y,50))if(o.kind==='bush'&&dist2(p.x,p.y,o.x,o.y)<Math.pow(o.size+10,2)&&o.rustle<.3){o.rustle=1;A.play('bush');const bc=o.style==='snow'?'#dce8f0':o.style==='savanna'?'#8c8238':'#2e8b3c';burst(o.x,o.y,o.style==='snow'?'frost':'leaf',3,60,.7,3,bc);}
@@ -873,8 +873,8 @@ $('oTime').textContent=fmtTime(run.time);$('oAcc').textContent=(run.shots>0?Math
 $('oCombo').textContent='×'+run.maxChain;$('oXp').textContent='+'+run.xp+' XP · уровень аккаунта '+a.level;
 $('oChips').innerHTML=chipsHTML();showScreen('over');
 sendOnlineScore({playerName:profName(),score:run.score,wave:run.wave,kills:run.kills,time:run.time,shots:run.shots,difficulty:run.diff,gamePace:S.settings.speed<1?'slow':'normal',loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});}
-$('statsSubSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.play('click');bestiarySub=b.dataset.sub;renderStats();});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tabbtn');if(!b)return;A.play('click');showTab(b.dataset.t);});
+$('statsSubSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.play('tab');bestiarySub=b.dataset.sub;renderStats();});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tabbtn');if(!b)return;A.play('tab');showTab(b.dataset.t);});
 $('btnTutNext').onclick=()=>{A.play('click');if(runTut){if(runTut.step===COMBAT_TUT.length-1)finishCombatTutorial();else nextCombatTut();}else if(menuTour===0)showMenuTutStep(1);else nextMenuTut();};
 $('btnTutSkip').onclick=()=>{A.play('click');skipTutorial();};
 function tutorialGlobalPointer(e){if(menuTour!==0||diffSub>=2||!tutVisible($('tutBox')))return;
