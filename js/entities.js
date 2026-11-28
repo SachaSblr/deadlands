@@ -45,6 +45,11 @@ function dropNuke(w,dmg){
   FL(tx,ty-18,'✈ АВИАУДАР ВЫЗВАН (4.5с)','#ffd23f',true);
 }
 function nukeBlast(n){
+  if(run&&run.mode==='raid'){
+    startRaidCutscene('nuke_collapse');
+    n.dead=true;
+    return;
+  }
   const x=n.tx===undefined?n.x:n.tx,y=n.ty===undefined?n.y:n.ty;
   A.play('nukeBoom');flash(.95,'#ffffff');shake(1);slowT=.65;tScale=.45;
   const sizes=[520*1.6,520*1.25,520,520*.72,520*.45,520*.22],cols=['#ffffff','#dff6ff','#a8ff3a','#ffd23f','#ffffff','#a8ff3a'];
@@ -163,15 +168,108 @@ function houndCurrentSlot(){return player&&typeof player.slot==='number'?player.
 function houndAnchor(part,side){const s=side||1;if(part==='arm1')return{f:16,r:-10*s,y:-5};if(part==='arm2')return{f:16,r:10*s,y:-5};return{f:6,r:8*s,y:10};}
 function houndAnchorPos(part,side){const a=houndAnchor(part,side),c=Math.cos(player.dir),s=Math.sin(player.dir);return{x:player.x+a.f*c-a.r*s,y:player.y+a.f*s+a.r*c+a.y};}
 function houndDry(){if(!player||player.dryCd>0)return;player.dryCd=.28;A.play('dry');}
-function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];dieFx=[];iceHoles=[];icePatches=[],domes=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
+function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];dieFx=[];iceHoles=[];icePatches=[],domes=[];if(typeof raidFloor!=='undefined')raidFloor=null;if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];if(typeof raidCutscene!=='undefined')raidCutscene=null;banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
 function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
 player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
-run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,diff:DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal',boss:null,bosses:0,xp:0,glassWaves:0,loadout:[...S.loadout]};
+const raid=S.gameMode==='raid';
+run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,mode:raid?'raid':'survival',diff:raid?'raid':(DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal'),boss:null,bosses:0,xp:0,glassWaves:0,raidWon:false,raidDisaster:false,raidHappy:false,loadout:[...S.loadout]};
 resetW();
-rerolls=2;for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
+rerolls=2;if(raid)setupRaidFloor(1);else for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;spawnFxPlayer();}
+function setupRaidFloor(n){
+  const floorNum=clamp(Math.floor(n)||1,1,50),f=buildRaidFloor(floorNum),objs=[];
+  if(floorNum===50)f.hostage=raidHostageSpot();
+  raidFloor=f;chunks.clear();
+  player.x=0;player.y=430;player.vx=0;player.vy=0;player.kx=0;player.ky=0;
+  run.wave=floorNum;run.phase='active';run.phaseT=0;run.toSpawn=0;run.spawnT=0;run.boss=null;
+  const prop=(kind,x,y,size)=>{
+    if(pointInWall(x,y,size+4))return null;
+    const o={kind,x,y,size,ph:rand(TAU),rustle:0,flash:0,shake:0};
+    if(kind==='barrel'){o.hitR=10;o.solid=true;o.hp=34;o.maxhp=34;o.dead=false;}
+    else{o.hitR=Math.round(size*.72);o.solid=true;o.hp=26;o.maxhp=26;o.dead=false;}
+    objs.push(o);return o;};
+  for(const room of f.rooms){
+    prop('barrel',room.x+rand(-room.w*.32,room.w*.32),room.y+rand(-room.h*.28,room.h*.28),12);
+    prop('crate',room.x+rand(-room.w*.34,room.w*.34),room.y+rand(-room.h*.3,room.h*.3),13);
+    if(Math.random()<.7)prop('crate',room.x+rand(-room.w*.36,room.w*.36),room.y+rand(-room.h*.3,room.h*.3),11);
+    const kind=Math.random()<.55?'medkit':'ammo',sx=room.x+rand(-room.w*.34,room.w*.34),sy=room.y+rand(-room.h*.28,room.h*.28);
+    if(!pointInWall(sx,sy,18)&&dist2(sx,sy,player.x,player.y)>90*90){drop(kind,sx,sy);const pk=pickups[pickups.length-1];if(pk)pk.life=60;}
+  }
+  for(let cx=-4;cx<=3;cx++)for(let cy=-4;cy<=3;cy++){
+    const g=document.createElement('canvas');g.width=CH;g.height=CH;
+    chunks.set(cx+','+cy,{g,objs:objs.filter(o=>Math.floor(o.x/CH)===cx&&Math.floor(o.y/CH)===cy),glints:[],cx,cy,swampy:false,dirty:false});
+  }
+  const count=10+floorNum*2;
+  for(let i=0;i<count;i++){
+    const p=raidSpawnPoint(34),e=makeEnemy(pickType(floorNum),p.x,p.y,floorNum);
+    e.spawnT=0;e.wx=e.x;e.wy=e.y;
+    if(floorNum>=4&&Math.random()<.09){e.elite=true;e.hp*=2.4;e.maxhp=e.hp;e.r*=1.14;e.score=Math.round(e.score*2.5);e.xp=Math.round(e.xp*2.5);e.dmg*=1.2;}
+    enemies.push(e);
+  }
+  if(f.bossFloor){
+    const p=raidSpawnPoint(72),b=makeBoss(Math.floor(floorNum/5)-1,p.x,p.y,floorNum);
+    b.spawnT=.6;enemies.push(b);run.boss=b;
+  }
+  const sub=f.final?'🚁 ЭВАКУАЦИЯ НА КРЫШУ':(f.bossFloor?'Босс-этаж · '+BOSSES[Math.floor(floorNum/5)-1].name:'Врагов: '+count);
+  BAN('ЭТАЖ '+floorNum+' / 50',sub,f.final?'#8dff3a':f.bossFloor?'#ff5d40':'#ffb020');
+  A.play(f.bossFloor?'roar':'wave');shake(f.bossFloor?.6:.15);
+  saveRun();
+  return f;
+}
+function updateRaidFloor(){
+  if(!isRaidRun())return;
+  if(!raidFloor.cleared){
+    if(enemies.length===0){
+      const hostageOk=!raidFloor.final||!!(raidFloor.hostage&&raidFloor.hostage.rescued);
+      if(hostageOk){
+        raidFloor.cleared=true;raidFloor.lift.open=true;run.boss=null;
+        BAN('ЭТАЖ '+run.wave+' ЗАЧИЩЕН','▲ Подойдите к лифту',"#8dff3a");
+        A.play('clear');flash(.28,'#8dff3a');saveRun();
+      }else if(!raidFloor.hostageWarned){
+        raidFloor.hostageWarned=true;
+        BAN('ВРАГИ УНИЧТОЖЕНЫ','🆘 Спасите пленника перед эвакуацией!','#3fd6ff');
+      }
+    }
+    return;
+  }
+  const L=raidFloor.lift;
+  if(player&&dist2(player.x,player.y,L.x,L.y)<L.r*L.r)ascendRaidFloor();
+}
+function ascendRaidFloor(){
+  if(!isRaidRun()||!raidFloor||!raidFloor.cleared)return;
+  if(raidFloor.final){
+    run.raidWon=true;run.raidHappy=true;
+    run.score+=Math.round(12000*DIFFS.raid.score);
+    if(raidFloor.hostage&&raidFloor.hostage.rescued){const xpBonus=250;run.score+=Math.round(6000*DIFFS.raid.score);run.xp+=xpBonus;addXp(xpBonus);}
+    startRaidCutscene('heli_escape');return;
+  }
+  const next=clamp(run.wave+1,1,50);
+  run.score+=Math.round(500*next*DIFFS.raid.score);
+  clearField();setupRaidFloor(next);
+}
+function startRaidCutscene(kind){
+  if(typeof mode==='undefined')return;
+  const nuke=kind==='nuke_collapse';
+  const text=nuke
+    ?(run&&run.wave<5
+      ?'Вы вызвали ядерный удар внутри закрытого комплекса... Вы никого не смогли спасти, так ещё и сами были погребены под обломками.'
+      :'Вы вызвали ядерный удар на высоте и обрушили несущие конструкции... Вы никого не смогли спасти, так ещё и сами разбились.')
+    :'Пленник спасён, а Омега-Разрушитель повержен! Вертолёт уносит вас с крыши в безопасное место, пока за спиной рушится истерзанный боем комплекс. Хэппи-энд!';
+  mode='cutscene';tScale=1;slowT=0;hitStop=0;trauma=0;flashFx=0;deathZoom=1;
+  if(typeof keys!=='undefined')keys.clear();
+  mouse.down=false;firePressed=false;beamOn=false;if(player)player.beam=null;
+  if(typeof nukes!=='undefined')nukes=[];
+  if(run){if(nuke){run.raidDisaster=true;run.raidWon=false;run.raidHappy=false;}else{run.raidHappy=true;run.raidWon=true;}}
+  raidCutscene={kind,t:0,shown:0,text,seed:rand(0,1000),collapseSfx:false,bladeSfx:false};
+  A.play(nuke?'nukeFall':'heliStart');shake(nuke?.7:.2);
+}
+function advanceRaidCutscene(){
+  const c=raidCutscene;if(mode!=='cutscene'||!c)return;
+  if(c.shown<c.text.length){c.shown=c.text.length;A.play('click');return;}
+  raidCutscene=null;A.play('clear');finishRun();
+}
 function makeEnemy(type,x,y,wave){const t=ET[type],d=DIFFS[run?run.diff:'normal'],hm=(1+.075*(wave-1))*d.hp,sm=1+Math.min(.35,.015*(wave-1));
 const e={type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,shock:0,acidT:0,bleed:0,bleedDmg:0,stun:0,elite:false,iceCd:rand(.5,1.4),arm:null,gunCd:rand(3.2,4.5),lungeCd:rand(1,3.5),blasted:false,latched:false,latchT:0,latchPart:null,latchSide:1,latchBiteT:0,throwCd:rand(2,4),thrown:0,thrownMax:0,tvx:0,tvy:0,tz:0,heldBy:null,shardCd:rand(1.5,3)};
 if(type==='walker'||type==='runner'||type==='cryo')if(Math.random()<.15){e.intercept=true;e.leadT=rand(.35,.95);}
@@ -179,7 +277,14 @@ return e;}
 function makeBoss(idx,x,y,wave){const b=BOSSES[Math.max(0,Math.min(BOSSES.length-1,idx))],d=DIFFS[run.diff],tier=Math.floor((wave-1)/5),hp=b.hp*(1+tier*.85)*d.hp;
 return{type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x,y,r:b.r,hp,maxhp:hp,spd:b.spd*(1+tier*.06),dmg:26,score:400+120*tier,xp:220+60*tier,step:0,atkCd:2.4,spawnT:1.1,flash:0,kx:0,ky:0,ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:99,isBoss:true,state:'idle',stateT:0,atk:null,tele:null,phase:1,tier,rams:0,burn:0,burnDmg:0,freeze:0,shock:0,acidT:0,bleed:0,bleedDmg:0,stun:0};}
 function pickType(w){const r=Math.random(),o=w>=11?.09:0;if(w>=11&&r<.09)return'thrower';if(w>=9&&r<o+.08)return'bomber';if(w>=6&&r<o+.18)return'cryo';if(w>=7&&r<o+.29)return'hound';if(w>=8&&r<o+.39)return'bloater';if(w>=7&&r<o+.51)return'spitter';if(w>=5&&r<o+.65)return'brute';if(w>=3&&r<o+.85)return'runner';return'walker';}
-function spawnEnemy(type){for(let i=0;i<12;i++){const a=rand(TAU),d=rand(620,830),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
+function spawnEnemy(type){
+if(isRaidRun()){
+  const p=raidSpawnPoint(38),e=makeEnemy(type,p.x,p.y,run.wave);
+  e.spawnT=.35;e.wx=e.x;e.wy=e.y;
+  if(run.wave>=4&&Math.random()<.09){e.elite=true;e.hp*=2.4;e.maxhp=e.hp;e.r*=1.14;e.score=Math.round(e.score*2.5);e.xp=Math.round(e.xp*2.5);e.dmg*=1.2;}
+  enemies.push(e);burst(e.x,e.y,'dirt',6,90,.5,4,'#4a3a22');return;
+}
+for(let i=0;i<12;i++){const a=rand(TAU),d=rand(620,830),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
 if(isWater(x,y))continue;
 eachSolid(x,y,34,()=>{bl=true;return true;});
 if(!bl){const e=makeEnemy(type,x,y,run.wave);
@@ -189,7 +294,12 @@ if(run.wave>=4&&(type==='walker'||type==='runner')&&Math.random()<.2)e.arm=Math.
  if(type==='brute'&&run.wave>=9&&Math.random()<.25)e.arm='riot';
  if(type==='cryo'&&run.wave>=10&&Math.random()<.25)e.arm='shard';
 enemies.push(e);burst(x,y,'dirt',6,90,.5,4,'#4a3a22');return;}}}
-function spawnBoss(){const idx=Math.floor(run.wave/5)-1;let bx=null,by=null;
+function spawnBoss(){
+if(isRaidRun()){
+  const p=raidSpawnPoint(72),b=makeBoss(Math.floor(run.wave/5)-1,p.x,p.y,run.wave);
+  b.spawnT=.6;enemies.push(b);run.boss=b;BAN(b.name,'ЭТАЖ '+run.wave+' · БОСС',b.col);A.play('roar');shake(.7);flash(.35,b.col);return;
+}
+const idx=Math.floor(run.wave/5)-1;let bx=null,by=null;
 for(let i=0;i<12;i++){const a=rand(TAU),d=rand(600,760),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
 eachSolid(x,y,40,()=>{bl=true;return true;});
 if(!bl&&!isWater(x,y)){bx=x;by=y;break;}}
@@ -684,7 +794,7 @@ let sub=b+' врагов';
   else if(run.wave===8)sub='Новый враг: Гнилец — взрывается при смерти';
   else if(run.wave===9)sub='Новый враг: Подрывник — взрывная бочка';else if(run.wave===11)sub='Новый враг: Швырятель — кидается другими зомби';
 BAN('ВОЛНА '+run.wave,sub);A.play('wave');}}
-function waveDone(){const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');
+function waveDone(){if(isRaidRun())return;const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');
 run.glassWaves=build.glass_cannon?(run.glassWaves||0)+1:0;if(run.glassWaves>=5)grantAch('glass_win');
 if(!run.boss)openUpgrade(isBossWave(run.wave),bonus);}
 function rollCards(fr){const glass=!!(build.glass_cannon||0),lowHp=st.maxHp<=35;
@@ -810,7 +920,7 @@ if(e.stateT<=0){if(e.atk==='ram'&&e.rams>0){e.state='tele';e.stateT=.2;e.tele={k
 else{e.state='idle';e.atkCd=e.phase===2?rand(1.5,2.4):rand(2.4,3.6);}}}
 if(!(e.state==='act'&&(e.atk==='charge'||e.atk==='ram'))){const st2=steerDir(e,mx,my);mx=st2.x;my=st2.y;}
 if(e.shock>0){const jw=Math.sin(wTime*36+e.ph)*.28,ox=mx,oy=my;mx=ox-oy*jw;my=oy+ox*jw;}
-moveEnt(e,(mx*sp+e.kx)*dt,(my*sp+e.ky)*dt);e.step+=dt*6;
+moveEnt(e,(mx*sp+e.kx)*dt,(my*sp+e.ky)*dt);if(isRaidRun()){const wr=resolveWallCircle(e.x,e.y,e.r);e.x=wr.x;e.y=wr.y;}e.step+=dt*6;
 if(mode==='play'&&d<e.r+p.r+6){if(e.state==='act'&&(e.atk==='charge'||e.atk==='ram')){damagePlayer(32);e.state='idle';e.atkCd=2;}
 else if(e.atkCd<=0){damagePlayer(e.dmg);e.atkCd=1;}}}
 function updateParts(dt){for(const p of parts){p.t+=dt;

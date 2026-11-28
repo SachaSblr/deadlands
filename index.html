@@ -46,6 +46,7 @@
 <div class="tab on" id="tab-play">
 <button class="btn pri" id="btnNew">▶ В БОЙ</button>
 <button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
+<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания (50 эт.)</button></div>
 <div class="seg" id="diffSeg"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
 <div class="sh" id="diffHint"></div>
 <div class="sect">Снаряжение забега</div>
@@ -82,7 +83,7 @@
 <div class="seg" id="lbSource"><button class="on" data-src="online">🌐 Мировой топ</button><button data-src="country">🏳️ Топ страны</button><button data-src="friends">👥 Друзья</button><button data-src="local">💾 Моя лига</button></div>
 <div id="countryRow" class="profRow" style="display:none;margin-top:6px"><select id="countrySelect" aria-label="Выбор страны"></select></div>
 <div class="sh" id="lbDesc" style="text-align:left"></div>
-<div class="seg" id="lbFilter"><button data-f="all" class="on">Все</button><button data-f="easy">Лёгкая</button><button data-f="normal">Обычная</button><button data-f="night">Кошмар</button></div>
+<div class="seg" id="lbFilter"><button data-f="all" class="on">Все</button><button data-f="easy">Лёгкая</button><button data-f="normal">Обычная</button><button data-f="night">Кошмар</button><button data-f="raid">🏢 Штурм</button></div>
 <div class="league" id="leagueStats"></div>
 <div class="lbstatus" id="lbStatus"></div>
 <div class="pend" id="lbPending"><span>📤 Не отправлено онлайн: <b id="pendN">0</b></span><button class="btn sm" id="btnFlush">Отправить сейчас</button></div>
@@ -163,7 +164,7 @@
 <div class="urow"><button class="btn" id="btnReroll">🎲 Другой набор (<span id="rrLeft">2</span>)</button><button class="btn" id="btnSkip">✚ Пропустить · +25 HP</button></div>
 </div></div>
 <div class="ov" id="ovOver"><div class="pn">
-<div class="pt red">ВЫ ПОГИБЛИ</div>
+<div class="pt red" id="oTitle">ВЫ ПОГИБЛИ</div>
 <div class="badge" id="oBadge">★ НОВЫЙ РЕКОРД ★</div>
 <div class="bs"><small>СЧЁТ</small><span id="oScore">0</span></div>
 <div class="xpgain" id="oXp"></div>
@@ -244,11 +245,12 @@
     <div class="te-actions"><button class="btn sm" id="teReset">↺ Сброс</button><button class="btn sm" id="teCancel">Отмена</button><button class="btn sm pri" id="teSave">✓ Сохранить</button></div>
   </div>
 </div>
+<script src="js/utils.js"></script>
 <script src="js/config.js"></script>
 <script src="js/state.js"></script>
 <script src="js/audio.js"></script>
-<script src="js/world.js"></script>
 <script src="js/map.js"></script>
+<script src="js/world.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/render.js"></script>
 <script src="js/input.js"></script>

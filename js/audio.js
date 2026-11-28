@@ -134,6 +134,10 @@ case'dieHoly':T(220,1760,.5,.34,'sine');T(1046,784,.4,.22,'triangle',.08);N(.5,.
 case'spawnFire':N(.45,.42,900,2200,'bandpass',0,.7);N(.2,.3,4200,1200,'highpass',.1,1.4);T(160,90,.3,.3,'sawtooth');break;
 case'dieFire':N(.7,.55,1800,140,'bandpass',0,.8);N(.24,.38,5200,900,'highpass',.08,1.8);T(180,42,.5,.45,'sawtooth');break;
 case'drone':T(1400,900,.05,.12,'square');break;
+case'typeBlip':T(rand(380,460),rand(380,460),.025,.055,'triangle');break;
+case'heliStart':T(45,118,.85,.3,'sawtooth');T(90,236,.85,.13,'triangle',.05);N(.85,.2,120,420,'lowpass',0,1.2);break;
+case'heliBlades':T(62,58,1.5,.3,'sawtooth');T(124,116,1.5,.13,'triangle');N(1.5,.22,180,90,'bandpass',0,1.8);N(.5,.1,640,320,'bandpass',.2,2.4);break;
+case'collapse':T(92,18,2.4,.8,'sine');T(48,12,2.6,.6,'sawtooth',.06);N(2.4,.7,700,50,'lowpass',0,.9);N(1.4,.48,320,38,'bandpass',.3,1.1);N(.8,.38,1800,160,'bandpass',.7,1.5);N(.45,.28,2400,300,'bandpass',1.4,1.8);break;
 case'dry':T(300,200,.05,.14,'square');break;}},
 groan(pan){const c=this.ctx;if(!c||this.muted)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';const b=rand(62,105);o.frequency.setValueAtTime(b,t);o.frequency.linearRampToValueAtTime(b*.7,t+.75);f.type='bandpass';f.frequency.value=270;f.Q.value=2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.1,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+.85);o.connect(f);f.connect(g);if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(this.sfx);}else g.connect(this.sfx);o.start(t);o.stop(t+.95);}};
 const initAudio=()=>{A.init();A.resume();};
