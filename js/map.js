@@ -128,8 +128,7 @@ if(isBridge(ox,oy))continue;
 if((kind==='tree'||kind==='boulder'||kind==='cactus')&&isPath(ox,oy))continue;
 if(objs.some(o=>Math.hypot(ox-o.x,oy-o.y)<size+o.size+12))continue;
 const o={kind,x:ox,y:oy,size,ph:rng()*TAU,rustle:0,flash:0};
-if(kind==='tree'){o.style=b==='taiga'?'pine':b==='snow'?'snowpine':b==='autumn'?'autumn':b==='savanna'?'acacia':'oak';o.hitR=size*.24;o.solid=true;o.th=20+size*.38;o.hp=100;o.maxhp=100;o.dead=false;o.shake=0;o.blobs=[];
-if(o.style!=='pine'&&o.style!=='snowpine')for(let j=0;j<5;j++){const ba=rng()*TAU,bd=size*.25+rng()*size*.27;o.blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd,r:size*.52+rng()*size*.2});}}
+if(kind==='tree'){o.style=b==='taiga'?'pine':b==='snow'?'snowpine':b==='autumn'?'autumn':b==='savanna'?'acacia':'oak';o.hitR=size*.24;o.solid=true;o.th=20+size*.38;o.hp=100;o.maxhp=100;o.dead=false;o.shake=0;o.blobs=treeLeafBlobs(size,rng,o.style);}
 else if(kind==='cactus'){o.size=size;o.solid=true;o.hitR=size*.25;o.hp=70;o.maxhp=70;o.dead=false;o.shake=0;o.arms=[];
 for(let j=0;j<randi(1,3);j++)o.arms.push({side:rng()<.5?-1:1,dy:-size*(.3+rng()*.35),h:size*(.28+rng()*.2)});
 if(rng()<.35)o.flower=choice(['#ff5252','#ffd740','#ff6e40']);}
