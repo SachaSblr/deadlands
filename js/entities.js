@@ -142,18 +142,21 @@ resetW();
 rerolls=2;for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;spawnFxPlayer();}
 function makeEnemy(type,x,y,wave){const t=ET[type],d=DIFFS[run?run.diff:'normal'],hm=(1+.075*(wave-1))*d.hp,sm=1+Math.min(.35,.015*(wave-1));
-const e={type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0,elite:false,iceCd:rand(.5,1.4),arm:null,gunCd:rand(3.2,4.5),lungeCd:rand(1,3.5),blasted:false,latched:false,latchT:0,latchPart:null,latchSide:1,latchBiteT:0};
+const e={type,x,y,r:t.r,hp:t.hp*hm,maxhp:t.hp*hm,spd:t.spd*sm,dmg:t.dmg,score:t.score,xp:t.xp,step:rand(6),atkCd:0,spawnT:.55,flash:0,kx:0,ky:0,wind:0,shootCd:rand(1.5,2.8),ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:0,lunge:0,demo:false,wx:x,wy:y,wT:0,chgCd:rand(2,5),chg:0,cdx:0,cdy:0,tele:null,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0,elite:false,iceCd:rand(.5,1.4),arm:null,gunCd:rand(3.2,4.5),lungeCd:rand(1,3.5),blasted:false,latched:false,latchT:0,latchPart:null,latchSide:1,latchBiteT:0,throwCd:rand(2,4),thrown:0,thrownMax:0,tvx:0,tvy:0,tz:0,heldBy:null,shardCd:rand(1.5,3)};
 if(type==='walker'||type==='runner'||type==='cryo')if(Math.random()<.15){e.intercept=true;e.leadT=rand(.35,.95);}
 return e;}
 function makeBoss(idx,x,y,wave){const b=BOSSES[Math.max(0,Math.min(BOSSES.length-1,idx))],d=DIFFS[run.diff],tier=Math.floor((wave-1)/5),hp=b.hp*(1+tier*.85)*d.hp;
 return{type:'boss',boss:b.id,name:b.name,col:b.col,skin:b.skin,shirt:b.shirt,x,y,r:b.r,hp,maxhp:hp,spd:b.spd*(1+tier*.06),dmg:26,score:400+120*tier,xp:220+60*tier,step:0,atkCd:2.4,spawnT:1.1,flash:0,kx:0,ky:0,ph:rand(TAU),inWater:false,onIce:false,ivx:0,ivy:0,dead:false,hpShow:99,isBoss:true,state:'idle',stateT:0,atk:null,tele:null,phase:1,tier,rams:0,burn:0,burnDmg:0,freeze:0,bleed:0,bleedDmg:0,stun:0};}
-function pickType(w){const r=Math.random();if(w>=9&&r<.08)return'bomber';if(w>=6&&r<.18)return'cryo';if(w>=7&&r<.29)return'hound';if(w>=8&&r<.39)return'bloater';if(w>=7&&r<.51)return'spitter';if(w>=5&&r<.65)return'brute';if(w>=3&&r<.85)return'runner';return'walker';}
+function pickType(w){const r=Math.random(),o=w>=11?.09:0;if(w>=11&&r<.09)return'thrower';if(w>=9&&r<o+.08)return'bomber';if(w>=6&&r<o+.18)return'cryo';if(w>=7&&r<o+.29)return'hound';if(w>=8&&r<o+.39)return'bloater';if(w>=7&&r<o+.51)return'spitter';if(w>=5&&r<o+.65)return'brute';if(w>=3&&r<o+.85)return'runner';return'walker';}
 function spawnEnemy(type){for(let i=0;i<12;i++){const a=rand(TAU),d=rand(620,830),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
 if(isWater(x,y))continue;
 eachSolid(x,y,34,()=>{bl=true;return true;});
 if(!bl){const e=makeEnemy(type,x,y,run.wave);
 if(run.wave>=4&&Math.random()<.09){e.elite=true;e.hp*=2.4;e.maxhp=e.hp;e.r*=1.14;e.score=Math.round(e.score*2.5);e.xp=Math.round(e.xp*2.5);e.dmg*=1.2;}
 if(run.wave>=4&&(type==='walker'||type==='runner')&&Math.random()<.2)e.arm=Math.random()<.55?'pipe':'gun';
+ if(type==='hound'&&run.wave>=10&&Math.random()<.25)e.arm='bomb';
+ if(type==='brute'&&run.wave>=9&&Math.random()<.25)e.arm='riot';
+ if(type==='cryo'&&run.wave>=10&&Math.random()<.25)e.arm='shard';
 enemies.push(e);burst(x,y,'dirt',6,90,.5,4,'#4a3a22');return;}}}
 function spawnBoss(){const idx=Math.floor(run.wave/5)-1;let bx=null,by=null;
 for(let i=0;i<12;i++){const a=rand(TAU),d=rand(600,760),x=player.x+Math.cos(a)*d,y=player.y+Math.sin(a)*d;let bl=false;
@@ -371,6 +374,7 @@ if(any){A.play('tesla');flash(.12,'#3fd6ff');}}
 function hurtEnemy(e,dmg,weapon,dx,dy,noChain){if(e.dead)return;let d=dmg,crit=false;
 if(!noChain&&Math.random()<st.crit){d*=st.critMul;crit=true;}
 if(e.freeze>0)d*=1.4;
+if(e.type==='brute'&&e.arm==='riot'&&player&&(dx||dy)){const fx=player.x-e.x,fy=player.y-e.y,fl=Math.hypot(fx,fy)||1,dl=Math.hypot(dx,dy)||1;if((dx*fx+dy*fy)/(dl*fl)<-.35){d*=.65;A.play('bounce');}}
 e.hp-=d;e.flash=.1;e.hpShow=1.4;
 if(st.ls>0&&player.hp<player.maxhp){player.hp=Math.min(player.maxhp,player.hp+d*st.ls);
 if(Math.random()<.25)P({type:'heal',x:player.x+rand(-8,8),y:player.y-10,vx:0,vy:-30,life:.5,size:5,col:'#46e08a',ph:0,rot:0,vr:0,z:0,vz:0});}
@@ -399,6 +403,7 @@ if(e.type==='brute'||e.isBoss)hitStop=e.isBoss?.12:.06;
   if(run.chain>0&&run.chain%10===0){BAN('СЕРИЯ ×'+run.chain,'Множитель очков ×'+(1+.25*Math.min(run.chain-1,8)).toFixed(2),'#ffb020');A.play('clear');}
   if(e.type==='bloater'){pool(e.x,e.y,64,7,'acid');explode(e.x,e.y,72,26,'Гнилец',{hurt:16,col:'#a8d84f'});}
 if(e.type==='bomber')detonateBomber(e);
+if(e.type==='hound'&&e.arm==='bomb')explode(e.x,e.y,82,58,'Гончая-подрывник',{hurt:20,col:'#ff5040'});
 if(e.isBoss)bossDown(e);
 else{const r=Math.random();if(e.elite){drop('medkit',e.x,e.y);drop('ammo',e.x+18,e.y);}
 else if(r<.07)drop('medkit',e.x,e.y);else if(r<.21)drop('ammo',e.x,e.y);}
@@ -469,6 +474,7 @@ const l=Math.hypot(dx,dy);
 if(l>.1){player.ddx=dx/l;player.ddy=dy/l;}else{player.ddx=Math.cos(player.dir);player.ddy=Math.sin(player.dir);}
 if(S.skill==='push'){
   player.dashCd=st.dashCd;
+  if(st.flame&&(!isWater(player.x,player.y)||isIce(player.x,player.y)))pool(player.x,player.y,48,2.2,'fire');
   for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.3+i*.13,size:175,col:i%2?'#ffffff':'#ffb020',ph:0,rot:0,vr:0,z:0,vz:0});
   LT(player.x,player.y,190,1,.3);shake(.5);vib(35);A.play('boom');
   for(const e of enemies){if(e.dead)continue;const ex=e.x-player.x,ey=e.y-player.y,d=Math.hypot(ex,ey)||1;if(d>175+e.r)continue;const nx=ex/d,ny=ey/d,f=e.isBoss?120:520;
@@ -614,7 +620,7 @@ let sub=b+' врагов';
   else if(run.wave===5)sub='Впереди босс…';else if(run.wave===6)sub='Новый враг: Криомант — замораживает озеро';
   else if(run.wave===7)sub='Новые враги: Плевун (кислота) и быстрая Гончая';
   else if(run.wave===8)sub='Новый враг: Гнилец — взрывается при смерти';
-  else if(run.wave===9)sub='Новый враг: Подрывник — взрывная бочка';
+  else if(run.wave===9)sub='Новый враг: Подрывник — взрывная бочка';else if(run.wave===11)sub='Новый враг: Швырятель — кидается другими зомби';
 BAN('ВОЛНА '+run.wave,sub);A.play('wave');}}
 function waveDone(){const bonus=Math.round(25*run.wave*DIFFS[run.diff].score);run.score+=bonus;A.play('clear');
 run.glassWaves=build.glass_cannon?(run.glassWaves||0)+1:0;if(run.glassWaves>=5)grantAch('glass_win');
