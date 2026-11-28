@@ -68,13 +68,13 @@ if(decoy){decoy.life-=wdt;if(decoy.life<=0){explode(decoy.x,decoy.y,120,180,'Г�
 if(player){player.spawnFx=Math.max(0,(player.spawnFx||0)-wdt);player.reaperSpdT=Math.max(0,(player.reaperSpdT||0)-wdt);}
 if(mode==='dying'){deathT+=dt;const k=1-Math.exp(-5*dt);cam.x+=(player.x-cam.x)*k;cam.y+=(player.y-cam.y)*k;
 deathZoom=1+.32*clamp(deathT/1.35,0,1);if(deathT>1.35){finishRun();return;}}else deathZoom=1;
-const play=mode==='play';
+const play=mode==='play',adminFreeze=isAdmin()&&adminState.freezeEnemies;
 if(play){run.time+=wdt;S.account.totalTime+=wdt;}
 const p=player;
 if(p.slot!==curW)p.slot=curW;p.dryCd=Math.max(0,(p.dryCd||0)-wdt);
 p.inv=Math.max(0,p.inv-wdt);p.flash=Math.max(0,p.flash-wdt);p.muz=Math.max(0,p.muz-wdt);
 p.chillT=Math.max(0,(p.chillT||0)-wdt);
-if(mode==='play'&&(p.bleed||0)>0){p.bleed-=wdt;p.hp-=p.bleedDmg*wdt;
+if(mode==='play'&&(p.bleed||0)>0&&!(isAdmin()&&adminState.god)){p.bleed-=wdt;p.hp-=p.bleedDmg*wdt;
 if(Math.random()<wdt*4)P({type:'blood',x:p.x+rand(-7,7),y:p.y-8,vx:rand(-14,14),vy:rand(-24,-6),life:.35,size:2.4,col:'#a02428',ph:0,rot:0,vr:0,z:0,vz:0});
 if(p.hp<=0){p.hp=0;die();}}
 if(p.sw){p.sw.t+=wdt;if(p.sw.t>=p.sw.dur)p.sw=null;}
@@ -131,6 +131,7 @@ bullets.push({x:dx2,y:dy2,px:dx2,py:dy2,vx:Math.cos(a)*880,vy:Math.sin(a)*880,li
 A.play('drone');LT(dx2,dy2,50,.5,.06);}}}
 const night=darkness()>.45?1.1:1;
 for(const e of enemies){if(e.dead)continue;
+if(adminFreeze){e.flash=Math.max(0,e.flash-wdt);e.hpShow=Math.max(0,e.hpShow-wdt);continue;}
 e.flash=Math.max(0,e.flash-wdt);e.hpShow=Math.max(0,e.hpShow-wdt);e.atkCd=Math.max(0,e.atkCd-wdt);e.lunge=Math.max(0,e.lunge-wdt);
 if(e.freeze>0)e.freeze-=wdt;
 if(e.stun>0)e.stun=Math.max(0,e.stun-wdt);
@@ -688,6 +689,8 @@ async function renderLeaders(){
 pingOnline();
 const sel=$('profSelect');
 sel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('');
+if(isAdmin()){$('lbDesc').textContent='🛠 Администратор не участвует в рейтинге.';$('leagueStats').innerHTML='<span class="league">🛠 Рекорды не учитываются</span>';$('lbStatus').textContent='🛠 Режим администратора — рейтинг недоступен';$('lbList').innerHTML='<div class="empty">Рейтинг скрыт в режиме администратора</div>';return;}
+
 $('countryRow').style.display=leadersSource==='country'?'flex':'none';
 if(leadersSource==='country')syncCountrySelect();
 for(const b of $('lbSource').children)b.classList.toggle('on',b.dataset.src===leadersSource);
@@ -723,22 +726,22 @@ function startBestiaryTimer(){stopBestiaryTimer();bestiaryTimer=setInterval(()=>
 function syncStatsSub(){for(const b of $('statsSubSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.sub===bestiarySub);
   $('statsSummaryView').style.display=bestiarySub==='summary'?'':'none';
   $('statsBestiaryView').style.display=bestiarySub==='bestiary'?'':'none';}
-function bestiarySkills(info,kills,isBoss){const need=isBoss?BESTIARY_BOSS_THRESHOLDS:BESTIARY_ENEMY_THRESHOLDS;
-  return info.map((s,i)=>{const n=need[i]||need[need.length-1],open=kills>=n,pct=clamp(kills/n*100,0,100).toFixed(1);
+function bestiarySkills(info,kills,isBoss,force){const need=isBoss?BESTIARY_BOSS_THRESHOLDS:BESTIARY_ENEMY_THRESHOLDS;
+  return info.map((s,i)=>{const n=need[i]||need[need.length-1],open=force||kills>=n,pct=clamp(kills/n*100,0,100).toFixed(1);
     return '<div class="bskill '+(open?'open':'locked')+'"><span class="bi">'+(open?'✓':'🔒')+'</span><span class="bt"><span>'+(open?esc(s):'Откроется на '+n+' уб. ('+kills+' / '+n+')')+'</span>'+(open?'':'<span class="bp"><i style="width:'+pct+'%"></i></span>')+'</span></div>';}).join('');}
-function bestiaryCard(id,name,stats,info,kills,kind,wave,arm,armLabel){const unknown=!kills;
+function bestiaryCard(id,name,stats,info,kills,kind,wave,arm,armLabel,force){const unknown=!kills&&!force;
   const title=unknown?(kind==='boss'?'❓ Неизвестный босс · волна '+wave:'❓ Неизвестный враг'):name;
   const avatar=unknown?'<div class="bcard-ava silhouette">❓</div>':'<canvas class="bcard-ava" width="68" height="68" data-best="'+kind+'" data-id="'+esc(id)+'" data-arm="'+esc(arm||'')+'"></canvas>';
-  const sub=unknown?(kind==='boss'?'Пока не побеждён':'Пока не встречен'):'Убито: '+kills+(wave?' · волна '+wave:'');
+  const sub=unknown?(kind==='boss'?'Пока не побеждён':'Пока не встречен'):(force?'🛠 Все способности открыты':'Убито: '+kills+(wave?' · волна '+wave:''));
   return '<div class="bcard'+(unknown?' unknown':'')+'"><div class="bhead">'+avatar+'<div class="bmeta"><div class="bn">'+esc(title)+'</div><div class="bcard-kill">'+esc(sub)+'</div>'+(unknown||!armLabel?'':'<div class="bvariant">'+esc(armLabel)+'</div>')+'</div></div>'+
-    (unknown?'':'<div class="bcard-stats">'+stats.map(x=>'<div class="bstat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div><div class="bcard-skills">'+bestiarySkills(info,kills,kind==='boss')+'</div>')+'</div>';}
-function renderBestiary(){const a=S.account,enemyIds=Object.keys(ET),enemyKills=enemyIds.map(id=>a.byEnemy[ET[id].name]||0),bossKills=BOSSES.map(b=>a.byEnemy[b.name]||0),sections=$('statsBestiaryView').querySelectorAll('.sect');
-  if(sections[0])sections[0].textContent='Обычные враги · '+enemyKills.filter(n=>n>0).length+' / '+enemyIds.length;
-  if(sections[1])sections[1].textContent='Боссы · '+bossKills.filter(n=>n>0).length+' / '+BOSSES.length;
+    (unknown?'':'<div class="bcard-stats">'+stats.map(x=>'<div class="bstat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div><div class="bcard-skills">'+bestiarySkills(info,kills,kind==='boss',force)+'</div>')+'</div>';}
+function renderBestiary(){const a=S.account,admin=isAdmin(),enemyIds=Object.keys(ET),enemyKills=enemyIds.map(id=>a.byEnemy[ET[id].name]||0),bossKills=BOSSES.map(b=>a.byEnemy[b.name]||0),sections=$('statsBestiaryView').querySelectorAll('.sect');
+  if(sections[0])sections[0].textContent='Обычные враги · '+enemyKills.filter(n=>admin||n>0).length+' / '+enemyIds.length;
+  if(sections[1])sections[1].textContent='Боссы · '+bossKills.filter(n=>admin||n>0).length+' / '+BOSSES.length;
   $('bestEnemiesGrid').innerHTML=enemyIds.map((id,idx)=>{const t=ET[id],kills=enemyKills[idx],armed=id==='walker'||id==='runner';
-    return bestiaryCard(id,t.name,[['HP',t.hp],['Скорость',t.spd],['Урон',t.dmg],['Очки',t.score]],BESTIARY_INFO[id]||[],kills,'enemy',0,armed?BESTIARY_ARMS[bestiaryArm]:null,armed?BESTIARY_ARM_LABELS[bestiaryArm]:'');}).join('');
+    return bestiaryCard(id,t.name,[['HP',t.hp],['Скорость',t.spd],['Урон',t.dmg],['Очки',t.score]],BESTIARY_INFO[id]||[],kills,'enemy',0,armed?BESTIARY_ARMS[bestiaryArm]:null,armed?BESTIARY_ARM_LABELS[bestiaryArm]:'',admin);}).join('');
   $('bestBossesGrid').innerHTML=BOSSES.map((b,idx)=>{const wave=(idx+1)*5,kills=bossKills[idx];
-    return bestiaryCard(b.id,b.name,[['HP',b.hp],['Скорость',b.spd],['Урон',26],['Очки',400+120*idx]],BESTIARY_INFO[b.id]||[],kills,'boss',wave,null,'');}).join('');
+    return bestiaryCard(b.id,b.name,[['HP',b.hp],['Скорость',b.spd],['Урон',26],['Очки',400+120*idx]],BESTIARY_INFO[b.id]||[],kills,'boss',wave,null,'',admin);}).join('');
   for(const cnv of document.querySelectorAll('#statsBestiaryView canvas[data-best]'))bestiaryPortrait(cnv,cnv.dataset.best,cnv.dataset.id,cnv.dataset.arm||null);}
 function renderStats(){const a=S.account,acc=a.shots>0?Math.min(100,a.hits/a.shots*100).toFixed(1)+'%':'—';
   syncStatsSub();
@@ -795,6 +798,48 @@ for(const b of $('qualSeg').querySelectorAll('button'))b.classList.toggle('on',b
 for(const b of $('spdSeg').querySelectorAll('button'))b.classList.toggle('on',+b.dataset.s===S.settings.speed);
 for(const b of $('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);}
 function soundBtn(){$('btnSound').classList.toggle('muted',!S.settings.sound);$('btnSound').classList.toggle('off',!S.settings.sound);}
+const ADMIN_TIME={dawn:206.4,day:16.8,dusk:76.8,night:144};
+function syncAdminUI(){const on=isAdmin();
+  $('btnAdmin').style.display=on?'flex':'none';$('btnAdmin').classList.toggle('on',on);
+  $('admGod').checked=!!(on&&adminState.god);$('admFreeze').checked=!!(on&&adminState.freezeEnemies);
+  const t=(wTime/240+.18)%1,timeKey=t<.08?'dawn':t<.42?'day':t<.58?'dusk':'night';
+  for(const b of $('admTimeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.t===timeKey);
+  for(const b of $('admZoomSeg').querySelectorAll('button'))b.classList.toggle('on',Math.abs((+b.dataset.z)-adminState.zoomMul)<.001);
+  if(!on){$('adminPassModal').classList.remove('show');$('adminPanel').classList.remove('show');}}
+function adminNeedRun(){if(!hasRun||!run||!player){toast('Нужен активный забег');A.play('dry');return false;}return true;}
+function adminRefreshViews(){renderHub();if(menuTab==='arsenal')renderArsenal();if(menuTab==='skins')renderSkins();if(menuTab==='stats')renderStats();if(menuTab==='leaders')renderLeaders();}
+function closeAdminPass(){$('adminPassModal').classList.remove('show');}
+function openAdminPass(){$('adminPassModal').classList.add('show');$('adminPassInput').value='';setTimeout(()=>$('adminPassInput').focus(),50);A.play('click');}
+function activateAdmin(){if($('adminPassInput').value.trim()!=='sacha'){A.play('dry');toast('Неверный пароль');return;}
+  let p=S.profiles.find(p=>isAdminName(p.name));const oldKey=currentPlayerKey();setOffline(oldKey);
+  if(!p){p={id:uid(),name:'admin'};S.profiles.push(p);}
+  S.pid=p.id;S.adminAuth=true;resetAdminState();$('newProfName').value='';save();closeAdminPass();
+  syncAdminUI();resize();adminRefreshViews();A.play('up');toast('🛠 Режим администратора активирован',3);}
+$('btnAdmin').onclick=()=>{if(!isAdmin())return;A.play('click');$('adminPanel').classList.toggle('show');syncAdminUI();};
+$('btnAdminPanelClose').onclick=()=>{A.play('click');$('adminPanel').classList.remove('show');};
+$('adminPanel').addEventListener('click',e=>{if(e.target===$('adminPanel'))$('adminPanel').classList.remove('show');});
+$('btnAdminPassCancel').onclick=()=>{A.play('click');closeAdminPass();};
+$('adminPassModal').addEventListener('click',e=>{if(e.target===$('adminPassModal'))closeAdminPass();});
+$('btnAdminPassOk').onclick=activateAdmin;
+$('adminPassInput').addEventListener('keydown',e=>{if(e.key==='Enter')activateAdmin();else if(e.key==='Escape')closeAdminPass();});
+$('admGod').onchange=e=>{adminState.god=e.target.checked;A.play('click');toast(adminState.god?'💗 Бессмертие включено':'💗 Бессмертие выключено',1.5);};
+$('admFreeze').onchange=e=>{adminState.freezeEnemies=e.target.checked;A.play('click');toast(adminState.freezeEnemies?'🧊 Враги заморожены':'🧊 Враги снова двигаются',1.5);};
+$('admHealAmmo').onclick=()=>{if(!adminNeedRun())return;player.hp=player.maxhp;player.bleed=0;
+  const lw=loadoutW();for(let i=0;i<ws.length;i++){const w=lw[i],s=ws[i];s.ammo=w.kind==='beam'?100:magSize(w);if(s.res!==null)s.res=maxAmmoRes(w);s.rel=0;s.cd=0;}
+  syncHUD();A.play('heal');toast('💊 HP и патроны восстановлены');};
+$('admResetCd').onclick=()=>{if(!adminNeedRun())return;player.dashCd=0;swapCd=0;player.beam=null;beamOn=false;for(const s of ws)s.rel=0;syncHUD();A.play('swap');toast('⚡ КД сброшены');};
+$('admCard').onclick=()=>{if(!adminNeedRun())return;openUpgrade(false,0);A.play('card');};
+$('admTimeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wTime=ADMIN_TIME[b.dataset.t]||0;syncAdminUI();A.play('click');toast('🌅 '+b.textContent,1.5);});
+$('admZoomSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;adminState.zoomMul=+b.dataset.z;resize();syncAdminUI();A.play('click');toast('🔍 Масштаб '+b.textContent,1.5);});
+$('admNextWave').onclick=()=>{if(!adminNeedRun())return;const n=run.wave+1;nextWave();A.play('wave');toast('▶ Волна '+n,1.5);};
+$('admSpawnBoss').onclick=()=>{if(!adminNeedRun())return;spawnBoss();A.play('roar');toast('👑 Босс заспавнен');};
+$('admKillAll').onclick=()=>{if(!adminNeedRun())return;let n=0;for(const e of [...enemies])if(!e.dead){killEnemy(e,'Админ');n++;}A.play('nova');toast('💀 Убито: '+n);};
+for(const b of document.querySelectorAll('#adminPanel [data-w]'))b.onclick=()=>{if(!adminNeedRun())return;const w=+b.dataset.w;run.wave=w;run.phase='inter';run.phaseT=.2;run.toSpawn=0;run.boss=null;for(const e of enemies)e.dead=true;startWave();$('adminPanel').classList.remove('show');syncAdminUI();A.play('wave');toast('⚡ Волна '+w,1.5);};
+$('admAddXp').onclick=()=>{addXp(5000);save();adminRefreshViews();A.play('up');toast('⭐ +5000 XP');};
+$('admAddKills').onclick=()=>{S.account.kills+=100;save();adminRefreshViews();A.play('up');toast('☠ +100 убийств');};
+addEventListener('keydown',e=>{if(e.code!=='Escape')return;
+  if($('adminPassModal').classList.contains('show')){closeAdminPass();return;}
+  if($('adminPanel').classList.contains('show')){$('adminPanel').classList.remove('show');}},true);
 function setSound(on){S.settings.sound=on;A.setMuted(!on);soundBtn();save();if($('tglSound').checked!==on)$('tglSound').checked=on;}
 function applyQuality(){partCap=S.settings.quality==='high'?760:S.settings.quality==='med'?420:230;resize();}
 let slots=[];
@@ -819,10 +864,10 @@ if(!S.tutDone)beginCombatTutorial();saveRun();}
 function pauseGame(){if(mode!=='play')return;mode='pause';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
 if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
-function finishRun(){clearRun();hasRun=false;mode='over';tScale=1;hideTutBox();runTut=null;menuTour=null;const a=S.account;a.games++;
-const rec=run.score>a.bestScore&&run.score>0;
-a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bestWave,run.wave);a.bestTime=Math.max(a.bestTime,run.time);
-if(run.score>0||run.time>=5){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,country:getCountryCode(),score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:run.diff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU'),loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});
+function finishRun(){clearRun();hasRun=false;mode='over';tScale=1;hideTutBox();runTut=null;menuTour=null;const a=S.account,admin=isAdmin();a.games++;
+const rec=!admin&&run.score>a.bestScore&&run.score>0;
+if(!admin){a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bestWave,run.wave);a.bestTime=Math.max(a.bestTime,run.time);}
+if(!admin&&(run.score>0||run.time>=5)){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,country:getCountryCode(),score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:run.diff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU'),loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});
 S.records.sort((x,y)=>y.score-x.score);S.records=S.records.slice(0,200);}
 save();$('oBadge').classList.toggle('show',rec);
 $('oScore').textContent=run.score;$('oKills').textContent=run.kills;$('oWave').textContent=run.wave;$('oBoss').textContent=run.bosses;
@@ -889,11 +934,12 @@ $('lbList').addEventListener('click',e=>{const row=e.target.closest('.recrow');i
 addEventListener('keydown',e=>{if(e.code==='Escape'&&$('lbDetailModal').classList.contains('show')){e.preventDefault();e.stopPropagation();closeLbDetail();}},true);
 
   $('profSelect').onchange=e=>{
-const oldKey=currentPlayerKey();S.pid=e.target.value;setOffline(oldKey);pingOnline();save();hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();A.play('click');renderLeaders();renderHub();toast('Профиль переключён',1.5);};
+const oldKey=currentPlayerKey();S.pid=e.target.value;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();A.play('click');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль переключён',1.5);};
 $('btnNewProf').onclick=()=>{const v=$('newProfName').value.trim().replace(/\s+/g,' ');
 if(v.length<2||!/^[A-Za-z\u0410-\u044F\u0401\u04510-9_#\- ]{2,20}$/.test(v)){toast('Имя: 2–20 символов (буквы, цифры, _ - #)');A.play('dry');return;}
+    if(isAdminName(v)){openAdminPass();return;}
     if(S.profiles.some(p=>p.name.toLowerCase()===v.toLowerCase())){toast('Такой профиль уже есть');return;}
-    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;setOffline(oldKey);pingOnline();$('newProfName').value='';save();A.play('up');renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
+    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();$('newProfName').value='';save();A.play('up');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
 $('btnExport').onclick=()=>{try{const blob=new Blob([JSON.stringify({v:1,game:'deadlands-arsenal',records:S.records},null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a2=document.createElement('a');a2.href=url;a2.download='deadlands-league.json';a2.click();
   setTimeout(()=>URL.revokeObjectURL(url),2000);A.play('up');toast('Рекорды экспортированы',2);}catch(e){toast('Ошибка экспорта');}};
@@ -942,13 +988,13 @@ setTimeout(checkOrientHint,900);
 function resize(){W=innerWidth;H=innerHeight;const q=S.settings.quality;
 DPR=Math.min(devicePixelRatio||1,q==='high'?2:q==='med'?1.5:1);
 cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
-ZOOM=clamp(Math.min(W,H)/760,.72,1.2);uiS=clamp(Math.min(W,H)/720,.72,1.15);}
+ZOOM=clamp(Math.min(W,H)/760,.72,1.2)*(isAdmin()?adminState.zoomMul:1);uiS=clamp(Math.min(W,H)/720,.72,1.15);}
 addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);
 addEventListener('beforeunload',()=>{save();saveRun();});
 (function(){const g=document.createElement('canvas');g.width=128;g.height=128;const c=g.getContext('2d'),im=c.createImageData(128,128);
 for(let i=0;i<im.data.length;i+=4){const v=(Math.random()*255)|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
 c.putImageData(im,0,0);$('grain').style.backgroundImage='url('+g.toDataURL()+')';})();
-soundBtn();applyQuality();const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();showScreen('hub');showTab('play');updatePending();
+soundBtn();applyQuality();const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();syncAdminUI();resize();showScreen('hub');showTab('play');updatePending();
 resolveCountry();
 initUniqueStarterName();
 setTimeout(()=>{flushOutbox();},1500);

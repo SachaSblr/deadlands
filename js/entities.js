@@ -431,7 +431,7 @@ if(okDrop(dx,dy)){placed=true;break;}}
 if(placed)break;}
 if(!placed){dx=e.x;dy=e.y;}
 drop(i%2?'ammo':'medkit',dx,dy);}}
-function damagePlayer(dmg,src){if(mode!=='play'||player.inv>0||player.dashT>0)return;
+function damagePlayer(dmg,src){if(isAdmin()&&adminState.god)return;if(mode!=='play'||player.inv>0||player.dashT>0)return;
 const blocked=player.shieldT>0;let final=dmg*DIFFS[run.diff].dmg*st.dr;if(blocked)final*=.35;
 if(src==='acid'&&S.skin==='stalker')final*=.7;
 if(src==='fire'&&S.skin==='inferno')final*=.6;

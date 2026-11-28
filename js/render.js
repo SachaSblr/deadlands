@@ -1224,6 +1224,10 @@ ctx.fillStyle='rgba(141,255,58,.4)';ctx.beginPath();ctx.arc(s2.ox+s2.dx*44,s2.oy
 const low=player.hp/player.maxhp<.3&&mode==='play'?.1+.06*Math.sin(wTime*6):0,va=Math.max(hurtFx*.45,low);
 if(va>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);
 g.addColorStop(0,'rgba(255,40,40,0)');g.addColorStop(1,'rgba(255,30,30,'+va+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+if(isAdmin()){const label='🛠 ADMIN'+(adminState.god?' · GOD':'')+(adminState.freezeEnemies?' · FREEZE':'');
+ctx.font='800 '+(10*s)+'px Rubik,sans-serif';const tw=ctx.measureText(label).width;
+ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,W-tw-34,14,tw+20,24*s,8*s);ctx.fill();
+ctx.fillStyle='#ffd23f';ctx.textAlign='right';ctx.fillText(label,W-24,30*s);ctx.textAlign='left';}
 if(mode==='dying'){ctx.fillStyle='rgba(60,5,8,'+clamp(deathT/1.35,0,1)*.5+')';ctx.fillRect(0,0,W,H);}}
 
 function gunIcon(cnv,w,scale){scale=scale||2.1;const c=cnv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cnv.width,cnv.height);

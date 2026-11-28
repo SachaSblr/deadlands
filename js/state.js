@@ -9,7 +9,7 @@ const KEY='deadlands_arsenal_v2';
 const isFirstLaunch = !localStorage.getItem(KEY) && !localStorage.getItem('deadlands_arsenal_v1');
 let detectedCountry = localStorage.getItem('dl_country') || '';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
-const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{}},loadout:['pistol','smg','bat'],skin:'survivor',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[],favWeapons:[]});
+const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',adminAuth:false,account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{}},loadout:['pistol','smg','bat'],skin:'survivor',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,quality:'high',difficulty:'normal',speed:1},records:[],outbox:[],favWeapons:[]});
 const SLOT3_DEFAULT='bat';
 const maxAmmoRes = w => w.kind === 'nade' ? 25 : magSize(w) * 18;
 function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
@@ -49,6 +49,12 @@ cam.x=player.x;cam.y=player.y;tScale=1;hitStop=0;slowT=0;hasRun=true;buildSlots(
 
 const profName=()=>{const p=S.profiles.find(p=>p.id===S.pid);return p?p.name:'Игрок';};
 const currentPlayerKey=()=>getDeviceId()+'_'+S.pid;
+const isAdminName=n=>String(n||'').trim().toLowerCase()==='admin';
+const isAdmin=()=>isAdminName(profName())&&!!S.adminAuth;
+const isAdminKey=key=>S.profiles.some(p=>isAdminName(p.name)&&String(key||'').endsWith('_'+p.id));
+const isRatingBlocked=(key)=>isAdmin()||isAdminName(profName())||(key?isAdminKey(key):false);
+let adminState={god:false,freezeEnemies:false,zoomMul:1};
+function resetAdminState(){adminState={god:false,freezeEnemies:false,zoomMul:1};}
 function getLocalCountryFallback(){
   const zones={'Europe/Minsk':'BY','Europe/Moscow':'RU','Europe/Samara':'RU','Asia/Yekaterinburg':'RU','Asia/Novosibirsk':'RU','Asia/Vladivostok':'RU','Europe/Kaliningrad':'RU','Europe/Kiev':'UA','Europe/Kyiv':'UA','Asia/Almaty':'KZ','Asia/Qyzylorda':'KZ','Asia/Aqtau':'KZ','Asia/Tashkent':'UZ','Asia/Bishkek':'KG','Asia/Tbilisi':'GE','Asia/Yerevan':'AM','Asia/Baku':'AZ','Europe/Warsaw':'PL','Europe/Berlin':'DE','Europe/Vilnius':'LT','Europe/Riga':'LV','Europe/Tallinn':'EE','America/New_York':'US','America/Los_Angeles':'US','Europe/London':'GB'};
   const numeric={'112':'BY','643':'RU','398':'KZ','804':'UA','860':'UZ','417':'KG','268':'GE','051':'AM','031':'AZ','616':'PL','276':'DE','440':'LT','428':'LV','233':'EE','840':'US','826':'GB','250':'FR','792':'TR','156':'CN','392':'JP','410':'KR','076':'BR'};
@@ -96,7 +102,7 @@ async function sbRequest(path,opts){
 
 let pinging=false;
 async function pingOnline(){
-  if(document.hidden||navigator.onLine===false||pinging)return;
+  if(isRatingBlocked()||document.hidden||navigator.onLine===false||pinging)return;
   pinging=true;
   try{await sbRequest('/rest/v1/rpc/ping_online',{
     method:'POST',
@@ -128,6 +134,7 @@ async function initUniqueStarterName(){
 }
 
 async function setOffline(key=currentPlayerKey()){
+  if(isRatingBlocked(key))return;
   try{await fetch(SUPABASE_URL+'/rest/v1/rpc/set_offline',{
     method:'POST',
     headers:SB_HEADERS,
@@ -138,6 +145,7 @@ async function setOffline(key=currentPlayerKey()){
 
 async function sendOnlineScore(o){
   const setStat=(t,c)=>{const el=$('oOnline');if(el){el.textContent=t;el.style.color=c||'';}};
+  if(isRatingBlocked()){setStat('🛠 Режим администратора — рекорд в рейтинг не записывается','#ffb020');return;}
   if(!o.score||o.score<=0){setStat('Забег без очков — в онлайн не отправлен','#6c8167');return;}
   if(o.gamePace==='slow'){setStat('🐢 Спокойный темп — рекорд только локально','#ffb020');return;}
   const diff=o.difficulty||'normal';
@@ -176,6 +184,7 @@ async function sendOnlineScore(o){
 }
 
 async function fetchOnlineLeaderboard(difficulty,country=''){
+  if(isRatingBlocked())return null;
   difficulty=difficulty||'all';
   const r=await sbRequest('/rest/v1/rpc/get_leaderboard',{
     method:'POST',
@@ -186,7 +195,7 @@ async function fetchOnlineLeaderboard(difficulty,country=''){
 }
 
 async function flushOutbox(){
-  if(flushing||!S.outbox.length)return;flushing=true;
+  if(isRatingBlocked()||flushing||!S.outbox.length)return;flushing=true;
   let sent=0;
   while(S.outbox.length){
     const item=S.outbox[0];
