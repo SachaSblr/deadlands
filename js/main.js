@@ -52,6 +52,7 @@ function step(dt){const spd=S.settings.speed||1;
 A.music(mode==='menu'?0:run&&run.boss?2:mode==='play'?1:0);
 if(mode==='pause'||mode==='upgrade'||mode==='over')return;
 wTime+=dt;if(banner){banner.t+=dt;if(banner.t>banner.dur)banner=null;}
+for(const f of dieFx)f.t+=dt;dieFx=dieFx.filter(f=>f.t<f.dur);
 hitT=Math.max(0,hitT-dt);killT=Math.max(0,killT-dt);hurtFx=Math.max(0,hurtFx-dt*1.1);flashFx=Math.max(0,flashFx-dt*2.2);
 for(const b of beams)b.life-=dt;beams=beams.filter(b=>b.life>0);
 for(const z of zaps)z.life-=dt;zaps=zaps.filter(z=>z.life>0);
@@ -64,13 +65,13 @@ ambient(dt);updateParts(dt);return;}
 let wdt=dt*tScale*spd;
 if(player&&player.shieldT>0)player.shieldT=Math.max(0,player.shieldT-wdt);
 if(player&&player.anchorT>0)player.anchorT=Math.max(0,player.anchorT-wdt);
-if(slowT>0){slowT-=dt;tScale=.35;}else if(mode!=='dying')tScale=1;
+if(slowT>0){slowT-=dt;if(!(player&&player.phoenixRiseT>0))tScale=.35;}else if(mode!=='dying')tScale=1;
 if(hitStop>0){hitStop-=dt;wdt*=.12;}
 for(const h of iceHoles)h.life-=wdt;iceHoles=iceHoles.filter(h=>h.life>0);
 for(const h of icePatches)h.life-=wdt;icePatches=icePatches.filter(h=>h.life>0);
 for(const d of domes)d.life-=wdt;domes=domes.filter(d=>d.life>0);
 if(decoy){decoy.life-=wdt;if(decoy.life<=0){explode(decoy.x,decoy.y,120,180,'Голограмма',{kind:'nova',col:'#5ce1e6'});decoy=null;}}
-if(player){player.spawnFx=Math.max(0,(player.spawnFx||0)-wdt);player.reaperSpdT=Math.max(0,(player.reaperSpdT||0)-wdt);}
+if(player){player.spawnFx=Math.max(0,(player.spawnFx||0)-wdt);player.phoenixRiseT=Math.max(0,(player.phoenixRiseT||0)-wdt);player.reaperSpdT=Math.max(0,(player.reaperSpdT||0)-wdt);}
 if(mode==='dying'){deathT+=dt;const k=1-Math.exp(-5*dt);cam.x+=(player.x-cam.x)*k;cam.y+=(player.y-cam.y)*k;
 deathZoom=1+.32*clamp(deathT/1.35,0,1);if(deathT>1.35){finishRun();return;}}else deathZoom=1;
 const play=mode==='play',adminFreeze=isAdmin()&&adminState.freezeEnemies;
@@ -153,6 +154,13 @@ if(e.thrown>0){
 if(adminFreeze){e.flash=Math.max(0,e.flash-wdt);e.hpShow=Math.max(0,e.hpShow-wdt);continue;}
 e.flash=Math.max(0,e.flash-wdt);e.hpShow=Math.max(0,e.hpShow-wdt);e.atkCd=Math.max(0,e.atkCd-wdt);e.lunge=Math.max(0,e.lunge-wdt);
 if(e.freeze>0)e.freeze-=wdt;
+if(e.shock>0){e.shock=Math.max(0,e.shock-wdt);
+  if(Math.random()<wdt*5)P({type:'spark',x:e.x+rand(-10,10),y:e.y+rand(-14,4),vx:rand(-35,35),vy:rand(-45,15),life:.28,size:2.4,col:Math.random()<.5?'#7fe3ff':'#ffffff',ph:0,rot:0,vr:0,z:0,vz:0});
+  if(play&&Math.random()<wdt*1.3){const wet=!!e.inWater||(isWater(e.x,e.y)&&!isIce(e.x,e.y)),range=wet?115:65;let near=null,bd=range*range;
+    for(const o of enemies){if(o.dead||o===e)continue;const dd=dist2(e.x,e.y,o.x,o.y);if(dd<bd&&(!wet||o.inWater||(isWater(o.x,o.y)&&!isIce(o.x,o.y)))){bd=dd;near=o;}}
+    if(near){near.shock=Math.max(near.shock||0,.8);zaps.push({x1:e.x,y1:e.y-6,x2:near.x,y2:near.y-6,life:.16,max:.16,col:'#9be7ff'});hurtEnemy(near,2.5*st.dmg,'Разряд',0,0,true);burst(near.x,near.y,'spark',3,110,.25,2,'#7fe3ff');}}}
+if(e.acidT>0){e.acidT=Math.max(0,e.acidT-wdt);
+  if(Math.random()<wdt*6)P({type:'acid',x:e.x+rand(-9,9),y:e.y+rand(-12,5),vx:rand(-18,18),vy:rand(-30,-5),life:.45,size:2.8,col:'#a8d84f',ph:0,rot:0,vr:0,z:0,vz:0});}
 if(e.stun>0)e.stun=Math.max(0,e.stun-wdt);
 if(e.bleed>0){e.bleed-=wdt;e.hp-=e.bleedDmg*wdt;
 if(Math.random()<wdt*5)P({type:'blood',x:e.x+rand(-8,8),y:e.y+rand(-10,4),vx:rand(-16,16),vy:rand(-28,-6),life:.35,size:2.6,col:'#a02428',ph:0,rot:0,vr:0,z:0,vz:0});
@@ -171,8 +179,9 @@ if(e.isBoss){updateBoss(e,wdt,night,domeSlow);continue;}
 const tgt=aimTarget(e);let tx=tgt.x,ty=tgt.y;
 const baseD=Math.hypot(tx-e.x,ty-e.y)||1,pSpd=Math.hypot(p.vx,p.vy);
 if(e.intercept&&tgt===player&&pSpd>45&&baseD>85&&baseD<460){const ahead=((e.x-p.x)*p.vx+(e.y-p.y)*p.vy)/(baseD*pSpd);if(ahead>.2){const leadK=clamp((baseD-85)/140,0,1)*clamp((ahead-.2)/.5,0,1);tx+=p.vx*e.leadT*leadK;ty+=p.vy*e.leadT*leadK;}}
-const sp=e.spd*(e.inWater?.55:(e.onIce?1.12:1))*night*(e.freeze>0?.42:1)*domeSlow,dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1,stopR=(tgt.r||p.r)+e.r+5;
+const sp=e.spd*(e.inWater?.55:(e.onIce?1.12:1))*night*(e.freeze>0?.42:1)*(e.shock>0?.75:1)*domeSlow,dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1,stopR=(tgt.r||p.r)+e.r+5;
 let mx=dx/d,my=dy/d;
+if(e.shock>0){const jw=Math.sin(wTime*38+e.ph)*.25,ox=mx,oy=my;mx=ox-oy*jw;my=oy+ox*jw;}
 if(e.type!=='spitter'&&e.chg<=0&&baseD<=stopR){mx=0;my=0;}
 else if(e.type==='walker'){const s=Math.sin(e.ph+wTime*.8)*.35;mx+=-dy/d*s;my+=dx/d*s;}
 else if(e.type==='runner'){const s=Math.sin(wTime*4+e.ph)*.45;mx+=-dy/d*s;my+=dx/d*s;
@@ -367,7 +376,7 @@ if(dist2(b.x,b.y,e.x,e.y)<Math.pow(e.r+b.r,2)){
 if(b.kind==='rocket'||b.kind==='launcher'){explode(b.x,b.y,b.blast,b.dmg,b.weapon,b.kind==='rocket'?{kind:'rpg'}:{kind:'launcher'});b.dead=true;break;}
 if(b.kind==='nova'){explode(b.x,b.y,b.blast,b.dmg,b.weapon,{kind:'nova',col:'#ffffff'});flash(.35,'#fff');shake(.8);b.dead=true;break;}
 if(b.kind==='grav'){vorts.push({x:b.x,y:b.y,r:b.blast,life:1.25,max:1.25,dmg:b.dmg});A.play('grav');b.dead=true;break;}
-if(acidPool){acidPool();b.dead=true;break;}
+if(acidPool){e.acidT=Math.max(e.acidT||0,3);acidPool();b.dead=true;break;}
 if(makeHole){makeHole();b.dead=true;break;}
 if(b.kind==='harpoon'){const l=Math.hypot(b.vx,b.vy)||1,nx=b.vx/l,ny=b.vy/l,d=Math.hypot(p.x-e.x,p.y-e.y)||1;
 if(e.isBoss||e.type==='brute'){hurtEnemy(e,b.dmg*1.5,b.weapon,nx,ny);p.inv=Math.max(p.inv,.35);}
@@ -446,7 +455,7 @@ eshots=eshots.filter(s=>!s.dead);
       continue;}
     if(z.tick<=0){z.tick=.4;
       if(z.type==='acid'){if(play&&dist2(p.x,p.y,z.x,z.y)<z.r*z.r)damagePlayer(7,'acid');
-        for(const e of enemies){if(e.dead)continue;if(dist2(e.x,e.y,z.x,z.y)<z.r*z.r){hurtEnemy(e,7*st.dmg,'Кислота');}}}
+        for(const e of enemies){if(e.dead)continue;if(dist2(e.x,e.y,z.x,z.y)<z.r*z.r){e.acidT=Math.max(e.acidT||0,3);hurtEnemy(e,7*st.dmg,'Кислота');}}}
       else{for(const e of enemies){if(e.dead)continue;if(dist2(e.x,e.y,z.x,z.y)<z.r*z.r){e.burn=2;e.burnDmg=12*st.dmg*(S.skin==='inferno'?1.15:1);hurtEnemy(e,8*st.dmg,'Огонь');if(Math.random()<.1)e.stun=Math.max(e.stun||0,.35);}}}
     }
     if(Math.random()<wdt*(z.type==='fire'?14:6)){const a=rand(TAU),d=rand(z.r*.8);
