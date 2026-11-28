@@ -184,7 +184,6 @@ async function sendOnlineScore(o){
 }
 
 async function fetchOnlineLeaderboard(difficulty,country=''){
-  if(isRatingBlocked())return null;
   difficulty=difficulty||'all';
   const r=await sbRequest('/rest/v1/rpc/get_leaderboard',{
     method:'POST',

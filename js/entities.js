@@ -219,7 +219,7 @@ const lc=o.style==='autumn'?'#e68a1e':o.style==='acacia'?'#739434':o.style==='sn
 chips(o.x,o.y-o.th*.4,14,220,.8,4,'#7a4a22');burst(o.x,o.y-o.th*.65,'leaf',26,220,1.5,5,lc);
 burst(o.x,o.y,'dirt',10,140,.8,4,'#4d331d');
 const c=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));
-if(c)c.objs.push({kind:'stump',x:o.x,y:o.y,size:o.size*.42,hitR:o.size*.18,solid:false,ph:rand(TAU),flash:0,rustle:0});}
+if(c){c.objs.push({kind:'stump',x:o.x,y:o.y,size:o.size*.42,hitR:o.size*.18,solid:false,ph:rand(TAU),flash:0,rustle:0});c.dirty=true;}}
 shake(.12);A.play('break');return true;}
 function igniteFoliage(o,strong){
  if(!o||o.dead||o.broken)return false;
@@ -431,17 +431,17 @@ if(okDrop(dx,dy)){placed=true;break;}}
 if(placed)break;}
 if(!placed){dx=e.x;dy=e.y;}
 drop(i%2?'ammo':'medkit',dx,dy);}}
+function revivePhoenix(){if(!player||player.secondLife!==true)return false;
+  player.secondLife=false;player.hp=Math.max(1,Math.round(player.maxhp*.5));player.inv=2.5;grantAch('phoenix_rise');
+  A.play('nova');flash(.65,'#ffb020');spawnFxPlayer();A.last.spawnFire=0;A.play('spawnFire');explode(player.x,player.y,240,320,'Возрождение Феникса',{col:'#ff6a2a',hurt:false});
+  BAN('ВТОРАЯ ЖИЗНЬ!','Пламя Феникса вернуло вас в бой','#ffb020');return true;}
 function damagePlayer(dmg,src){if(isAdmin()&&adminState.god)return;if(mode!=='play'||player.inv>0||player.dashT>0)return;
 const blocked=player.shieldT>0;let final=dmg*DIFFS[run.diff].dmg*st.dr;if(blocked)final*=.35;
 if(src==='acid'&&S.skin==='stalker')final*=.7;
 if(src==='fire'&&S.skin==='inferno')final*=.6;
 player.hp-=final;player.inv=.55;player.flash=.25;hurtFx=1;shake(.32);flash(blocked?.16:.1,blocked?'#9be7ff':'#ff3b30');
 FL(player.x,player.y-26,'-'+Math.round(final),blocked?'#9be7ff':'#ff5d5d');burst(player.x,player.y,'blood',blocked?3:6,150,.5,4,blocked?'#9be7ff':'#a02428');A.play(blocked?'shield':'hurt');
-if(player.hp<=0){
-if(player.secondLife===true){player.secondLife=false;player.hp=Math.max(1,Math.round(player.maxhp*.5));player.inv=2.5;grantAch('phoenix_rise');
-A.play('nova');flash(.65,'#ffb020');spawnFxPlayer();A.last.spawnFire=0;A.play('spawnFire');explode(player.x,player.y,240,320,'Возрождение Феникса',{col:'#ff6a2a',hurt:false});
-BAN('ВТОРАЯ ЖИЗНЬ!','Пламя Феникса вернуло вас в бой','#ffb020');}
-else{player.hp=0;die();}}}
+if(player.hp<=0){if(player.secondLife===true)revivePhoenix();else{player.hp=0;die();}}}
 function die(){if(player&&player.latchedBy){player.latchedBy.latched=false;player.latchedBy.latchT=0;player.latchedBy=null;}clearRun();hasRun=false;mode='dying';deathT=0;tScale=.22;burst(player.x,player.y,'blood',30,250,.9,6,'#a02428');stamp(player.x,player.y,true);shake(1);
 const theme=skinTheme(S.skin),cap=capTheme(theme),col=curSkin().glow;A.play('die'+cap);flash(.6,col);
 for(let i=0;i<2;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.55+i*.3,size:110+i*150,col:i?'#ffffff':col,ph:0,rot:0,vr:0,z:0,vz:0});
@@ -498,7 +498,7 @@ const px=mx+Math.cos(dir)*t,py=my+Math.sin(dir)*t;
 if(dist2(px,py,e.x,e.y)<Math.pow(e.r+11,2)){hurtEnemy(e,dmg,w.name,Math.cos(dir),Math.sin(dir));hits++;burst(px,py,'spark',8,220,.35,3,w.col);}}
 eachSolid(mx,my,len,o=>{const t=(o.x-mx)*Math.cos(dir)+(o.y-my)*Math.sin(dir);if(t<0||t>len)return false;
 const px=mx+Math.cos(dir)*t,py=my+Math.sin(dir)*t;
-if(dist2(px,py,o.x,o.y)<Math.pow(o.hitR+8,2)){if(o.kind==='barrel'||o.kind==='crate'||o.kind==='lamp')damageBarrel(o,dmg);burst(px,py,'spark',6,180,.3,3,w.col);}return false;});
+if(dist2(px,py,o.x,o.y)<Math.pow(o.hitR+8,2)){if(o.kind==='lamp')damageProp(o,dmg,'beam');else if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,dmg);burst(px,py,'spark',6,180,.3,3,w.col);}return false;});
 if(hits){run.hits++;S.account.hits++;}}
 function fireTesla(mx,my,w,dmg){let src={x:mx,y:my},hit=[],any=false;
 for(let i=0;i<w.chain;i++){let best=null,bd=Math.pow(i===0?w.range:210,2);
@@ -529,7 +529,7 @@ if(S.settings.dmg&&Math.random()<dt*6)FL(e.x,e.y-e.r-6,String(Math.round(dmg*6))
 if(e.hp<=0)killEnemy(e,w.name);}}
 eachSolid(mx,my,len,o=>{const t=(o.x-mx)*Math.cos(dir)+(o.y-my)*Math.sin(dir);if(t<0||t>len)return false;
 const px=mx+Math.cos(dir)*t,py=my+Math.sin(dir)*t;
-if(dist2(px,py,o.x,o.y)<Math.pow(o.hitR+8,2)){if(o.kind==='barrel'||o.kind==='crate'||o.kind==='lamp')damageBarrel(o,dmg);if(Math.random()<dt*14)burst(px,py,'spark',2,120,.25,2,w.col);}return false;});
+if(dist2(px,py,o.x,o.y)<Math.pow(o.hitR+8,2)){if(o.kind==='lamp')damageProp(o,dmg,'beam');else if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,dmg);if(Math.random()<dt*14)burst(px,py,'spark',2,120,.25,2,w.col);}return false;});
 if(any&&Math.random()<dt*4){run.hits++;S.account.hits++;}
 if(Math.random()<dt*10)shake(.02);}
 else{player.beam=null;s.ammo=Math.min(magSize(w),s.ammo+18*dt);}}

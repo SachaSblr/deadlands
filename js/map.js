@@ -135,16 +135,16 @@ for(let j=0;j<randi(1,3);j++)o.arms.push({side:rng()<.5?-1:1,dy:-size*(.3+rng()*
 if(rng()<.35)o.flower=choice(['#ff5252','#ffd740','#ff6e40']);}
 else if(kind==='bush'){o.style=b;o.blobs=[];for(let j=0;j<4;j++){const ba=rng()*TAU,bd=size*.2+rng()*size*.25;o.blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd,r:size*.5+rng()*size*.25});}
 o.berries=[];if(rng()<.45)for(let j=0;j<randi(4,7);j++)o.berries.push({dx:rng()*size*1.1-size*.55,dy:rng()*size-size*.55});}
-else if(kind==='boulder'){o.hitR=size*.8;o.solid=true;o.hp=100;o.maxhp=100;o.dead=false;o.shake=0;o.poly=[];o.top=[];
-for(let j=0;j<9;j++){const ang=TAU/9*j,r2=size*(.78+rng()*.3);o.poly.push(Math.cos(ang)*r2,Math.sin(ang)*r2*.82);o.top.push(Math.cos(ang)*r2*.62-size*.14,Math.sin(ang)*r2*.5-size*.16);}
+else if(kind==='boulder'){o.hitR=size*.72;o.solid=true;o.hp=100;o.maxhp=100;o.dead=false;o.shake=0;o.poly=[];o.top=[];
+for(let j=0;j<9;j++){const ang=TAU/9*j,r2=size*(.78+rng()*.3);o.poly.push(Math.cos(ang)*r2,Math.sin(ang)*r2*.88);o.top.push(Math.cos(ang)*r2*.62-size*.14,Math.sin(ang)*r2*.5-size*.16);}
 o.crack=[rng()*size*.3-size*.4,rng()*size*.4-size*.2,rng()*size*.2,rng()*size*.35-size*.1,rng()*size*.3+size*.15,rng()*size*.4-size*.25];
 const or=opt.ore!==undefined?opt.ore:rng();o.ore=or<.03?'diamond':or<.11?'gold':or<.27?'iron':or<.52?'copper':null;if(b==='snow'&&!o.ore&&rng()<.25)o.ore='diamond';o.veins=[];
 if(o.ore)for(let j=0;j<randi(2,5);j++){const va=rng()*TAU,vd=size*.1+rng()*size*.48;o.veins.push({dx:Math.cos(va)*vd,dy:Math.sin(va)*vd*.78,r:2.5+rng()*2});}}
-else if(kind==='barrel'){o.hitR=11;o.solid=true;o.hp=34;o.dead=false;}
-else if(kind==='crate'){o.hitR=size*.62;o.solid=true;o.hp=26;o.dead=false;}
+else if(kind==='barrel'){o.hitR=10;o.solid=true;o.hp=34;o.dead=false;}
+else if(kind==='crate'){o.hitR=Math.round(size*.72);o.solid=true;o.hp=26;o.dead=false;}
 else if(kind==='leafpile'){o.blobs=[];for(let j=0;j<randi(5,8);j++){const ba=rng()*TAU,bd=size*.5*rng();o.blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd*.6,r:size*.22+rng()*size*.18,a:rng()*TAU,c:choice(['#b06a28','#c47a2e','#d4883a','#9c5a22'])});}}
 else if(kind==='fire'){o.logs=[];for(let j=0;j<3;j++)o.logs.push(rng()*TAU);}
-else if(kind==='lamp'){o.hitR=5;o.solid=true;o.h=34+rng()*8;o.hp=20;o.maxhp=20;o.dead=false;o.broken=false;}
+else if(kind==='lamp'){o.hitR=6.5;o.solid=true;o.h=34+rng()*8;o.hp=20;o.maxhp=20;o.dead=false;o.broken=false;}
 objs.push(o);return o;}return null;}
 for(let i=0;i<randi(13,19);i++){const r=rng();place(r<.48?'tree':r<.78?'bush':'boulder',r<.48?24+rng()*14:r<.78?14+rng()*8:18+rng()*12);}
 if(rng()<.25){const px=x0+90+rng()*(CH-180),py=y0+90+rng()*(CH-180),onPath=isPath(px,py)||isPath(px+36,py)||isPath(px,py+36);

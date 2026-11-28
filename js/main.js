@@ -76,7 +76,7 @@ p.inv=Math.max(0,p.inv-wdt);p.flash=Math.max(0,p.flash-wdt);p.muz=Math.max(0,p.m
 p.chillT=Math.max(0,(p.chillT||0)-wdt);
 if(mode==='play'&&(p.bleed||0)>0&&!(isAdmin()&&adminState.god)){p.bleed-=wdt;p.hp-=p.bleedDmg*wdt;
 if(Math.random()<wdt*4)P({type:'blood',x:p.x+rand(-7,7),y:p.y-8,vx:rand(-14,14),vy:rand(-24,-6),life:.35,size:2.4,col:'#a02428',ph:0,rot:0,vr:0,z:0,vz:0});
-if(p.hp<=0){p.hp=0;die();}}
+if(p.hp<=0){if(p.secondLife===true)revivePhoenix();else{p.hp=0;die();}}}
 if(p.sw){p.sw.t+=wdt;if(p.sw.t>=p.sw.dur)p.sw=null;}
 for(const f of meleeFx)f.t+=wdt;meleeFx=meleeFx.filter(f=>f.t<f.dur);
 p.dashCd=Math.max(0,p.dashCd-wdt);swapCd=Math.max(0,swapCd-wdt);bloom=Math.max(0,bloom-wdt*.25);
@@ -689,8 +689,6 @@ async function renderLeaders(){
 pingOnline();
 const sel=$('profSelect');
 sel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.pid?' selected':'')+'>'+esc(p.name)+'</option>').join('');
-if(isAdmin()){$('lbDesc').textContent='🛠 Администратор не участвует в рейтинге.';$('leagueStats').innerHTML='<span class="league">🛠 Рекорды не учитываются</span>';$('lbStatus').textContent='🛠 Режим администратора — рейтинг недоступен';$('lbList').innerHTML='<div class="empty">Рейтинг скрыт в режиме администратора</div>';return;}
-
 $('countryRow').style.display=leadersSource==='country'?'flex':'none';
 if(leadersSource==='country')syncCountrySelect();
 for(const b of $('lbSource').children)b.classList.toggle('on',b.dataset.src===leadersSource);
