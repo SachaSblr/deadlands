@@ -40,7 +40,7 @@
 <div class="prof"><span class="pn2" id="profChip">Игрок</span><span class="lvl" id="lvlBadge">УР. 1</span><div class="xpwrap"><div class="xpbar"><i id="xpFill"></i></div><div class="xpt" id="xpText">0 / 100 XP</div></div></div>
 </div>
 <div class="tabs" id="tabs">
-<button class="tabbtn on" data-t="play">ИГРА</button><button class="tabbtn" data-t="arsenal">АРСЕНАЛ</button><button class="tabbtn" data-t="skins">СКИНЫ</button><button class="tabbtn" data-t="leaders">ЛИДЕРЫ</button><button class="tabbtn" data-t="stats">СТАТИСТИКА</button><button class="tabbtn" data-t="settings">НАСТРОЙКИ</button>
+<button class="tabbtn on" data-t="play">ИГРА</button><button class="tabbtn" data-t="arsenal">АРСЕНАЛ</button><button class="tabbtn" data-t="skins">СКИНЫ</button><button class="tabbtn" data-t="leaders">ЛИДЕРЫ</button><button class="tabbtn" data-t="friends">👥 ДРУЗЬЯ</button><button class="tabbtn" data-t="stats">СТАТИСТИКА</button><button class="tabbtn" data-t="settings">НАСТРОЙКИ</button>
 </div>
 <div class="hubbody">
 <div class="tab on" id="tab-play">
@@ -76,7 +76,7 @@
 </div>
 <div class="tab" id="tab-leaders">
 <div class="profRow"><select id="profSelect"></select><button class="btn sm warn" id="btnDelProf" title="Удалить текущий профиль">🗑</button><input type="text" id="newProfName" maxlength="20" placeholder="Новый игрок…"><button class="btn sm" id="btnNewProf">＋ Профиль</button></div>
-<div class="seg" id="lbSource"><button class="on" data-src="online">🌐 Мировой топ</button><button data-src="country">🏳️ Топ страны</button><button data-src="local">💾 Моя лига</button></div>
+<div class="seg" id="lbSource"><button class="on" data-src="online">🌐 Мировой топ</button><button data-src="country">🏳️ Топ страны</button><button data-src="friends">👥 Друзья</button><button data-src="local">💾 Моя лига</button></div>
 <div id="countryRow" class="profRow" style="display:none;margin-top:6px"><select id="countrySelect" aria-label="Выбор страны"></select></div>
 <div class="sh" id="lbDesc" style="text-align:left"></div>
 <div class="seg" id="lbFilter"><button data-f="all" class="on">Все</button><button data-f="easy">Лёгкая</button><button data-f="normal">Обычная</button><button data-f="night">Кошмар</button></div>
@@ -87,6 +87,24 @@
 <div id="lbList"></div>
 <div class="ioRow"><button class="btn" id="btnLbRefresh">↻ Обновить</button><button class="btn" id="btnExport">⬇ Экспорт лиги</button><button class="btn" id="btnImport">⬆ Импорт лиги</button><input type="file" id="fileImport" accept=".json,application/json" style="display:none"></div>
 <div id="importBox"><textarea id="importText" placeholder="Вставьте JSON лиги…"></textarea><div class="urow"><button class="btn" id="btnImportCancel">Отмена</button><button class="btn pri" id="btnDoImport" style="font-size:14px;padding:10px">Объединить</button></div><div class="iohint">Импорт объединяет локальные записи без дубликатов. Можно вставить JSON или выбрать файл.</div></div>
+</div>
+<div class="tab" id="tab-friends">
+<div class="friend-invite">
+<div class="fi-head">Твой код друга</div>
+<div class="friend-code-row"><span class="friend-code" id="myFriendCode">DL-————</span><button class="btn sm" id="btnCopyFriendCode">📋 Копировать</button><button class="btn sm" id="btnShareFriendLink">📤 Поделиться ссылкой</button></div>
+<div class="fi-hint">Отправь код или ссылку другу. Когда он перейдёт по ссылке, вы добавите друг друга автоматически.</div>
+<div class="friend-add-row"><input type="text" id="friendCodeInput" placeholder="Код друга (DL-XXXXXX)" maxlength="12" autocomplete="off"><button class="btn sm" id="btnAddFriend">➕ Добавить</button></div>
+</div>
+<div class="sect">Мои друзья</div>
+<div id="friendsList"></div>
+<div id="friendCompareBox" style="display:none">
+<div class="sect" id="cmpTitle"></div>
+<div class="cmp-legend" id="cmpLegend"></div>
+<div class="cmp-grid" id="cmpGrid"></div>
+<div class="sect">Убийства по оружию</div><div id="cmpWeaponBars"></div>
+<div class="sect">Убийства по врагам</div><div id="cmpEnemyBars"></div>
+<button class="btn sm" id="btnCloseFriendCompare">Скрыть сравнение</button>
+</div>
 </div>
 <div class="tab" id="tab-stats">
 <div class="seg" id="statsSubSeg" style="margin-top:0;margin-bottom:12px">

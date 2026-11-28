@@ -456,6 +456,7 @@ function showTab(t){menuTab=t;if(t!=='stats')stopBestiaryTimer();
 for(const b of $safe('tabs').children)b.classList.toggle('on',b.dataset.t===t);
 for(const el of document.querySelectorAll('.tab'))el.classList.toggle('on',el.id==='tab-'+t);
 if(t==='arsenal')renderArsenal();if(t==='skins')renderSkins();if(t==='leaders'){updatePending();renderLeaders();}
+if(t==='friends'){renderMyFriendCode();renderFriends();syncFriendProfile().then(()=>{renderMyFriendCode();if(menuTab==='friends')renderFriends();});}
 if(t==='stats')renderStats();if(t==='settings')syncSettings();if(t==='play')renderHub();}
 let menuTour=null,runTut=null,tutHighlights=[],diffSub=0,tutAdvanceLock=0,menuTutFocus=[];
 const DIFF_TUT=[
@@ -633,7 +634,105 @@ else if(cc==='BR')p=R(0,0,18,13,'#009c3b')+'<path d="M9 1.2L16.6 6.5L9 11.8L1.4 
 return '<span class="lb-flag" title="'+esc(names[cc]||cc)+'">'+(p?'<svg viewBox="0 0 18 13" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+p+'</svg>':'<b>'+cc+'</b>')+'</span>';}
 function lbAvatar(id,online){return '<div class="lb-ava"><canvas class="lb-cv" width="34" height="34" data-s="'+esc(id||'survivor')+'"></canvas>'+(online?'<span class="on-dot" title="В сети"></span>':'')+'</div>';}
 function paintLbAvatars(){for(const c of $safe('lbList').querySelectorAll('canvas.lb-cv'))skinAvatar(c,SMAP[c.dataset.s]||SKINS[0]);}
-let lastLbRows=[],lbTapStart=null,lbCountry='';
+let lastLbRows=[],lbTapStart=null,lbCountry='',friendRows=[],selectedFriend=null,friendReqId=0;
+function friendId(f){return String((f&&(f.friend_id||f.id||f.player_id||f.friend_player_id||f.key))||'');}
+function friendName(f){return String((f&&(f.name||f.player_name||f.friend_name||f.display_name))||'Игрок');}
+function friendSkin(f){return String((f&&(f.skin||f.player_skin))||'survivor');}
+function friendCountry(f){return String((f&&(f.country||f.country_code||f.p_country))||'');}
+function friendOnline(f){return !!f&&!!(f.is_online||f.online||f.status==='online');}
+function friendStats(f){
+  let st=(f&&(f.stats||f.p_stats||f.player_stats))||{};
+  if(typeof st==='string'){try{st=JSON.parse(st);}catch(e){st={};}}
+  if(!st||typeof st!=='object')return {};
+  if(!st.byWeapon&&st.by_weapon)st.byWeapon=st.by_weapon;
+  if(!st.byEnemy&&st.by_enemy)st.byEnemy=st.by_enemy;
+  if(!st.bestScore&&st.best_score)st.bestScore=st.best_score;
+  if(!st.bestWave&&st.best_wave)st.bestWave=st.best_wave;
+  if(!st.maxCombo&&st.max_combo)st.maxCombo=st.max_combo;
+  return st;
+}
+function friendNum(f,keys){
+  const st=friendStats(f);
+  for(const k of keys){const v=k&&f?f[k]:undefined;if(v!==undefined&&v!==null)return Number(v)||0;
+    const sv=st[k];if(sv!==undefined&&sv!==null)return Number(sv)||0;}
+  return 0;
+}
+function paintFriendAvatars(){for(const c of $safe('friendsList').querySelectorAll('canvas.lb-cv'))skinAvatar(c,SMAP[c.dataset.s]||SKINS[0]);}
+function renderMyFriendCode(){const code=(S.friendCodes&&S.friendCodes[S.pid])||'';$safe('myFriendCode').textContent=code||(isRatingBlocked()?'—':'DL-————');}
+function friendRowHTML(f,i){
+  const on=friendOnline(f),lvl=friendNum(f,['lvl','level'])||1,best=friendNum(f,['best_score','bestScore','score']),wave=friendNum(f,['best_wave','bestWave','wave']);
+  return '<div class="friend-row" data-idx="'+i+'">'+lbAvatar(friendSkin(f),on)+flagHTML(friendCountry(f))+
+    '<span class="fr-name">'+esc(friendName(f))+'<span class="fr-meta">ур. '+lvl+' · рекорд '+best+' · в.'+wave+'</span></span>'+
+    '<span class="friend-status '+(on?'on':'off')+'">'+(on?'🟢 В сети':'⚪ Не в сети')+'</span>'+
+    '<button class="btn sm" data-fact="compare">⚔ Сравнить</button><button class="btn sm fr-del" data-fact="remove" title="Удалить друга">×</button></div>';
+}
+async function renderFriends(){
+  renderMyFriendCode();
+  if(isRatingBlocked()){$safe('friendsList').innerHTML='<div class="empty">🛠 Режим администратора — друзья недоступны</div>';return;}
+  const req=++friendReqId;
+  $safe('friendsList').innerHTML='<div class="empty">Загрузка списка друзей…</div>';
+  const data=await fetchFriends();
+  if(req!==friendReqId)return;
+  if(!Array.isArray(data)){$safe('friendsList').innerHTML='<div class="empty">⚠ Не удалось загрузить друзей</div>';return;}
+  friendRows=data;
+  if(!data.length){$safe('friendsList').innerHTML='<div class="empty">Друзей пока нет. Отправь кому-нибудь свой код или ссылку.</div>';
+    if(selectedFriend){selectedFriend=null;$safe('friendCompareBox').style.display='none';}return;}
+  $safe('friendsList').innerHTML=data.map(friendRowHTML).join('');
+  paintFriendAvatars();
+  if(selectedFriend){const still=friendRows.find(f=>friendId(f)===friendId(selectedFriend));
+    if(still){selectedFriend=still;renderFriendCompare();}else{selectedFriend=null;$safe('friendCompareBox').style.display='none';}}
+}
+function cmpBars(el,myData,frData){
+  const keys=new Set(Object.keys(myData||{}).concat(Object.keys(frData||{})));
+  const rows=Array.from(keys).map(k=>[k,Number((myData||{})[k])||0,Number((frData||{})[k])||0]).filter(x=>x[1]>0||x[2]>0)
+    .sort((x,y)=>Math.max(y[1],y[2])-Math.max(x[1],x[2]));
+  if(!rows.length){el.innerHTML='<div class="empty" style="padding:8px 0">Пока пусто</div>';return;}
+  const max=Math.max(1,rows.reduce((m,x)=>Math.max(m,x[1],x[2]),0));
+  el.innerHTML=rows.map(x=>'<div class="cmpbar"><span class="bl">'+esc(x[0])+'</span><span class="bt">'+
+    '<span class="cf-my" style="width:'+(x[1]/max*100).toFixed(1)+'%"></span>'+
+    '<span class="cf-fr" style="width:'+(x[2]/max*100).toFixed(1)+'%"></span></span>'+
+    '<span class="bv"><span class="vmy">'+x[1]+'</span><span class="vfr">'+x[2]+'</span></span></div>').join('');
+}
+function renderFriendCompare(){
+  if(!selectedFriend)return;
+  const a=S.account,fs=friendStats(selectedFriend),name=friendName(selectedFriend);
+  const acc=m=>(m.shots||0)>0?Math.min(100,(m.hits||0)/m.shots*100).toFixed(1)+'%':'—';
+  const myAcc=acc(a),frAcc=acc({shots:friendNum(selectedFriend,['shots']),hits:friendNum(selectedFriend,['hits'])});
+  $safe('cmpTitle').textContent='Ты vs '+name;
+  $safe('cmpLegend').innerHTML='<span class="me"><i></i>Ты · '+esc(profName())+'</span><span class="fr"><i></i>'+esc(name)+'</span>';
+  const cell=(label,mv,fv)=>'<div class="cmp-cell"><div class="l">'+label+'</div><div class="v"><span class="vmy">'+esc(mv)+'</span><span class="vfr">'+esc(fv)+'</span></div></div>';
+  const cells=[
+    ['Рекорд',a.bestScore||0,friendNum(selectedFriend,['best_score','bestScore','score'])],
+    ['Лучшая волна',a.bestWave||0,friendNum(selectedFriend,['best_wave','bestWave','wave'])],
+    ['Убийств',a.kills||0,friendNum(selectedFriend,['kills'])],
+    ['Боссов',a.bosses||0,friendNum(selectedFriend,['bosses'])],
+    ['Точность',myAcc,frAcc],
+    ['Макс. серия',a.maxCombo||0,friendNum(selectedFriend,['max_combo','maxCombo'])],
+    ['Время в игре',fmtTime(a.totalTime||0),fmtTime(friendNum(selectedFriend,['total_time','totalTime']))]
+  ];
+  $safe('cmpGrid').innerHTML=cells.map(x=>cell(x[0],x[1],x[2])).join('');
+  cmpBars($safe('cmpWeaponBars'),a.byWeapon||{},fs.byWeapon||{});
+  cmpBars($safe('cmpEnemyBars'),a.byEnemy||{},fs.byEnemy||{});
+  $safe('friendCompareBox').style.display='block';
+}
+async function addFriendFlow(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code){toast('Введите код друга');A.play('dry');return false;}
+  if(!/^DL-[A-Z0-9]{6}$/.test(code)){toast('Код друга: DL-XXXXXX');A.play('dry');return false;}
+  const res=await addFriendByCode(code);
+  if(!res){toast('Не удалось добавить друга',2.4);A.play('dry');return false;}
+  toast('🤝 Друг добавлен: '+res.name,3);A.play('up');
+  await renderFriends();
+  return true;
+}
+async function handleFriendInvite(){
+  let code='';
+  try{code=new URLSearchParams(location.search).get('friend')||'';}catch(e){}
+  if(!code)return;
+  await addFriendFlow(code);
+  try{const u=new URL(location.href);u.searchParams.delete('friend');history.replaceState(null,'',u.pathname+u.search+u.hash);}
+  catch(e){try{history.replaceState(null,'',location.pathname+location.hash);}catch(_){}}
+}
 const LB_COUNTRIES=[['BY','Беларусь'],['RU','Россия'],['KZ','Казахстан'],['UA','Украина'],['UZ','Узбекистан'],['KG','Кыргызстан'],['AM','Армения'],['AZ','Азербайджан'],['GE','Грузия'],['PL','Польша'],['DE','Германия'],['LT','Литва'],['LV','Латвия'],['EE','Эстония'],['US','США'],['GB','Великобритания'],['FR','Франция'],['TR','Турция'],['CN','Китай'],['JP','Япония'],['KR','Южная Корея'],['BR','Бразилия']];
 function countryName(code){const row=LB_COUNTRIES.find(x=>x[0]===String(code||'').toUpperCase());return row?row[1]:String(code||'—');}
 function countryFlag(code){const cc=String(code||'').toUpperCase();return /^[A-Z]{2}$/.test(cc)?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):'🏳️';}
@@ -680,6 +779,15 @@ lastLbRows=recs.map((r,i)=>({rank:i+1,name:r.name||'Игрок',skin:r.skin||'su
     $safe('lbList').innerHTML=lastLbRows.length?lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name;
 return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
 paintLbAvatars();return;}
+function friendLbRows(data){
+  return (data||[]).map(f=>{
+    const score=friendNum(f,['best_score','bestScore','score']);
+    const wave=friendNum(f,['best_wave','bestWave','wave']);
+    const time=friendNum(f,['best_time','bestTime','run_time','time']);
+    const diff=f.difficulty||f.diff||lbF;
+    return {player_name:friendName(f),skin:friendSkin(f),country:friendCountry(f),is_online:friendOnline(f),is_me:!!(f.is_me||friendId(f)===currentPlayerKey()),difficulty:diff,diff:diff,score:score,wave:wave||1,kills:friendNum(f,['kills']),lvl:friendNum(f,['lvl','level'])||1,created_at:f.created_at||f.date||'',run_time:time,bosses:friendNum(f,['bosses']),loadout:Array.isArray(f.loadout)?f.loadout:[]};
+  }).sort((a,b)=>b.score-a.score||b.wave-a.wave);
+}
 function renderOnlineList(rows,emptyMsg){
   lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:Number(r.run_time??r.time??0)||null,bosses:r.bosses??r.p_bosses??null,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
   if(!rows.length){$safe('lbList').innerHTML='<div class="empty">'+(emptyMsg||'Онлайн-топ пока пуст в этой лиге')+'</div>';return;}
@@ -713,6 +821,17 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
       }else if(netDenied){renderLocalList();$safe('lbStatus').textContent='⚠ Сервер отклонил запрос (403) · показан локальный топ';}
       else{renderLocalList();$safe('lbStatus').textContent='⚠ Не удалось загрузить рейтинг · показан локальный топ';}
     }catch(e){renderLocalList();$safe('lbStatus').textContent='⚠ Ошибка сети, показан локальный топ';return;}
+  }else if(leadersSource==='friends'){
+    $safe('lbDesc').textContent='Рекорды среди ваших друзей. Нажмите на строку, чтобы открыть статистику забега.';
+    $safe('leagueStats').innerHTML='<span class="league">Друзья · Рекорд: <b>'+S.account.bestScore+'</b> · '+fmtTime(S.account.bestTime)+'</span>';
+    $safe('lbStatus').textContent='⏳ Загрузка рейтинга друзей...';
+    $safe('lbList').innerHTML='<div class="empty">Загрузка…</div>';
+    try{
+      const data=await fetchFriendsLeaderboard(lbF);
+      if(reqId!==lbReqId)return;
+      if(Array.isArray(data)){renderOnlineList(friendLbRows(data),'Список друзей пока пуст');$safe('lbStatus').textContent='👥 Рейтинг друзей';}
+      else{$safe('lbList').innerHTML='<div class="empty">⚠ Не удалось загрузить рейтинг друзей</div>';$safe('lbStatus').textContent='⚠ Рейтинг друзей недоступен';}
+    }catch(e){$safe('lbList').innerHTML='<div class="empty">⚠ Ошибка сети, рейтинг друзей недоступен</div>';$safe('lbStatus').textContent='⚠ Ошибка сети';return;}
   }else{
     $safe('lbDesc').textContent='Локальная таблица рекордов на этом устройстве.';
     $safe('leagueStats').innerHTML='<span class="league">Рекорд: <b>'+S.account.bestScore+'</b> · '+fmtTime(S.account.bestTime)+'</span>';
@@ -810,12 +929,12 @@ function syncAdminUI(){const on=isAdmin();
   for(const b of $safe('admZoomSeg').querySelectorAll('button'))b.classList.toggle('on',Math.abs((+b.dataset.z)-adminState.zoomMul)<.001);
   if(!on){$safe('adminPassModal').classList.remove('show');$safe('adminPanel').classList.remove('show');}}
 function adminNeedRun(){if(!hasRun||!run||!player){toast('Нужен активный забег');A.play('dry');return false;}return true;}
-function adminRefreshViews(){renderHub();if(menuTab==='arsenal')renderArsenal();if(menuTab==='skins')renderSkins();if(menuTab==='stats')renderStats();if(menuTab==='leaders')renderLeaders();}
+function adminRefreshViews(){renderHub();if(menuTab==='arsenal')renderArsenal();if(menuTab==='skins')renderSkins();if(menuTab==='stats')renderStats();if(menuTab==='leaders')renderLeaders();if(menuTab==='friends')renderFriends();}
 function closeAdminPass(restore){
   $safe('adminPassModal').classList.remove('show');
   if(!restore||!adminPassPrevPid)return;
   const oldKey=currentPlayerKey(),pid=adminPassPrevPid;adminPassPrevPid=null;
-  S.pid=pid;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();
+  S.pid=pid;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();syncFriendProfile();
   hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
   syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль переключён',1.5);}
 function openAdminPass(prevPid){adminPassPrevPid=prevPid||null;$safe('adminPassModal').classList.add('show');$safe('adminPassInput').value='';setTimeout(()=>$safe('adminPassInput').focus(),50);A.play('click');}
@@ -892,7 +1011,7 @@ function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)
 function startGame(){clearRun();initRun();hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
-if(!S.tutDone)beginCombatTutorial();saveRun();}
+if(!S.tutDone)beginCombatTutorial();saveRun();syncFriendProfile();}
 function pauseGame(){if(mode!=='play')return;mode='pause';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';applyTouchLayout();mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
 if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
@@ -906,7 +1025,8 @@ $safe('oScore').textContent=run.score;$safe('oKills').textContent=run.kills;$saf
 $safe('oTime').textContent=fmtTime(run.time);$safe('oAcc').textContent=(run.shots>0?Math.min(100,Math.round(run.hits/run.shots*100)):0)+'%';
 $safe('oCombo').textContent='×'+run.maxChain;$safe('oXp').textContent='+'+run.xp+' XP · уровень аккаунта '+a.level;
 $safe('oChips').innerHTML=chipsHTML();showScreen('over');
-sendOnlineScore({playerName:profName(),score:run.score,wave:run.wave,kills:run.kills,time:run.time,shots:run.shots,difficulty:run.diff,gamePace:S.settings.speed<1?'slow':'normal',loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});}
+sendOnlineScore({playerName:profName(),score:run.score,wave:run.wave,kills:run.kills,time:run.time,shots:run.shots,difficulty:run.diff,gamePace:S.settings.speed<1?'slow':'normal',loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});
+syncFriendProfile();}
 $safe('statsSubSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.play('tab');bestiarySub=b.dataset.sub;renderStats();});
 $safe('tabs').addEventListener('click',e=>{const b=e.target.closest('.tabbtn');if(!b)return;A.play('tab');showTab(b.dataset.t);});
 $safe('btnTutNext').onclick=()=>{A.play('click');if(runTut){if(runTut.step===COMBAT_TUT.length-1)finishCombatTutorial();else nextCombatTut();}else if(menuTour===0)showMenuTutStep(1);else nextMenuTut();};
@@ -957,6 +1077,40 @@ $safe('btnLbRefresh').onclick=()=>{A.play('click');flushOutbox();renderLeaders()
 $safe('btnFlush').onclick=()=>{A.play('click');flushOutbox();};
 $safe('btnCloseLbDetail').onclick=()=>{A.play('click');closeLbDetail();};
 $safe('btnCloseLbDetailX').onclick=()=>{A.play('click');closeLbDetail();};
+async function copyFriendText(text,msg){
+  if(!text){toast('Код друга ещё не получен');A.play('dry');return;}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast(msg,2.2);A.play('up');return;}}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    const ok=document.execCommand('copy');ta.remove();if(ok){toast(msg,2.2);A.play('up');return;}}catch(e){}
+  toast('Не удалось скопировать');A.play('dry');
+}
+$safe('btnCopyFriendCode').onclick=()=>copyFriendText((S.friendCodes&&S.friendCodes[S.pid])||'','📋 Код скопирован');
+$safe('btnShareFriendLink').onclick=async()=>{
+  const code=(S.friendCodes&&S.friendCodes[S.pid])||'';
+  if(!code){toast('Код друга ещё не получен');A.play('dry');return;}
+  const link=location.origin+location.pathname+'?friend='+code;
+  try{if(navigator.share){await navigator.share({title:'Deadlands 2.0',text:'Добавь меня в друзья!',url:link});A.play('up');return;}}
+  catch(e){if(e&&e.name==='AbortError')return;}
+  copyFriendText(link,'🔗 Ссылка скопирована');
+};
+$safe('btnAddFriend').onclick=()=>addFriendFlow($safe('friendCodeInput').value);
+$safe('friendCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')addFriendFlow(e.target.value);});
+$safe('btnCloseFriendCompare').onclick=()=>{selectedFriend=null;$safe('friendCompareBox').style.display='none';A.play('click');};
+$safe('friendsList').addEventListener('click',e=>{
+  const row=e.target.closest('.friend-row');if(!row)return;
+  const f=friendRows[+row.dataset.idx];if(!f)return;
+  const btn=e.target.closest('[data-fact]'),act=btn?btn.dataset.fact:'';
+  if(act==='remove'){
+    (async()=>{const ok=await removeFriendById(friendId(f));
+      if(ok){toast('Друг удалён: '+friendName(f),2);A.play('up');
+        if(selectedFriend&&friendId(selectedFriend)===friendId(f)){selectedFriend=null;$safe('friendCompareBox').style.display='none';}
+        renderFriends();
+      }else{toast('Не удалось удалить друга');A.play('dry');}
+    })();
+    return;
+  }
+  selectedFriend=f;renderFriendCompare();A.play('click');
+});
 $safe('lbDetailModal').addEventListener('click',e=>{if(e.target===$safe('lbDetailModal'))closeLbDetail();});
 $safe('lbList').addEventListener('pointerdown',e=>{lbTapStart={x:e.clientX,y:e.clientY};});
 $safe('lbList').addEventListener('pointercancel',()=>{lbTapStart=null;});
@@ -968,14 +1122,14 @@ addEventListener('keydown',e=>{const m=$safe('lbDetailModal');if(e.code==='Escap
 $safe('profSelect').onchange=e=>{
 const oldKey=currentPlayerKey(),prevPid=S.pid,p=S.profiles.find(x=>x.id===e.target.value);
 if(!p)return;
-S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();
+S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();syncFriendProfile();
 if(isAdminName(p.name)){syncAdminUI();resize();renderLeaders();renderHub();openAdminPass(prevPid);return;}
 hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();A.play('click');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль переключён',1.5);};
 $safe('btnNewProf').onclick=()=>{const v=$safe('newProfName').value.trim().replace(/\s+/g,' ');
 if(v.length<2||!/^[A-Za-z\u0410-\u044F\u0401\u04510-9_#\- ]{2,20}$/.test(v)){toast('Имя: 2–20 символов (буквы, цифры, _ - #)');A.play('dry');return;}
     if(isAdminName(v)){openAdminPass(S.pid);return;}
     if(S.profiles.some(p=>p.name.toLowerCase()===v.toLowerCase())){toast('Такой профиль уже есть');return;}
-    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();$safe('newProfName').value='';save();A.play('up');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
+    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();$safe('newProfName').value='';save();syncFriendProfile();A.play('up');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
 $safe('btnDelProf').onclick=()=>{
   if(S.profiles.length<=1){toast('Нельзя удалить единственный профиль');A.play('dry');return;}
   if(!delProfArm){delProfArm=true;$safe('btnDelProf').textContent='Точно?';setTimeout(()=>{delProfArm=false;$safe('btnDelProf').textContent='🗑';},3000);return;}
@@ -984,7 +1138,7 @@ $safe('btnDelProf').onclick=()=>{
   const oldKey=currentPlayerKey();setOffline(oldKey);clearRun();try{localStorage.removeItem(RUN_KEY);}catch(e){}
   const removed=S.profiles.splice(idx,1)[0];S.pid=S.profiles[0].id;S.adminAuth=false;resetAdminState();
   hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
-  save();pingOnline();syncAdminUI();resize();renderLeaders();renderHub();A.play('up');toast('Профиль удалён: '+removed.name,2);
+  save();pingOnline();syncFriendProfile();syncAdminUI();resize();renderLeaders();renderHub();A.play('up');toast('Профиль удалён: '+removed.name,2);
   delProfArm=false;$safe('btnDelProf').textContent='🗑';};
 $safe('btnExport').onclick=()=>{try{const blob=new Blob([JSON.stringify({v:1,game:'deadlands-arsenal',records:S.records},null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a2=document.createElement('a');a2.href=url;a2.download='deadlands-league.json';a2.click();
@@ -1071,8 +1225,7 @@ addEventListener('beforeunload',()=>{save();saveRun();});
 for(let i=0;i<im.data.length;i+=4){const v=(Math.random()*255)|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
 c.putImageData(im,0,0);$safe('grain').style.backgroundImage='url('+g.toDataURL()+')';})();
 soundBtn();applyQuality();applyTouchLayout();renderBinds();const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();syncAdminUI();resize();showScreen('hub');showTab('play');updatePending();
-resolveCountry();
-initUniqueStarterName();
+resolveCountry().then(()=>initUniqueStarterName()).then(()=>syncFriendProfile()).then(handleFriendInvite);
 setTimeout(()=>{flushOutbox();},1500);
 setTimeout(()=>{pingOnline();},2000);
 setInterval(()=>{pingOnline();},50000);
