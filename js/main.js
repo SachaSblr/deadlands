@@ -1,6 +1,6 @@
 "use strict";
 let deathZoom=1,arsQuery='',delProfArm=false,rebinding=null,adminPassPrevPid=null;
-const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Рывок'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза']];
+const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Навык'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза']];
 const stubEl=()=>({style:{},dataset:{},children:[],value:'',textContent:'',innerHTML:'',checked:false,disabled:false,classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},removeEventListener(){},querySelector(){return null},querySelectorAll(){return []},getBoundingClientRect(){return{left:0,top:0,right:0,bottom:0,width:0,height:0}},appendChild(){},removeChild(){},insertBefore(){},focus(){},click(){},setPointerCapture(){},releasePointerCapture(){},scrollIntoView(){},closest(){return null}});
 const $safe=id=>$(id)||stubEl();
 
@@ -63,6 +63,7 @@ else{cam.x=player.x+Math.sin(wTime*.1)*70;cam.y=player.y+Math.cos(wTime*.08)*50;
 ambient(dt);updateParts(dt);return;}
 let wdt=dt*tScale*spd;
 if(player&&player.shieldT>0)player.shieldT=Math.max(0,player.shieldT-wdt);
+if(player&&player.anchorT>0)player.anchorT=Math.max(0,player.anchorT-wdt);
 if(slowT>0){slowT-=dt;tScale=.35;}else if(mode!=='dying')tScale=1;
 if(hitStop>0){hitStop-=dt;wdt*=.12;}
 for(const h of iceHoles)h.life-=wdt;iceHoles=iceHoles.filter(h=>h.life>0);
@@ -79,7 +80,7 @@ p.inv=Math.max(0,p.inv-wdt);p.flash=Math.max(0,p.flash-wdt);p.muz=Math.max(0,p.m
 p.chillT=Math.max(0,(p.chillT||0)-wdt);
 if(mode==='play'&&(p.bleed||0)>0&&!(isAdmin()&&adminState.god)){p.bleed-=wdt;p.hp-=p.bleedDmg*wdt;
 if(Math.random()<wdt*4)P({type:'blood',x:p.x+rand(-7,7),y:p.y-8,vx:rand(-14,14),vy:rand(-24,-6),life:.35,size:2.4,col:'#a02428',ph:0,rot:0,vr:0,z:0,vz:0});
-if(p.hp<=0){if(p.secondLife===true)revivePhoenix();else{p.hp=0;die();}}}
+if(p.hp<=0){if(p.anchorT>0)reviveAnchor();else if(p.secondLife===true)revivePhoenix();else{p.hp=0;die();}}}
 if(p.sw){p.sw.t+=wdt;if(p.sw.t>=p.sw.dur)p.sw=null;}
 for(const f of meleeFx)f.t+=wdt;meleeFx=meleeFx.filter(f=>f.t<f.dur);
 p.dashCd=Math.max(0,p.dashCd-wdt);swapCd=Math.max(0,swapCd-wdt);bloom=Math.max(0,bloom-wdt*.25);
@@ -478,7 +479,7 @@ const COMBAT_TUT=[
 {title:'Движение',pc:()=>`Нажмите ${keyLabel(bindOf('up'))}, ${keyLabel(bindOf('left'))}, ${keyLabel(bindOf('down'))}, ${keyLabel(bindOf('right'))} (или стрелки), чтобы двигаться`,touch:'Потяните левый стик (в левой части экрана), чтобы двигаться',focus:()=>[]},
 {title:'Прицел и огонь',pc:'Наведите прицел мышью и нажмите ЛКМ для выстрела',touch:'Потяните правый стик (в правой части экрана), чтобы прицелиться и стрелять',focus:()=>[]},
 {title:'Перезарядка и оружие',pc:()=>`Нажмите ${keyLabel(bindOf('reload'))} для перезарядки и клавиши ${keyLabel(bindOf('slot1'))}, ${keyLabel(bindOf('slot2'))}, ${keyLabel(bindOf('slot3'))} (или ${keyLabel(bindOf('nextW'))} / колесо мыши) для смены оружия`,touch:'Нажмите на кнопку ⟳ для перезарядки и на слоты оружия внизу экрана для переключения',focus:t=>t?['#weaponbar','#btnReload']:['#weaponbar']},
-{title:'Рывок',pc:()=>`Нажмите ${keyLabel(bindOf('dash'))}${isDashCode('Space')?' или SPACE':''} для рывка — он даёт короткую неуязвимость`,touch:'Нажмите кнопку ⚡ справа для рывка — он спасает от окружения и снарядов',focus:t=>t?['#btnDash']:[]},
+{title:'Навык',pc:()=>`Нажмите ${keyLabel(bindOf('dash'))}${isDashCode('Space')?' или SPACE':''}: ${curSkill().name.toLowerCase()} — ${curSkill().desc}`,touch:()=>`Нажмите кнопку ${curSkill().icon} справа: ${curSkill().name.toLowerCase()} — ${curSkill().desc}`,focus:t=>t?['#btnDash']:[]},
 {title:'Радар и пауза',pc:RADAR_TUT_TEXT,touch:RADAR_TUT_TEXT,focus:()=>['#btnPause']}];
 function tutTouch(){return !!(isTouch||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches));}
 function tutVisible(el){if(!el)return false;if(el.style&&el.style.display==='none')return false;return typeof getComputedStyle!=='function'||getComputedStyle(el).display!=='none';}
@@ -532,6 +533,14 @@ function chipsHTML(){const ids=Object.keys(build);
   if(!ids.length)return '<div class="empty" style="padding:6px 0;font-size:12px">Улучшений пока нет</div>';
 return ids.map(id=>{const u=UPG.find(x=>x.id===id);return '<span class="chip">'+u.i+' '+u.n+' <b>×'+build[id]+'</b></span>';}).join('');}
 
+function renderSkillUI(){const sk=curSkill(),seg=$safe('skillSeg');
+for(const b of seg.querySelectorAll('button'))b.classList.toggle('on',b.dataset.skill===S.skill);
+$safe('skillHint').textContent=sk.icon+' '+sk.name+': '+sk.desc;
+const icon=$safe('btnDash').querySelector('span');if(icon)icon.textContent=sk.icon;
+$safe('btnDash').title=sk.name+' — '+sk.desc;
+const desk=$safe('kDashName');if(desk)desk.textContent=sk.name.toLowerCase();
+const ti=$safe('kTouchDashIcon');if(ti)ti.textContent=sk.icon;
+const tn=$safe('kTouchDashName');if(tn)tn.textContent=sk.name.toLowerCase();}
 function renderHub(){const a=S.account;
 $safe('profChip').textContent=profName();$safe('lvlBadge').textContent='УР. '+a.level;
 $safe('xpFill').style.width=clamp(a.xp/xpNeed(a.level)*100,0,100)+'%';$safe('xpText').textContent=a.xp+' / '+xpNeed(a.level)+' XP';
@@ -544,9 +553,10 @@ scc.save();scc.translate(sc.width/2,sc.height*.72);scc.scale(1.5,1.5);drawDude(s
 if(menuTour!==0)for(const b of $safe('diffSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
 for(const b of $safe('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
   $safe('diffHint').textContent=DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':'');
-  $safe('menuTip').innerHTML=choice(['Совет: SHIFT — рывок с неуязвимостью.','Совет: элитные враги светятся золотом и дают больше наград.','Совет: босс каждые 5 волн — не трать патроны зря.','Совет: серия убийств увеличивает счёт.']);
+  renderSkillUI();
+  $safe('menuTip').innerHTML=choice(['Совет: SHIFT — '+curSkill().name.toLowerCase()+'.','Совет: элитные враги светятся золотом и дают больше наград.','Совет: босс каждые 5 волн — не трать патроны зря.','Совет: серия убийств увеличивает счёт.']);
 const t=matchMedia('(pointer:coarse)').matches||isTouch,B=S.settings.binds;
-$safe('kDesk').innerHTML=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyLabel(B.down)} ${keyLabel(B.right)}</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>${keyLabel(B.dash)}${isDashCode('Space')?' / SPACE':''}</kbd>рывок</div><div><kbd>${keyLabel(B.reload)}</kbd>перезарядка</div><div><kbd>${keyLabel(B.slot1)} / ${keyLabel(B.slot2)} / ${keyLabel(B.slot3)} / ${keyLabel(B.nextW)}</kbd>оружие</div><div><kbd>${keyLabel(B.pause)}</kbd>пауза</div>`;
+$safe('kDesk').innerHTML=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyLabel(B.down)} ${keyLabel(B.right)}</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>${keyLabel(B.dash)}${isDashCode('Space')?' / SPACE':''}</kbd>${curSkill().name.toLowerCase()}</div><div><kbd>${keyLabel(B.reload)}</kbd>перезарядка</div><div><kbd>${keyLabel(B.slot1)} / ${keyLabel(B.slot2)} / ${keyLabel(B.slot3)} / ${keyLabel(B.nextW)}</kbd>оружие</div><div><kbd>${keyLabel(B.pause)}</kbd>пауза</div>`;
 $safe('kDesk').style.display=t?'none':'flex';$safe('kTouch').style.display=t?'flex':'none';$safe('btnPause').title='Пауза ('+keyLabel(B.pause)+')';}
 function setLoadout(slot,id){const w=WMAP[id];if(!w||!wUnlocked(w))return;if((slot===2)!==isSlot3Weapon(w))return;
 for(let i=0;i<S.loadout.length;i++)if(i!==slot&&S.loadout[i]===id)S.loadout[i]=S.loadout[slot];
@@ -829,7 +839,7 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
     try{
       const data=await fetchFriendsLeaderboard(lbF);
       if(reqId!==lbReqId)return;
-      if(Array.isArray(data)){renderOnlineList(friendLbRows(data),'Список друзей пока пуст');$safe('lbStatus').textContent='👥 Рейтинг друзей';}
+      if(Array.isArray(data)){renderOnlineList(friendLbRows(data),'Нет рекордов друзей в этой лиге');$safe('lbStatus').textContent='👥 Рейтинг друзей';}
       else{$safe('lbList').innerHTML='<div class="empty">⚠ Не удалось загрузить рейтинг друзей</div>';$safe('lbStatus').textContent='⚠ Рейтинг друзей недоступен';}
     }catch(e){$safe('lbList').innerHTML='<div class="empty">⚠ Ошибка сети, рейтинг друзей недоступен</div>';$safe('lbStatus').textContent='⚠ Ошибка сети';return;}
   }else{
@@ -1006,7 +1016,14 @@ if(txt!==sl.last){sl.a.textContent=txt;sl.last=txt;}
 sl.el.classList.toggle('on',i===curW);sl.el.classList.toggle('zero',s.ammo<=0&&s.rel<=0&&w.kind!=='beam');
 sl.el.classList.toggle('nuke',w.kind==='nuke'&&s.rel>0);
 sl.rl.style.width=s.rel>0?clamp((1-s.rel/Math.max(1,w.kind==='nuke'?(w.rel||120):(w.rel||0)*(st.rel||1)))*100,0,100)+'%':'0%';}
-$safe('btnDash').style.setProperty('--p',String(1-clamp(player.dashCd/st.dashCd,0,1)));}
+const btn=$safe('btnDash'),sk=curSkill(),icon=btn.querySelector('span');if(icon)icon.textContent=sk.icon;
+if(S.skill==='anchor'){
+  const pct=!player.anchorUsed?1:(player.anchorT>0?clamp(player.anchorT/3,0,1):0);
+  btn.style.setProperty('--p',String(pct));btn.classList.toggle('spent',!!player.anchorUsed&&player.anchorT<=0);
+  btn.title=player.anchorT>0?'⏳ Якорь: '+player.anchorT.toFixed(1)+'с':(player.anchorUsed?'⏳ Якорь использован':'⏳ Якорь готов');
+}else{
+  btn.classList.remove('spent');btn.style.setProperty('--p',String(1-clamp(player.dashCd/(st.dashCd||1),0,1)));btn.title=sk.name+' — '+sk.desc;
+}}
 function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)initDemo();showScreen('hub');showTab(menuTab);}
 function startGame(){clearRun();initRun();hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
@@ -1066,6 +1083,8 @@ $safe('arsCSlot').onclick=()=>{A.play('click');setArsenalFilter('slot3');};
 $safe('loSkin').onclick=()=>{A.play('click');showTab('skins');};
 for(const seg of[$safe('diffSeg'),$safe('diffSeg2')])if(seg)seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 S.settings.difficulty=b.dataset.d;save();A.play('click');renderHub();syncSettings();});
+$safe('skillSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!SKILL_MAP[b.dataset.skill]||S.skill===b.dataset.skill)return;
+S.skill=b.dataset.skill;save();recalc();if(player&&S.skill!=='anchor')player.dashCd=Math.min(player.dashCd,st.dashCd);renderSkillUI();syncHUD();A.play('click');toast('Навык: '+curSkill().name,1.4);});
 $safe('arsFilter').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;A.play('click');setArsenalFilter(b.dataset.f);});
 $safe('arsSearch').oninput=e=>{arsQuery=e.target.value.toLowerCase();$safe('btnArsClear').style.display=arsQuery.length>0?'':'none';renderArsenal();};
 $safe('btnArsClear').onclick=()=>{const input=$safe('arsSearch');input.value='';arsQuery='';$safe('btnArsClear').style.display='none';input.focus();A.play('click');renderArsenal();};

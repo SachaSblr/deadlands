@@ -76,7 +76,7 @@ speed:Math.max(.1,1+.1*g('speed')-.12*g('heavy_armor')+.2*g('adrenaline')+.35*g(
 maxHp:Math.max(1,100+25*g('hp')+60*g('heavy_armor')-25*g('adrenaline')-30*g('blood_pact')+180*g('juggernaut')),
 mag:(1+.4*g('mag'))*Math.pow(.7,g('overcharge'))*(g('gun_baron')?2:1),
 rel:Math.pow(.78,g('reload'))*(g('gun_baron')?1.6:1),
-dashCd:1.5*Math.pow(.72,g('dash'))*Math.pow(.75,g('adrenaline'))*(g('juggernaut')?1.5:1),
+dashCd:(SKILL_MAP[S.skill]?.cd||1.5)*Math.pow(.72,g('dash'))*Math.pow(.75,g('adrenaline'))*(g('juggernaut')?1.5:1)*(S.skin==='void'?.85:1),
 magnet:70*(1+g('magnet')),crit:.08+.12*g('crit'),critMul:2.2,pierce:g('pierce')+g('heavy_barrel'),
 regen:berserk?0:.8*g('regen'),
 dr:Math.pow(.85,g('dr'))*Math.pow(.88,g('heavy_armor'))*Math.pow(.55,g('juggernaut'))*(berserk?1.4:1),
@@ -85,7 +85,6 @@ droneN:g('drone'),flame:g('flamedash')>0,berserk,glass,juggernaut:g('juggernaut'
 if(S.skin==='marine'&&!glass)st.maxHp+=15;
 if(S.skin==='ronin')st.speed+=.08;
 if(S.skin==='ghost')st.crit+=.06;
-if(S.skin==='void')st.dashCd*=.85;
 if(S.skin==='paladin'&&!berserk)st.regen+=.5;
 if(S.skin==='chrono')st.rel*=.88;
 if(S.skin==='isotope')st.dmg+=.1;
@@ -94,7 +93,7 @@ if(player){player.maxhp=st.maxHp;player.hp=Math.min(player.hp,st.maxHp);}
 while(drones.length<st.droneN)drones.push({a:rand(TAU),cd:rand(.2,.9)});
 while(drones.length>st.droneN)drones.pop();}
 const magSize=w=>Math.max(1,Math.round(w.mag*st.mag));
-function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,onIce:false,iceVx:0,iceVy:0,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null,shieldT:0,chillT:0,bleed:0,bleedDmg:0,spawnFx:0,spawnTheme:'tac',archonAt:-99,reaperSpdT:0,secondLife:S.skin==='phoenix',slot:0,dryCd:0,latchedBy:null};}
+function freshPlayer(){return{x:0,y:0,r:13,hp:100,maxhp:100,dir:0,step:0,dashT:0,dashCd:0,ddx:1,ddy:0,inv:0,kx:0,ky:0,inWater:false,onIce:false,iceVx:0,iceVy:0,flash:0,muz:0,vx:0,vy:0,gt:0,beam:null,sw:null,shieldT:0,chillT:0,bleed:0,bleedDmg:0,anchorT:0,anchorUsed:false,spawnFx:0,spawnTheme:'tac',archonAt:-99,reaperSpdT:0,secondLife:S.skin==='phoenix',slot:0,dryCd:0,latchedBy:null};}
 function spawnFxPlayer(){if(!player)return;const theme=skinTheme(S.skin),cap=capTheme(theme),col=curSkin().glow;
 player.spawnTheme=theme;player.spawnFx=.85;A.play('spawn'+cap);
 for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.45+i*.16,size:60+i*46,col:i%2?'#ffffff':col,ph:0,rot:0,vr:0,z:0,vz:0});
@@ -435,13 +434,19 @@ function revivePhoenix(){if(!player||player.secondLife!==true)return false;
   player.secondLife=false;player.hp=Math.max(1,Math.round(player.maxhp*.5));player.inv=2.5;grantAch('phoenix_rise');
   A.play('nova');flash(.65,'#ffb020');spawnFxPlayer();A.last.spawnFire=0;A.play('spawnFire');explode(player.x,player.y,240,320,'Возрождение Феникса',{col:'#ff6a2a',hurt:false});
   BAN('ВТОРАЯ ЖИЗНЬ!','Пламя Феникса вернуло вас в бой','#ffb020');return true;}
+function reviveAnchor(){if(!player||player.anchorT<=0)return false;
+  player.anchorT=0;player.hp=Math.max(1,Math.round(player.maxhp*.35));player.inv=2.2;player.bleed=0;player.bleedDmg=0;
+  for(const e of enemies){if(e.dead)continue;const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy)||1;if(d>190+e.r)continue;const nx=dx/d,ny=dy/d,f=e.isBoss?120:520;e.kx+=nx*f;e.ky+=ny*f;}
+  for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.4+i*.16,size:190,col:i%2?'#ffffff':'#3fd6ff',ph:0,rot:0,vr:0,z:0,vz:0});
+  burst(player.x,player.y,'frost',26,260,.9,6,'#3fd6ff');shake(.6);vib(45);flash(.45,'#3fd6ff');A.play('up');
+  BAN('ВРЕМЕННОЙ ЯКОРЬ!','Смерть отменена','#3fd6ff');return true;}
 function damagePlayer(dmg,src){if(isAdmin()&&adminState.god)return;if(mode!=='play'||player.inv>0||player.dashT>0)return;
 const blocked=player.shieldT>0;let final=dmg*DIFFS[run.diff].dmg*st.dr;if(blocked)final*=.35;
 if(src==='acid'&&S.skin==='stalker')final*=.7;
 if(src==='fire'&&S.skin==='inferno')final*=.6;
 player.hp-=final;player.inv=.55;player.flash=.25;hurtFx=1;shake(.32);flash(blocked?.16:.1,blocked?'#9be7ff':'#ff3b30');vib(35);
 FL(player.x,player.y-26,'-'+Math.round(final),blocked?'#9be7ff':'#ff5d5d');burst(player.x,player.y,'blood',blocked?3:6,150,.5,4,blocked?'#9be7ff':'#a02428');A.play(blocked?'shield':'hurt');
-if(player.hp<=0){if(player.secondLife===true)revivePhoenix();else{player.hp=0;die();}}}
+if(player.hp<=0){if(player.anchorT>0)reviveAnchor();else if(player.secondLife===true)revivePhoenix();else{player.hp=0;die();}}}
 function die(){if(player&&player.latchedBy){player.latchedBy.latched=false;player.latchedBy.latchT=0;player.latchedBy=null;}clearRun();hasRun=false;mode='dying';deathT=0;tScale=.22;burst(player.x,player.y,'blood',30,250,.9,6,'#a02428');stamp(player.x,player.y,true);shake(1);
 const theme=skinTheme(S.skin),cap=capTheme(theme),col=curSkin().glow;A.play('die'+cap);flash(.6,col);
 for(let i=0;i<2;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.55+i*.3,size:110+i*150,col:i?'#ffffff':col,ph:0,rot:0,vr:0,z:0,vz:0});
@@ -462,6 +467,34 @@ if(keys.has(bindOf('left'))||keys.has('ArrowLeft'))dx--;if(keys.has(bindOf('righ
 if(mStick){dx=mStick.dx;dy=mStick.dy;}
 const l=Math.hypot(dx,dy);
 if(l>.1){player.ddx=dx/l;player.ddy=dy/l;}else{player.ddx=Math.cos(player.dir);player.ddy=Math.sin(player.dir);}
+if(S.skill==='push'){
+  player.dashCd=st.dashCd;
+  for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.3+i*.13,size:175,col:i%2?'#ffffff':'#ffb020',ph:0,rot:0,vr:0,z:0,vz:0});
+  LT(player.x,player.y,190,1,.3);shake(.5);vib(35);A.play('boom');
+  for(const e of enemies){if(e.dead)continue;const ex=e.x-player.x,ey=e.y-player.y,d=Math.hypot(ex,ey)||1;if(d>175+e.r)continue;const nx=ex/d,ny=ey/d,f=e.isBoss?120:520;
+    e.kx+=nx*f;e.ky+=ny*f;e.stun=Math.max(e.stun||0,.6);hurtEnemy(e,25*st.dmg,'Ударная волна',nx,ny,true);
+    if(st.flame){e.burn=Math.max(e.burn||0,2.5);e.burnDmg=Math.max(e.burnDmg||0,12*st.dmg);burst(e.x,e.y,'fire',6,140,.4,3,'#ff9a3c');}}
+  for(const s of eshots){if(s.dead||s.friendly)continue;if(dist2(player.x,player.y,s.x,s.y)>175*175)continue;s.dead=true;burst(s.x,s.y,'frost',6,140,.3,3,'#9be7ff');}
+  return;
+}
+if(S.skill==='blink'){
+  const fx=player.x,fy=player.y,tx=fx+player.ddx*185,ty=fy+player.ddy*185;
+  let blocked=isWater(tx,ty)&&!isIce(tx,ty);
+  if(!blocked)eachSolid(tx,ty,player.r,()=>{blocked=true;return true;});
+  if(blocked){A.play('dry');FL(fx,fy-26,'НЕТ ПРОХОДА','#9be7ff');return;}
+  player.dashCd=st.dashCd;
+  for(const [x,y] of [[fx,fy],[tx,ty]]){
+    for(let i=0;i<3;i++)P({type:'ring',x,y,vx:0,vy:0,life:.28+i*.12,size:34+i*18,col:i%2?'#ffffff':'#b06bff',ph:0,rot:0,vr:0,z:0,vz:0});
+    burst(x,y,'ghost',12,180,.45,4,'#b06bff');LT(x,y,60,.8,.2);}
+  player.x=tx;player.y=ty;player.vx=0;player.vy=0;player.kx=0;player.ky=0;player.dashT=0;player.gt=0;player.inv=Math.max(player.inv,.25);
+  if(st.flame&&(!isWater(tx,ty)||isIce(tx,ty)))pool(tx,ty,30,2.2,'fire');
+  shake(.25);A.play('dash');return;
+}
+if(S.skill==='anchor'){
+  if(player.anchorUsed){A.play('dry');FL(player.x,player.y-26,'ЯКОРЬ ИСПОЛЬЗОВАН','#9be7ff');return;}
+  player.anchorUsed=true;player.anchorT=3;A.play('spawnCyber');FL(player.x,player.y-28,'⏳ ЯКОРЬ АКТИВЕН (3с)','#3fd6ff',true);
+  LT(player.x,player.y,100,.9,.35);burst(player.x,player.y,'frost',18,180,.7,4,'#3fd6ff');shake(.2);return;
+}
 player.dashT=.18;player.dashCd=st.dashCd;player.inv=Math.max(player.inv,.3);player.gt=0;shake(.07);A.play('dash');}
 function shoot(){if(houndSlotBlocked(houndCurrentSlot())){houndDry();return;}const w=loadoutW()[curW],s=ws[curW];archonChain();if(w.kind==='beam')return;
 if(w.kind==='microwave')return;

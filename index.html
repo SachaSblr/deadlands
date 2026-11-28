@@ -55,8 +55,11 @@
 <div class="loCard" id="loC"><span class="edit">✎</span><div class="lt">Слот 3 · Допсредства</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
 <div class="loCard" id="loSkin"><span class="edit">✎</span><div class="lt">Персонаж</div><canvas width="70" height="60"></canvas><div class="ln2">—</div></div>
 </div>
-<div class="keys" id="kDesk"><div><kbd>WASD</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>SHIFT</kbd>рывок</div><div><kbd>R</kbd>перезарядка</div><div><kbd>1–3 / Q</kbd>оружие</div><div><kbd>ESC</kbd>пауза</div></div>
-<div class="keys" id="kTouch" style="display:none"><div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd>⚡</kbd>рывок</div><div><kbd>⟳</kbd>перезарядка</div></div>
+<div class="sect">Тактический навык</div>
+<div class="seg" id="skillSeg"><button data-skill="dash">⚡ Рывок</button><button data-skill="push">💥 Волна</button><button data-skill="blink">🌀 Телепорт</button><button data-skill="anchor">⏳ Якорь</button></div>
+<div class="sh" id="skillHint"></div>
+<div class="keys" id="kDesk"><div><kbd>WASD</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>SHIFT</kbd><span id="kDashName">навык</span></div><div><kbd>R</kbd>перезарядка</div><div><kbd>1–3 / Q</kbd>оружие</div><div><kbd>ESC</kbd>пауза</div></div>
+<div class="keys" id="kTouch" style="display:none"><div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd id="kTouchDashIcon">⚡</kbd><span id="kTouchDashName">навык</span></div><div><kbd>⟳</kbd>перезарядка</div></div>
 <div class="tip" id="menuTip"></div>
 <button class="btn btnReplayTut" id="btnReplayTutMenu">🎓 Пройти обучение заново</button>
 </div>
