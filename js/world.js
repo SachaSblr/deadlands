@@ -1,4 +1,9 @@
 "use strict";
+const chunkCanvasPool = [];
+let chunkGenLeft = 1;
+const _gridH = new Float32Array(4096);
+const _gridBridge = new Uint8Array(4096);
+function recycleChunkCanvas(v){if(v&&v.g){if(chunkCanvasPool.length<40)chunkCanvasPool.push(v.g);v.g=null;}}
 function treeLeafBlobs(size,rng,style){
   const blobs=[{dx:0,dy:0,r:size*.62}];
   for(let j=0;j<4;j++){const ba=rng()*TAU,bd=size*(.18+rng()*.22),r=size*(.46+rng()*.2);blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd,r});}
@@ -72,4 +77,18 @@ function raidSpawnPoint(pad=0){
     return{x,y};
   }
   return{x:rand(-640,640),y:rand(180,470)};
+}
+function prewarmChunk(){
+  if(chunkGenLeft<=0||!player||!chunks)return;
+  const pcx=Math.floor(player.x/CH),pcy=Math.floor(player.y/CH),vx=player.vx||0,vy=player.vy||0,sp=Math.hypot(vx,vy);
+  const ux=sp>30?vx/sp:0,uy=sp>30?vy/sp:0,cand=[];
+  for(const step of[1,2]){
+    const cx=pcx+Math.round(ux*step),cy=pcy+Math.round(uy*step);
+    if(!chunks.has(cx+','+cy))cand.push([cx,cy]);
+  }
+  if(!ux&&!uy)for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1]]){
+    const cx=pcx+dx,cy=pcy+dy;
+    if(!chunks.has(cx+','+cy))cand.push([cx,cy]);
+  }
+  for(const[cx,cy]of cand){if(!chunks.has(cx+','+cy)){chunkAt(cx,cy);chunkGenLeft--;return;}}
 }

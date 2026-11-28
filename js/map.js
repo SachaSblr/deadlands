@@ -50,23 +50,30 @@ return{dist:Math.abs(v)/grad,lim:21+5*vnoise(x,y,240,seed+307),ang:Math.atan2(gy
 }
 function pathAt(x,y,h,water){if(h<=.354||water)return false;const pm=pathMetric(x,y);return pm.dist<pm.lim;}
 function bridgeAt(x,y,h,wat){
-if(h>=.354)return false;
-const pm=pathMetric(x,y,64);
-if(pm.dist>=pm.lim+4)return false;
+if(h>=.364)return false;
+const pm=pathMetric(x,y);
+if(pm.dist>=pm.lim+3)return false;
 const tx=-Math.sin(pm.ang),ty=Math.cos(pm.ang);
-const nearWat=wat||waterAt(x+tx*20,y+ty*20,heightAt(x+tx*20,y+ty*20))||waterAt(x-tx*20,y-ty*20,heightAt(x-tx*20,y-ty*20));
-if(!nearWat)return false;
-const reach=(dx,dy)=>{let seen=wat;for(let s=8;s<=260;s+=8){const ax=x+dx*s,ay=y+dy*s,w2=waterAt(ax,ay,heightAt(ax,ay));if(w2)seen=true;else if(seen)return s;}return Infinity;};
-const distA=reach(tx,ty),distB=reach(-tx,-ty);
-return distA<Infinity&&distB<Infinity&&distA+distB<=260;}
+const reach=(dx,dy)=>{
+  let seenWater=wat,water=wat,nearWater=false,bank=Infinity,shore=h>=.33?8:Infinity;
+  for(let s=8;s<=220;s+=8){
+    const ax=x+dx*s,ay=y+dy*s,ah=heightAt(ax,ay),w2=waterAt(ax,ay,ah);
+    if(w2){seenWater=true;if(s<=180)water=true;if(s<=24)nearWater=true;continue;}
+    if(seenWater&&ah>=.345){bank=s;break;}
+  }
+  return{dist:bank<Infinity?bank:((nearWater||!seenWater)?shore:Infinity),water};
+};
+const ra=reach(tx,ty),rb=reach(-tx,-ty);
+if(!(ra.water||rb.water))return false;
+return ra.dist<Infinity&&rb.dist<Infinity&&ra.dist+rb.dist<=420;}
 function isBridge(x,y){const h=heightAt(x,y);return bridgeAt(x,y,h,waterAt(x,y,h));}
 function isPath(x,y){const h=heightAt(x,y);return pathAt(x,y,h,waterAt(x,y,h));}
 function landAt(x,y,r){const d=Math.max(r*.85,18);if(heightAt(x,y)<.385||isWater(x,y))return false;
 return heightAt(x-d,y)>=.385&&heightAt(x+d,y)>=.385&&heightAt(x,y-d)>=.385&&heightAt(x,y+d)>=.385&&!isWater(x-d,y)&&!isWater(x+d,y)&&!isWater(x,y-d)&&!isWater(x,y+d);}
 function chunkAt(cx,cy){const key=cx+','+cy;let c=chunks.get(key);if(c)return c;
-const rng=mulberry32((hash2(cx,cy,seed)*4294967295)>>>0),g=document.createElement('canvas');g.width=256;g.height=256;
-const gc=g.getContext('2d');gc.scale(.5,.5);const x0=cx*CH,y0=cy*CH,objs=[],glints=[],bioC=biomeAt(x0+256,y0+256),wet=new Uint8Array(4096);
-for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,px=ix*8,py=iy*8,wx=x0+px+4,wy=y0+py+4,h=heightAt(wx,wy),bi=biomeInfo(wx,wy),b=bi.b,w=bi.w,swK=w.swamp,snowK=w.snow,pal={c:[0,1,2,3].map(i=>mixMultiHex(w,k=>BIO[k].c[i])),s:mixMultiHex(w,k=>BIO[k].s),d:mixMultiHex(w,k=>BIO[k].d)},wat=h<.33,bridge=bridgeAt(wx,wy,h,wat),pm=bridge?pathMetric(wx,wy,64):null,pm2=!wat&&h>.348?pathMetric(wx,wy):null,pathK=pm2?clamp((pm2.lim+3-pm2.dist)/7,0,1):0;
+const rng=mulberry32((hash2(cx,cy,seed)*4294967295)>>>0),g=chunkCanvasPool.pop()||document.createElement('canvas');g.width=256;g.height=256;
+const gc=g.getContext('2d');gc.setTransform(1,0,0,1,0,0);gc.globalAlpha=1;gc.globalCompositeOperation='source-over';gc.clearRect(0,0,256,256);gc.scale(.5,.5);const x0=cx*CH,y0=cy*CH,objs=[],glints=[],bioC=biomeAt(x0+256,y0+256),wet=new Uint8Array(4096);
+for(let iy=0;iy<64;iy++)for(let ix=0;ix<64;ix++){const gx=cx*64+ix,gy=cy*64+iy,px=ix*8,py=iy*8,wx=x0+px+4,wy=y0+py+4,h=heightAt(wx,wy),bi=biomeInfo(wx,wy),b=bi.b,w=bi.w,swK=w.swamp,snowK=w.snow,pal={c:[0,1,2,3].map(i=>mixMultiHex(w,k=>BIO[k].c[i])),s:mixMultiHex(w,k=>BIO[k].s),d:mixMultiHex(w,k=>BIO[k].d)},wat=h<.33,bridge=bridgeAt(wx,wy,h,wat);const gi=iy*64+ix;_gridH[gi]=h;_gridBridge[gi]=bridge?1:0;const pm=bridge?pathMetric(wx,wy):null,pm2=!wat&&h>.348?pathMetric(wx,wy):null,pathK=pm2?clamp((pm2.lim+3-pm2.dist)/7,0,1):0;
 const sandRaw=hash2(gx,gy,seed+8)<.5?'#c2b280':'#b3a374',shoreCol=mixHex(mixHex(sandRaw,'#4e4b34',swK*.85),'#b8c9d6',snowK);
 const dirtPathCol=hash2(gx,gy,seed+12)<.5?'#6b5636':'#75603c',snowPathCol=hash2(gx,gy,seed+12)<.5?'#9eb5c9':'#8da6bc',pathCol=mixHex(dirtPathCol,snowPathCol,snowK);
 const soft=mixHex(pal.c[0],pal.c[1],vnoise(wx,wy,480,seed+5)),grassCol=hash2(gx,gy,seed+5)<.35?mixHex(soft,pal.c[2],.3):soft,groundCol=mixHex(grassCol,pathCol,pathK);
@@ -80,7 +87,7 @@ else col=groundCol;
 gc.fillStyle=col;gc.fillRect(px,py,8,8);
 if(bridge){gc.save();gc.translate(px+4,py+4);gc.rotate(pm.ang);
 for(let k=-1;k<=1;k++){const oy=k*3;gc.fillStyle=hash2(gx,gy,seed+15+k)<.5?'#7d4e24':'#69401c';gc.fillRect(-5,oy-1.2,10,2.4);gc.fillStyle='#3b2412';gc.fillRect(-5,oy+1.2,10,.7);}
-if(pm.dist>pm.lim+1.5){gc.fillStyle='#4a2c11';gc.fillRect(-5,-5,1.5,10);gc.fillRect(3.5,-5,1.5,10);}
+if(pm.dist>pm.lim-1.5&&h<.348){gc.fillStyle='#4a2c11';gc.fillRect(-5,-5,1.5,10);gc.fillRect(3.5,-5,1.5,10);}
 gc.restore();}
 if(pathK>.55){const bx=px+((hash2(gx,gy,seed+13)*6)|0),by=py+((hash2(gx,gy,seed+14)*6)|0);
 gc.fillStyle=mixHex('#5c4a2e','#7d96aa',snowK);
@@ -103,12 +110,12 @@ if(!bridge&&!cold&&hash2(gx,gy,seed+9)<.035)glints.push({x:wx,y:wy,ph:hash2(gx,g
 if(!bridge&&snowK<.5&&h>=.327&&h<.343&&hash2(gx,gy,seed+24)<.14){const stems=1+((hash2(gx,gy,seed+27)*2)|0);for(let k=0;k<stems;k++){const rx=px+1+hash2(gx*3+k,gy*5,seed+25)*6,ry=py+6+hash2(gx*7+k,gy*11,seed+26)*2;
 gc.strokeStyle='#1e8449';gc.lineWidth=1.5;gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx-2,ry-8);gc.stroke();gc.strokeStyle='#27ae60';gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx+2,ry-7);gc.stroke();gc.fillStyle='#6e2c00';gc.beginPath();gc.ellipse(rx-2,ry-9,1.5,2.5,0,0,TAU);gc.fill();}}}
 if(bioC==='swamp'||biomeAt(x0+64,y0+448)==='swamp')for(let i=0;i<70;i++){const lx2=rng()*CH,ly2=rng()*CH,wx=x0+lx2,wy=y0+ly2,mi=((ly2/8)|0)*64+((lx2/8)|0);
-if(isBridge(wx,wy))continue;
-if(!wet[mi]&&heightAt(wx,wy)>=.47)continue;
+if(_gridBridge[mi])continue;
+if(!wet[mi]&&_gridH[mi]>=.47)continue;
 if(rng()<.5){gc.fillStyle='#4f6b43';gc.beginPath();gc.ellipse(lx2,ly2,rng()*7+4,rng()*4+2,rng()*TAU,0,TAU);gc.fill();gc.fillStyle='#6f8a4a';gc.beginPath();gc.ellipse(lx2-1,ly2-1,rng()*3+1,1.5,0,0,TAU);gc.fill();}
 else{gc.strokeStyle=rng()<.5?'#7f9b4a':'#9aae5c';gc.lineWidth=1.6;for(let j=0;j<randi(3,6);j++){const rx=lx2+rng()*14-7,ry=ly2+rng()*4-2;gc.beginPath();gc.moveTo(rx,ry);gc.lineTo(rx+rng()*5-2.5,ry-rng()*12-6);gc.stroke();}}}
-for(let i=0;i<26;i++){const lx2=rng()*CH,ly2=rng()*CH,wx=x0+lx2,wy=y0+ly2,hh=heightAt(wx,wy);
-if(hh<.39||isWater(wx,wy))continue;
+for(let i=0;i<26;i++){const lx2=rng()*CH,ly2=rng()*CH,wx=x0+lx2,wy=y0+ly2,mi=((ly2/8)|0)*64+((lx2/8)|0),hh=_gridH[mi];
+if(hh<.39||(hh<.33&&!_gridBridge[mi]))continue;
 const b=biomeAt(wx,wy),roll=rng();
 if(b==='autumn'&&roll<.5){gc.fillStyle=choice(['#b06a28','#c47a2e','#a85f20']);gc.save();gc.translate(lx2,ly2);gc.rotate(rng()*TAU);gc.fillRect(-3,-1.5,6,3);gc.restore();}
 else if(b==='snow'&&roll<.5){gc.strokeStyle='#8a7a66';gc.lineWidth=1;gc.beginPath();gc.moveTo(lx2-3,ly2+2);gc.lineTo(lx2,ly2-1);gc.lineTo(lx2+3,ly2-3);gc.stroke();}
@@ -163,7 +170,9 @@ const lx=x0+40+rng()*(CH-80),ly=y0+40+rng()*(CH-80);
 if(rng()<.12||(isPath(lx,ly)&&rng()<.45))place('lamp',8,{x:lx,y:ly});
 if(bioC==='autumn'||biomeAt(x0+448,y0+64)==='autumn')for(let i=0;i<randi(3,6);i++)if(rng()<.65)place('leafpile',14+rng()*8);
 c={g,objs,glints,cx,cy,swampy:bioC==='swamp'};chunks.set(key,c);
-if(chunks.size>62){const ax=Math.floor(cam.x/CH),ay=Math.floor(cam.y/CH);for(const[k,v]of chunks)if(!v.dirty&&Math.max(Math.abs(v.cx-ax),Math.abs(v.cy-ay))>3)chunks.delete(k);}
+const vz=Math.max(.35,ZOOM),visX=Math.ceil((W/vz)/CH+3),visY=Math.ceil((H/vz)/CH+3),maxChunks=Math.max(96,visX*visY+32);
+if(chunks.size>maxChunks){const ax=Math.floor(cam.x/CH),ay=Math.floor(cam.y/CH),keepX=Math.ceil((W/vz)/(2*CH))+2,keepY=Math.ceil((H/vz)/(2*CH))+2;
+for(const[k,v]of chunks)if(!v.dirty&&(Math.abs(v.cx-ax)>keepX||Math.abs(v.cy-ay)>keepY)){recycleChunkCanvas(v);chunks.delete(k);}}
 return c;}
 function eachSolid(x,y,r,fn){const x1=Math.floor((x-r)/CH),x2=Math.floor((x+r)/CH),y1=Math.floor((y-r)/CH),y2=Math.floor((y+r)/CH);
 for(let cx=x1;cx<=x2;cx++)for(let cy=y1;cy<=y2;cy++){const c=chunkAt(cx,cy);

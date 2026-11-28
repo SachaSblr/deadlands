@@ -358,8 +358,11 @@ for(const e of enemies){
     const mv=Math.hypot(p.vx,p.vy)>20?Math.atan2(p.vy,p.vx):rand(0,TAU);
     const a=mv+rand(-1.05,1.05),d=rand(760,950);
     const nx=p.x+Math.cos(a)*d,ny=p.y+Math.sin(a)*d;
-    let bl=false;eachSolid(nx,ny,e.r+6,()=>{bl=true;return true;});
-    if(!bl){e.x=nx;e.y=ny;e.kx=0;e.ky=0;e.smx=undefined;e.smy=undefined;}
+    const ccx=Math.floor(nx/CH),ccy=Math.floor(ny/CH);
+    if(chunks.has(ccx+','+ccy)&&landAt(nx,ny,e.r+6)){
+      let bl=false;eachSolid(nx,ny,e.r+6,()=>{bl=true;return true;});
+      if(!bl){e.x=nx;e.y=ny;e.kx=0;e.ky=0;e.smx=undefined;e.smy=undefined;}
+    }
   }
 }
 for(const v of vorts){v.life-=wdt;
@@ -572,7 +575,7 @@ pickups=pickups.filter(k=>!k.dead);
   for(const L of lights)L.t+=dt;lights=lights.filter(L=>L.t<L.dur);
   updateParts(wdt);ambient(wdt);
   if(play&&runTut)updateCombatTutorial();
-
+  if(mode==='play'&&!isRaidRun()&&chunkGenLeft>0)prewarmChunk();
 }
 const OV={hub:$safe('hub'),pause:$safe('ovPause'),upgrade:$safe('ovUpgrade'),over:$safe('ovOver')};
 let toastT=null;
@@ -1488,7 +1491,7 @@ addEventListener('blur',()=>{if(document.hidden)A.suspend();});
 addEventListener('focus',audioOnForeground);
 addEventListener('online',pingOnline);
 let last=performance.now(),lastMenuDraw=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+function frame(now){chunkGenLeft = 1;const dt=Math.min(.05,(now-last)/1000);last=now;
   try{
     step(dt);
     if(mode!=='menu'||menuTab==='play'||now-lastMenuDraw>=150){draw();lastMenuDraw=now;}

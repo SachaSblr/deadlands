@@ -1839,6 +1839,12 @@ const cx1=Math.floor(L/CH),cx2=Math.floor(R/CH),cy1=Math.floor(T/CH),cy2=Math.fl
 ctx.imageSmoothingEnabled=false;const vis=[],raid=isRaidRun();
 for(let cx=cx1;cx<=cx2;cx++)for(let cy=cy1;cy<=cy2;cy++){
   if(raid&&(cx<-4||cx>3||cy<-4||cy>3))continue;
+  const ck=cx+','+cy;
+  if(!chunks.has(ck)&&chunkGenLeft<=0){
+    if(!raid){ctx.fillStyle=BIO[biomeAt(cx*CH+256,cy*CH+256)].c[0];ctx.fillRect(cx*CH,cy*CH,CH,CH);}
+    continue;
+  }
+  if(!chunks.has(ck))chunkGenLeft--;
   const c=chunkAt(cx,cy);vis.push(c);if(!raid)ctx.drawImage(c.g,cx*CH,cy*CH,CH,CH);
 }
 ctx.imageSmoothingEnabled=true;if(raid)drawRaidFloor(L,R,T,B);
