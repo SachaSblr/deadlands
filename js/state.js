@@ -9,7 +9,7 @@ const KEY='deadlands_arsenal_v2';
 const isFirstLaunch = !localStorage.getItem(KEY) && !localStorage.getItem('deadlands_arsenal_v1');
 let detectedCountry = localStorage.getItem('dl_country') || '';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
-const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',adminAuth:false,account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{}},loadout:['pistol','smg','bat'],skin:'survivor',skill:'dash',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,vibrate:true,quality:'high',difficulty:'normal',speed:1,binds:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dash:'ShiftLeft',reload:'KeyR',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',nextW:'KeyQ',pause:'Escape'},touchLayout:{scale:1,alpha:.92,dash:null,reload:null,bar:null}},records:[],outbox:[],friendCodes:{},favWeapons:[]});
+const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',adminAuth:false,account:{xp:0,level:1,kills:0,bosses:0,games:0,shots:0,hits:0,bestScore:0,bestWave:0,bestTime:0,totalTime:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{},unlockedSkills:{}},loadout:['pistol','smg','bat'],skin:'survivor',skill:'dash',tutDone:false,settings:{sound:true,volume:.8,shake:true,dmg:true,vibrate:true,quality:'high',difficulty:'normal',speed:1,binds:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dash:'ShiftLeft',reload:'KeyR',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',nextW:'KeyQ',pause:'Escape'},touchLayout:{scale:1,alpha:.92,dash:null,reload:null,bar:null}},records:[],outbox:[],friendCodes:{},favWeapons:[]});
 const SLOT3_DEFAULT='bat';
 const maxAmmoRes = w => w.kind === 'nade' ? 25 : magSize(w) * 18;
 function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
@@ -19,7 +19,7 @@ try{const raw=localStorage.getItem(KEY)||localStorage.getItem('deadlands_arsenal
 S.settings.binds=Object.assign({},defS.binds,(d.settings&&d.settings.binds)||{});S.settings.touchLayout=Object.assign({},defS.touchLayout,(d.settings&&d.settings.touchLayout)||{});
 for(const k in defS.binds)if(typeof S.settings.binds[k]!=='string')S.settings.binds[k]=defS.binds[k];
 for(const k of ['dash','reload','bar']){const v=S.settings.touchLayout[k];if(v!==null&&(!v||typeof v.x!=='number'||typeof v.y!=='number'))S.settings.touchLayout[k]=null;}
-S.settings.touchLayout.scale=clamp(+S.settings.touchLayout.scale||1,.75,1.45);S.settings.touchLayout.alpha=clamp(+S.settings.touchLayout.alpha||.92,.4,1);S.account.byWeapon=S.account.byWeapon||{};S.account.byEnemy=S.account.byEnemy||{};S.account.ach=S.account.ach||{};S.account.skinsPlayed=S.account.skinsPlayed||{};if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=defSave().profiles;if(!S.profiles.some(p=>p.id===S.pid))S.pid=S.profiles[0].id;if(!Array.isArray(S.records))S.records=[];if(!Array.isArray(S.outbox))S.outbox=[];if(!Array.isArray(S.favWeapons))S.favWeapons=[];S.friendCodes=S.friendCodes||{};S.skill=SKILL_MAP[S.skill]?S.skill:'dash';S.loadout=normalizeLoadout(S.loadout);}}catch(e){}
+S.settings.touchLayout.scale=clamp(+S.settings.touchLayout.scale||1,.75,1.45);S.settings.touchLayout.alpha=clamp(+S.settings.touchLayout.alpha||.92,.4,1);S.account.byWeapon=S.account.byWeapon||{};S.account.byEnemy=S.account.byEnemy||{};S.account.ach=S.account.ach||{};S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.unlockedSkills=S.account.unlockedSkills||{};if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=defSave().profiles;if(!S.profiles.some(p=>p.id===S.pid))S.pid=S.profiles[0].id;if(!Array.isArray(S.records))S.records=[];if(!Array.isArray(S.outbox))S.outbox=[];if(!Array.isArray(S.favWeapons))S.favWeapons=[];S.friendCodes=S.friendCodes||{};S.skill=SKILL_MAP[S.skill]&&skillUnlocked(SKILL_MAP[S.skill])?S.skill:'dash';S.loadout=normalizeLoadout(S.loadout);}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const RUN_KEY='deadlands_active_run_v1',USED_KEY='deadlands_used_runs_v1';
 let activeRunId='';
@@ -37,7 +37,7 @@ function loadRun(){try{const raw=localStorage.getItem(RUN_KEY);if(!raw)return fa
 const d=JSON.parse(raw);if(!d||!d.run||!d.p||d.pid!==S.pid||!d.rid||isRunDead(d.rid)){localStorage.removeItem(RUN_KEY);return false;}
 activeRunId=d.rid;seed=d.seed||randi(0,1e9);chunks.clear();clearField();
 build={};if(d.build)for(const u of UPG){const v=Math.floor(Number(d.build[u.id])||0);if(v>0)build[u.id]=clamp(v,1,u.max);}
-S.skill=SKILL_MAP[d.skill]?d.skill:(SKILL_MAP[S.skill]?S.skill:'dash');
+const runSkill=SKILL_MAP[d.skill]||SKILL_MAP[S.skill];S.skill=runSkill&&skillUnlocked(runSkill)?runSkill.id:'dash';
 st={};recalc();
 const runLoadout=normalizeLoadout(d.loadout);
 if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
@@ -53,11 +53,11 @@ try{d.resumes=resCnt;d.run.score=safeScore;localStorage.setItem(RUN_KEY,JSON.str
 for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=player.x;cam.y=player.y;tScale=1;hitStop=0;slowT=0;hasRun=true;buildSlots();return true;}catch(e){return false;}}
 
-const profName=()=>{const p=S.profiles.find(p=>p.id===S.pid);return p?p.name:'Игрок';};
+function profName(){const p=Array.isArray(S.profiles)?S.profiles.find(p=>p.id===S.pid):null;return p?p.name:'Игрок';}
 const currentPlayerKey=()=>getDeviceId()+'_'+S.pid;
 function vib(ms){if(S.settings.vibrate&&typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')try{navigator.vibrate(ms);}catch(e){}}
-const isAdminName=n=>String(n||'').trim().toLowerCase()==='admin';
-const isAdmin=()=>isAdminName(profName())&&!!S.adminAuth;
+function isAdminName(n){return String(n||'').trim().toLowerCase()==='admin';}
+function isAdmin(){return isAdminName(profName())&&!!S.adminAuth;}
 const isAdminKey=key=>S.profiles.some(p=>isAdminName(p.name)&&String(key||'').endsWith('_'+p.id));
 const isRatingBlocked=(key)=>isAdmin()||isAdminName(profName())||(key?isAdminKey(key):false);
 let adminState={god:false,freezeEnemies:false,zoomMul:1};
@@ -295,7 +295,7 @@ function updatePending(){const n=S.outbox.length,p=$('lbPending');if(!p)return;
 let W=0,H=0,DPR=1,ZOOM=1,uiS=1,mode='menu',scr=null,menuTab='play',hasRun=false,lbF='all',arsF='all';
 let seed=1,chunks=new Map(),cam={x:0,y:0},trauma=0,shX=0,shY=0,flashFx=0,flashCol='#fff';
 let wTime=rand(0,200),tScale=1,hitStop=0,slowT=0,deathT=0;
-let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],iceHoles=[],icePatches=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[];
+let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],iceHoles=[],icePatches=[],domes=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[];
 let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false;
 let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
 let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;

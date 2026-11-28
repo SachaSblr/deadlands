@@ -62,9 +62,11 @@ const isSlot3Weapon=w=>!!w&&(w.cls==='melee'||w.cls==='grenade'||w.cls==='specia
 const DIFFS={easy:{label:'Лёгкая',dmg:.6,hp:.8,budget:.8,score:.8,hint:'Враги слабее, урон по вам ×0.6'},normal:{label:'Обычная',dmg:1,hp:1,budget:1,score:1,hint:'Классический баланс выживания'},night:{label:'Кошмар',dmg:1.35,hp:1.3,budget:1.3,score:1.5,hint:'Толпы больше, урон выше · счёт ×1.5'}};
 const SKILLS=[
   {id:'dash',name:'Рывок',icon:'⚡',cd:1.5,desc:'Быстрый рывок с неуязвимостью на 0.3 с.'},
-  {id:'push',name:'Ударная волна',icon:'💥',cd:6.5,desc:'Отбрасывает врагов по кругу (175 px), оглушает и сбивает снаряды (КД 6.5 с).'},
-  {id:'blink',name:'Телепорт',icon:'🌀',cd:2.8,desc:'Мгновенный скачок сквозь врагов на 185 px с неуязвимостью 0.25 с.'},
-  {id:'anchor',name:'Временной якорь',icon:'⏳',cd:0,desc:'1 раз за бой: даёт 3 с защиты от смерти (воскрешает с 35% HP). Если не убили — заряд сгорает.'}
+  {id:'push',name:'Ударная волна',icon:'💥',cd:6.5,desc:'Отбрасывает врагов по кругу (175 px), оглушает и сбивает снаряды (КД 6.5 с).',reqWeapons:['bat','hammer','shield'],reqKills:150},
+  {id:'blink',name:'Телепорт',icon:'🌀',cd:5.2,desc:'Мгновенный скачок сквозь врагов на 185 px с неуязвимостью 0.25 с (КД 5.2 с).',reqWeapons:['grav','blackhole','boomerang'],reqKills:200},
+  {id:'anchor',name:'Временной якорь',icon:'⏳',cd:0,desc:'1 раз за бой: даёт 3 с защиты от смерти (воскрешает с 35% HP). Если не убили — заряд сгорает.',reqWeapons:['nova','beam'],reqKills:400,reqBoss:5},
+  {id:'dome',name:'Энергокупол',icon:'🛡',cd:9.0,desc:'Ставит на 3.5 с купол (105 px): блокирует вражеские снаряды и даёт +25% скорострельности внутри.',reqWeapons:['shield','plasma'],reqKills:300},
+  {id:'emp',name:'ЭМИ-импульс',icon:'🧲',cd:7.5,desc:'Электроимпульс (210 px): сбивает тараны/замахи врагов, оглушает на 1.3 с и бьёт по воде.',reqWeapons:['tesla','rail'],reqKills:250}
 ];
 const SKILL_MAP={};SKILLS.forEach(s=>SKILL_MAP[s.id]=s);
 const curSkill=()=>SKILL_MAP[S.skill]||SKILLS[0];
@@ -114,6 +116,18 @@ const xpNeed=l=>60+28*l+3.5*l*l,curSkin=()=>SMAP[S.skin]||SKINS[0];
 function wUnlocked(w){if(isAdmin())return true;return S.account.level>=w.lvl&&S.account.bosses>=(w.boss||0);}
 function skUnlocked(s){if(isAdmin())return true;return S.account.level>=s.lvl&&S.account.kills>=(s.kills||0)&&S.account.bosses>=(s.boss||0);}
 function reqText(o){const p=[];if(o.lvl)p.push('ур. '+o.lvl);if(o.kills)p.push(o.kills+' убийств');if(o.boss)p.push(o.boss+' босса');return p.join(' · ');}
+function skillProgress(sk){const byWeapon=S.account.byWeapon||{};let cur=0;
+for(const id of sk.reqWeapons||[]){const w=WMAP[id];if(w)cur+=Number(byWeapon[w.name]||0);}
+return {cur,need:sk.reqKills||0,bossCur:Number(S.account.bosses||0),bossNeed:sk.reqBoss||0};}
+function skillUnlocked(sk){if(!sk)return false;if(isAdmin())return true;if(!sk.reqKills)return true;const p=skillProgress(sk);
+return p.cur>=sk.reqKills&&(!sk.reqBoss||p.bossCur>=sk.reqBoss);}
+function skillReqText(sk){if(!sk||!sk.reqKills)return 'открыт сразу';const p=skillProgress(sk);
+const names=(sk.reqWeapons||[]).map(id=>WMAP[id]?WMAP[id].name:id);
+const list=names.length>1?names.slice(0,-1).join(', ')+' или '+names[names.length-1]:names[0]||'';
+return p.cur+' / '+p.need+' уб. ('+list+')'+(p.bossNeed?' · '+p.bossCur+' / '+p.bossNeed+' боссов':'');}
+function checkSkillUnlocks(){if(isAdmin())return;const a=S.account;a.unlockedSkills=a.unlockedSkills||{};
+for(const sk of SKILLS){if(!sk.reqKills||!skillUnlocked(sk)||a.unlockedSkills[sk.id])continue;
+a.unlockedSkills[sk.id]=1;save();A.play('unlock');toast('⚡ Открыт тактический навык: '+sk.name,3.5);}}
 function addXp(n){const a=S.account;a.xp+=Math.round(n);let ups=0,q=[];
 while(a.xp>=xpNeed(a.level)){a.xp-=xpNeed(a.level);a.level++;ups++;
 WEAPONS.filter(w=>w.lvl===a.level&&!w.boss).forEach(w=>q.push('🔓 Оружие: '+w.name));

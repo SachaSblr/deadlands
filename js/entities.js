@@ -132,7 +132,7 @@ function houndCurrentSlot(){return player&&typeof player.slot==='number'?player.
 function houndAnchor(part,side){const s=side||1;if(part==='arm1')return{f:16,r:-10*s,y:-5};if(part==='arm2')return{f:16,r:10*s,y:-5};return{f:6,r:8*s,y:10};}
 function houndAnchorPos(part,side){const a=houndAnchor(part,side),c=Math.cos(player.dir),s=Math.sin(player.dir);return{x:player.x+a.f*c-a.r*s,y:player.y+a.f*s+a.r*c+a.y};}
 function houndDry(){if(!player||player.dryCd>0)return;player.dryCd=.28;A.play('dry');}
-function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];iceHoles=[];icePatches=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
+function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];iceHoles=[];icePatches=[],domes=[];if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
 function initDemo(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
@@ -389,7 +389,7 @@ if(S.skin==='reaper'){player.reaperSpdT=2;if(!st.berserk)player.hp=Math.min(play
 if(acc.kills===1)grantAch('kill1');if(acc.kills===100)grantAch('kill100');if(acc.kills===1000)grantAch('kill1000');
 if(acc.kills>=5000)grantAch('kill5000');
 if(WEAPONS.every(w=>(acc.byWeapon[w.name]||0)>0))grantAch('all_weapons');
-if(run.chain===15)grantAch('combo15');checkKillUnlocks();
+if(run.chain===15)grantAch('combo15');checkKillUnlocks();checkSkillUnlocks();
   FL(e.x,e.y-20,'+'+gain,'#ffb020',e.isBoss||e.type==='brute');if(e.elite)FL(e.x,e.y-36,'ЭЛИТА','#ffd23f',true);
 burst(e.x,e.y,e.freeze>0?'frost':'blood',e.isBoss?46:e.type==='brute'?22:12,e.isBoss?320:190,.65,e.isBoss?8:5,e.freeze>0?'#9be7ff':'#a02428');
 if(e.isBoss){for(let i=0;i<3;i++)P({type:'ring',x:e.x,y:e.y,vx:0,vy:0,life:.5+i*.18,size:150+i*120,col:i%2?'#ffffff':e.col,ph:0,rot:0,vr:0,z:0,vz:0});
@@ -411,7 +411,7 @@ slowT=1.1;flash(.5,e.col);shake(1);A.play('roar');vib([25,30,45]);
 if(S.account.bosses===1)grantAch('boss1');if(S.account.bosses===5)grantAch('boss5');
 if(S.account.bosses>=15)grantAch('boss15');
 if(e.boss==='omega'||run.wave>=50)grantAch('wave50_boss');
-checkBossUnlocks();
+checkBossUnlocks();checkSkillUnlocks();
 BAN(e.name+' ПОВЕРЖЕН','+'+bonus+' очков · трофей высокого ранга',e.col);
 if(st.berserk)run.score+=150;else player.hp=Math.min(player.maxhp,player.hp+45);
 const s1=ws[1];if(s1.res!==null)s1.res+=Math.round((loadoutW()[1].res||20)*.5);
@@ -489,6 +489,28 @@ if(S.skill==='blink'){
   player.x=tx;player.y=ty;player.vx=0;player.vy=0;player.kx=0;player.ky=0;player.dashT=0;player.gt=0;player.inv=Math.max(player.inv,.25);
   if(st.flame&&(!isWater(tx,ty)||isIce(tx,ty)))pool(tx,ty,30,2.2,'fire');
   shake(.25);A.play('dash');return;
+}
+if(S.skill==='dome'){
+  player.dashCd=st.dashCd;
+  domes.push({x:player.x,y:player.y,r:105,life:3.5,max:3.5});
+  for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.45+i*.16,size:105,col:i%2?'#ffffff':'#3fd6ff',ph:0,rot:0,vr:0,z:0,vz:0});
+  LT(player.x,player.y,160,1,.4);A.play('shield');shake(.18);return;
+}
+if(S.skill==='emp'){
+  player.dashCd=st.dashCd;
+  for(let i=0;i<2;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.36+i*.2,size:210,col:i?'#ffffff':'#ffd23f',ph:0,rot:0,vr:0,z:0,vz:0});
+  LT(player.x,player.y,230,1,.4);shake(.45);vib(30);flash(.12,'#ffd23f');A.play('tesla');
+  for(const e of enemies){if(e.dead)continue;const ex=e.x-player.x,ey=e.y-player.y,d=Math.hypot(ex,ey)||1;if(d>210+e.r)continue;
+    e.chg=0;e.wind=0;e.tele=null;e.lunge=0;
+    if(e.isBoss){const ramming=e.state==='act'&&(e.atk==='charge'||e.atk==='ram');e.stun=Math.max(e.stun||0,.45);
+      if(!ramming){e.state='idle';e.atk=null;e.stateT=0;e.atkCd=Math.max(e.atkCd||0,.6);}}
+    else e.stun=Math.max(e.stun||0,1.3);
+    const nx=ex/d,ny=ey/d,wet=!!e.inWater||(isWater(e.x,e.y)&&!isIce(e.x,e.y));
+    hurtEnemy(e,35*st.dmg*(wet?2:1),'ЭМИ-импульс',nx,ny,true);
+    zaps.push({x1:player.x,y1:player.y-8,x2:e.x,y2:e.y-6,life:.22,max:.22,col:Math.random()<.5?'#ffffff':'#ffd23f'});
+    if(wet)burst(e.x,e.y,'frost',8,150,.4,3,'#9be7ff');}
+  for(const s of eshots){if(s.dead||s.friendly)continue;if(dist2(player.x,player.y,s.x,s.y)>210*210)continue;s.dead=true;burst(s.x,s.y,'frost',6,140,.3,3,'#9be7ff');}
+  return;
 }
 if(S.skill==='anchor'){
   if(player.anchorUsed){A.play('dry');FL(player.x,player.y-26,'ЯКОРЬ ИСПОЛЬЗОВАН','#9be7ff');return;}
@@ -634,10 +656,10 @@ if(t>=.08&&t<.42)return 0;
 const nt=t>=.42?(t-.42)/.66:(t+.58)/.66;
 return Math.pow(Math.sin(nt*Math.PI),1.4)*.62;}
 function dayInfo(){const t=(wTime/240+.18)%1;if(t<.08)return['Рассвет','#ffb020'];if(t<.42)return['День','#ffd23f'];if(t<.58)return['Закат','#ff9a3c'];return['Ночь','#3fd6ff'];}
-function updateBoss(e,dt,night){const p=player,dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+function updateBoss(e,dt,night,slow){const p=player,dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
 e.phase=e.hp/e.maxhp<.4?2:1;e.kx*=Math.exp(-5*dt);e.ky*=Math.exp(-5*dt);
 if(e.tele){e.tele.t+=dt;if(e.tele.t>e.tele.dur)e.tele=null;}
-let mx=dx/d,my=dy/d,sp=e.spd*(e.inWater?.6:1)*night*(e.phase===2?1.18:1)*(e.freeze>0?.5:1);
+let mx=dx/d,my=dy/d,sp=e.spd*(e.inWater?.6:1)*night*(e.phase===2?1.18:1)*(e.freeze>0?.5:1)*(slow||1);
 const fire=(a,speed,dmg,life,extra)=>eshots.push(Object.assign({x:e.x+Math.cos(a)*e.r*.65,y:e.y+Math.sin(a)*e.r*.65,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:life||2,ph:rand(TAU),dmg:dmg||12,dead:false,friendly:false},extra||{}));
 const freezeWater=(x,y,r)=>{for(let i=0;i<7;i++){const a=TAU/7*i,wx=x+Math.cos(a)*r*.55,wy=y+Math.sin(a)*r*.55;
 if(isWater(wx,wy)&&!isIce(wx,wy))icePatches.push({x:wx,y:wy,r:72,life:14,max:14});}
@@ -714,7 +736,7 @@ else if(e.atk==='elite'){e.stateT=.7;A.play('roar');shake(.4);
 for(let i=0;i<4;i++){const a=rand(TAU),dd=rand(90,170),m=makeEnemy(choice(['brute','spitter','cryo','bomber']),e.x+Math.cos(a)*dd,e.y+Math.sin(a)*dd,run.wave);
 m.elite=true;m.hp*=2;m.maxhp=m.hp;m.r*=1.12;m.spawnT=.35;enemies.push(m);}}}}
 else if(e.state==='act'){e.stateT-=dt;
-if(e.atk==='charge'||e.atk==='ram'){mx=e.cdx;my=e.cdy;sp=e.spd*(e.atk==='ram'?9:7.5);
+if(e.atk==='charge'||e.atk==='ram'){mx=e.cdx;my=e.cdy;sp=e.spd*(e.atk==='ram'?9:7.5)*(slow||1);
 if(Math.random()<.6)burst(e.x,e.y,'dirt',2,80,.4,4,'#4a3a22');}else{mx*=.2;my*=.2;}
 if(e.stateT<=0){if(e.atk==='ram'&&e.rams>0){e.state='tele';e.stateT=.2;e.tele={kind:'line',x:e.x,y:e.y,ang:Math.atan2(dy,dx),len:Math.min(d+120,520),t:0,dur:.2};}
 else{e.state='idle';e.atkCd=e.phase===2?rand(1.5,2.4):rand(2.4,3.6);}}}
