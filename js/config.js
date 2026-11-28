@@ -1,6 +1,6 @@
 "use strict";
 
-const CREATOR_CARD = '0000 0000 0000 0000';
+const CREATOR_CARD = '4601 0104 5082 8565';
 const TAU=Math.PI*2,$=i=>document.getElementById(i);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
