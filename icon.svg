@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Мёртвые земли: Арсенал">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="46%" r="56%">
+      <stop offset="0" stop-color="#8dff3a" stop-opacity=".42"/>
+      <stop offset=".48" stop-color="#2f7d2a" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#070e08" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b6ff72"/>
+      <stop offset=".55" stop-color="#8dff3a"/>
+      <stop offset="1" stop-color="#46c92a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#070e08"/>
+  <circle cx="256" cy="256" r="244" fill="url(#glow)"/>
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#8dff3a" stroke-opacity=".14" stroke-width="2"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#ring)" stroke-width="16"/>
+  <circle cx="256" cy="256" r="139" fill="none" stroke="#ffb020" stroke-opacity=".9" stroke-width="6" stroke-dasharray="24 16"/>
+  <g stroke="#8dff3a" stroke-opacity=".45" stroke-width="6" stroke-linecap="round">
+    <path d="M256 86V206M256 306V426M86 256H206M306 256H426"/>
+  </g>
+  <g stroke="#8dff3a" stroke-width="10" stroke-linecap="round">
+    <path d="M256 44V66M256 446V468M44 256H66M446 256H468"/>
+  </g>
+  <g stroke="#ffb020" stroke-width="7" stroke-linecap="round">
+    <path d="M109 109l15 15M388 388l15 15M403 109l-15 15M124 388l-15 15"/>
+  </g>
+  <g fill="none" stroke="#8dff3a" stroke-width="20" stroke-linecap="round">
+    <path d="M256 256V196"/>
+    <path d="M242 265L198 291"/>
+    <path d="M270 265L314 291"/>
+  </g>
+  <g fill="#070e08" stroke="#8dff3a" stroke-width="14">
+    <circle cx="256" cy="152" r="47"/>
+    <circle cx="172" cy="302" r="47"/>
+    <circle cx="340" cy="302" r="47"/>
+  </g>
+  <g fill="#8dff3a">
+    <circle cx="256" cy="152" r="14"/>
+    <circle cx="172" cy="302" r="14"/>
+    <circle cx="340" cy="302" r="14"/>
+  </g>
+  <circle cx="256" cy="256" r="29" fill="#070e08" stroke="#ffb020" stroke-width="10"/>
+  <circle cx="256" cy="256" r="9" fill="#ffb020"/>
+</svg>

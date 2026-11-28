@@ -59,6 +59,10 @@ if(runMode==='raid'){
     if(raidFloor.hostage&&savedHostage){raidFloor.hostage.x=Number(savedHostage.x)||raidFloor.hostage.x;raidFloor.hostage.y=Number(savedHostage.y)||raidFloor.hostage.y;raidFloor.hostage.rescued=!!savedHostage.rescued;}
     raidFloor.cleared=!!(d.raidFloor&&d.raidFloor.cleared);
     raidFloor.lift.open=raidFloor.cleared&&(!raidFloor.hostage||raidFloor.hostage.rescued);
+    if(d.raidFloor&&d.raidFloor.cleared===true){
+      enemies=[];run.boss=null;raidFloor.cleared=true;
+      raidFloor.lift.open=!raidFloor.final||!!(raidFloor.hostage&&raidFloor.hostage.rescued);
+    }
   }
 }else{for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);}
 resetW();if(Array.isArray(d.ws))d.ws.forEach((w,i)=>{if(ws[i]&&w){const cfg=loadoutW()[i];ws[i].ammo=clamp(Math.floor(Number(w.ammo)||0),0,magSize(cfg));if(ws[i].res!==null)ws[i].res=clamp(Math.floor(Number(w.res)||0),0,maxAmmoRes(cfg));ws[i].rel=clamp(Number(w.rel)||0,0,Math.max(300,(cfg.rel||0)*(st.rel||1)));ws[i].cd=clamp(Number(w.cd)||0,0,Math.max(10,(cfg.cd||0)*(st.rof||1)));}});

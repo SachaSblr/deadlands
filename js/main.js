@@ -1231,7 +1231,9 @@ save();$safe('oBadge').classList.toggle('show',rec);
   else if(run.raidHappy){ot.textContent='🏆 ХЭППИ-ЭНД! МИССИЯ ВЫПОЛНЕНА';ot.className='pt acid';ot.style.color='#8dff3a';}
   else{ot.textContent=run.raidWon?'ЗДАНИЕ ЗАЧИЩЕНО':'ВЫ ПОГИБЛИ';ot.className='pt '+(run.raidWon?'acid':'red');ot.style.color='';}
 }
-$safe('oScore').textContent=run.score;$safe('oKills').textContent=run.kills;$safe('oWave').textContent=run.wave;$safe('oBoss').textContent=run.bosses;
+$safe('oScore').textContent=run.score;$safe('oKills').textContent=run.kills;
+  const ow=$safe('oWave');ow.textContent=run.wave;const owl=ow.previousElementSibling;if(owl)owl.textContent=run.mode==='raid'?'Этаж':'Волна';
+  $safe('oBoss').textContent=run.bosses;
 $safe('oTime').textContent=fmtTime(run.time);$safe('oAcc').textContent=(run.shots>0?Math.min(100,Math.round(run.hits/run.shots*100)):0)+'%';
 $safe('oCombo').textContent='×'+run.maxChain;$safe('oXp').textContent='+'+run.xp+' XP · уровень аккаунта '+a.level;
 $safe('oChips').innerHTML=chipsHTML();showScreen('over');
@@ -1415,7 +1417,7 @@ $safe('btnPauseSettings').onclick=()=>{A.play('click');mode='menu';showScreen('h
 $safe('btnPauseMenu').onclick=()=>{A.play('click');gotoMenu();};
 $safe('btnAgain').onclick=()=>{A.play('click');startGame();};
 $safe('btnShareRun').onclick=async()=>{if(!run)return;
-  const text='☣ Мёртвые земли: Арсенал · Счёт: '+Math.round(run.score)+' · Волна: '+run.wave+' · Убийств: '+run.kills+' · Персонаж: '+curSkin().name+' · Время: '+fmtTime(run.time);
+  const text='☣ Мёртвые земли: Арсенал · Счёт: '+Math.round(run.score)+' · '+(run.mode==='raid'?'Этаж: ':'Волна: ')+run.wave+' · Убийств: '+run.kills+' · Персонаж: '+curSkin().name+' · Время: '+fmtTime(run.time);
   try{
     if(navigator.share){await navigator.share({title:'Мёртвые земли: Арсенал',text});A.play('up');toast('📤 Результат отправлен',2);return;}
     if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast('📋 Результат скопирован в буфер обмена',2.4);A.play('up');return;}
@@ -1463,3 +1465,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
   if(mode!=='menu'||menuTab==='play'||now-lastMenuDraw>=150){draw();lastMenuDraw=now;}
   syncHUD();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
