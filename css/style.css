@@ -368,6 +368,19 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .chip{display:flex;align-items:center;gap:5px;background:var(--s1);border:1px solid var(--ln2);border-radius:9px;padding:4px 9px;font-size:11px;font-weight:700;color:var(--mut)}
 .chip b{color:var(--acid)}
 .admin-tb{color:#ffd23f}
+.safe-pn{position:relative;width:min(360px,94vw);text-align:center;border-color:rgba(255,210,63,.55);box-shadow:0 26px 90px rgba(0,0,0,.7),0 0 26px rgba(255,210,63,.13)}
+.safe-display{font-family:var(--disp);font-size:25px;letter-spacing:5px;color:var(--acid);text-shadow:0 0 14px rgba(141,255,58,.35);background:var(--s1);border:1px solid var(--ln2);border-radius:12px;padding:11px 6px;margin-top:10px;user-select:text}
+.safe-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.safe-keys button{height:48px;border-radius:12px;border:1px solid var(--ln2);background:var(--s3);color:var(--tx);font-family:var(--disp);font-size:20px;font-weight:800;cursor:pointer;transition:.15s}
+.safe-keys button:hover{border-color:var(--amber);box-shadow:0 0 16px rgba(255,176,32,.25);transform:translateY(-1px)}
+.safe-keys .del{color:#ff8a70}.safe-keys .ok{color:#07120a;background:linear-gradient(135deg,#74dc2e,#48a01c);border-color:#8dff3a}
+.letter-pn{position:relative;width:min(560px,94vw);border-color:rgba(255,210,63,.5);box-shadow:0 26px 90px rgba(0,0,0,.75),0 0 30px rgba(255,210,63,.12)}
+.letter-card{position:relative;padding:24px 22px 20px;border-radius:16px;background:linear-gradient(160deg,rgba(255,210,63,.09),rgba(10,19,12,.2));border:1px solid rgba(255,210,63,.28);text-align:center}
+.letter-card::before{content:"";position:absolute;inset:7px;border:1px dashed rgba(255,210,63,.28);border-radius:12px;pointer-events:none}
+.letter-mark{font-size:38px;line-height:1;filter:drop-shadow(0 0 14px rgba(255,176,32,.55))}
+.letter-text{font-size:13.5px;line-height:1.65;color:var(--tx);margin:12px 4px 16px;text-align:left}
+.creator-card-row{display:flex;justify-content:center;margin:10px 0}
+#creatorCardText{font-family:var(--disp);font-size:18px;letter-spacing:2px;color:var(--amber);user-select:text;padding:9px 14px;border-radius:10px;background:var(--s1);border:1px solid rgba(255,210,63,.45)}
 #adminPassModal{z-index:96}
 #adminPanel{z-index:95;background:rgba(3,7,4,.58);backdrop-filter:blur(2px)}
 .admin-pn,.admin-panel{position:relative;border-color:rgba(255,210,63,.55);box-shadow:0 26px 90px rgba(0,0,0,.7),0 0 26px rgba(255,210,63,.12)}

@@ -6,8 +6,10 @@ function treeLeafBlobs(size,rng,style){
 }
 const survivalIsWater=isWater;
 const survivalIsBridge=isBridge;
+const survivalIsIce=isIce;
 isWater=(x,y)=>isRaidRun()?false:survivalIsWater(x,y);
 isBridge=(x,y)=>isRaidRun()?false:survivalIsBridge(x,y);
+isIce=(x,y)=>isRaidRun()?(typeof icePatches!=='undefined'&&icePatches.some(p=>p.life>0&&dist2(x,y,p.x,p.y)<p.r*p.r)):survivalIsIce(x,y);
 function isRaidRun(){return !!(typeof run!=='undefined'&&run&&run.mode==='raid'&&raidFloor);}
 function raidHostageSpot(){return{x:-160,y:-380,r:12,rescued:false,bob:0};}
 function buildRaidFloor(floorNum){
@@ -27,7 +29,10 @@ function buildRaidFloor(floorNum){
   for(const cy of[-330,330])for(const cx of[-520,0,520])rooms.push({x:cx,y:cy,w:480,h:340});
   const vents=[];
   for(const v of[[-520,-330],[0,-330],[520,-330],[-520,330],[0,330],[520,330],[0,0]])vents.push({x:v[0],y:v[1],r:26,ph:rng()*TAU});
-  return{floor:n,walls,rooms,vents,lift:{x:0,y:-445,r:58,open:false},roofPad:n>=50?{x:150,y:-350,rx:98,ry:58}:null,hostage:null,cleared:false,final:n>=50,bossFloor:n%5===0,label:n>=50?'ЭВАКУАЦИЯ НА КРЫШУ':n%5===0?'БОСС-ЭТАЖ':'ЖИЛОЙ СЕКТОР'};
+  const theme=n<=15?'office':n<=30?'cryo':n<=44?'reactor':'penthouse';
+  const icePatches=theme==='cryo'?[{x:-520,y:-330,r:118,life:1e6,max:1e6},{x:520,y:330,r:118,life:1e6,max:1e6}]:[];
+  const easterTerminal=n===42?{x:460,y:0,r:22,used:false,holdT:0}:null;
+  return{floor:n,theme,walls,rooms,vents,icePatches,easterTerminal,omegaDown:false,lift:{x:0,y:-445,r:58,open:false,radioT:0},roofPad:n>=50?{x:150,y:-350,rx:98,ry:58}:null,hostage:null,cleared:false,final:n>=50,bossFloor:n%5===0,label:n>=50?'КРЫША НЕБОСКРЁБА':n%5===0?'БОСС-ЭТАЖ':theme==='reactor'?'РЕАКТОРНЫЙ ЦЕХ':theme==='cryo'?'КРИО-БЛОК':theme==='penthouse'?'ПЕНТХАУС':'ОФИСНЫЙ СЕКТОР'};
 }
 function pointInWall(x,y,pad=0){
   if(!isRaidRun())return false;

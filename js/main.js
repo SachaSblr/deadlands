@@ -1,5 +1,5 @@
 "use strict";
-let deathZoom=1,arsQuery='',delProfArm=false,rebinding=null,adminPassPrevPid=null;
+let deathZoom=1,arsQuery='',delProfArm=false,rebinding=null,adminPassPrevPid=null,safeCodeInput='',safePromptCooldown=false,hubTipIdx=-1;
 const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Навык'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза']];
 const stubEl=()=>({style:{},dataset:{},children:[],value:'',textContent:'',innerHTML:'',checked:false,disabled:false,classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},removeEventListener(){},querySelector(){return null},querySelectorAll(){return []},getBoundingClientRect(){return{left:0,top:0,right:0,bottom:0,width:0,height:0}},appendChild(){},removeChild(){},insertBefore(){},focus(){},click(){},setPointerCapture(){},releasePointerCapture(){},scrollIntoView(){},closest(){return null}});
 const $safe=id=>$(id)||stubEl();
@@ -62,8 +62,8 @@ if(mode==='cutscene'){
       c.shown=next;
       for(let i=prev+1;i<=Math.floor(next);i++)if(i%2===0)A.play('typeBlip');
     }
-    if(c.kind==='nuke_collapse'&&c.t>=1.35&&!c.collapseSfx){c.collapseSfx=true;A.play('collapse');shake(.9);}
-    if(c.kind==='heli_escape'&&c.t>=1.5&&!c.bladeSfx){c.bladeSfx=true;A.play('heliBlades');}
+    if((c.kind==='nuke_collapse'||c.kind==='heli_alone'||c.kind==='orbital_heli')&&c.t>=(c.kind==='orbital_heli'?2:1.35)&&!c.collapseSfx){c.collapseSfx=true;A.play('collapse');shake(.9);}
+    if((c.kind==='heli_escape'||c.kind==='heli_alone')&&c.t>=1.5&&!c.bladeSfx){c.bladeSfx=true;A.play('heliBlades');}
   }
   return;
 }
@@ -80,12 +80,14 @@ const d=Math.hypot(e.wx-e.x,e.wy-e.y);if(d>6){moveEnt(e,(e.wx-e.x)/d*38*dt,(e.wy
 else{cam.x=player.x+Math.sin(wTime*.1)*70;cam.y=player.y+Math.cos(wTime*.08)*50;}
 ambient(dt);updateParts(dt);return;}
 let wdt=dt*tScale*spd;
+if(player&&run&&Math.round(player.hp)!==1)run.oneHpKills=0;
 if(player&&player.shieldT>0)player.shieldT=Math.max(0,player.shieldT-wdt);
 if(player&&player.anchorT>0)player.anchorT=Math.max(0,player.anchorT-wdt);
 if(slowT>0){slowT-=dt;if(!(player&&player.phoenixRiseT>0))tScale=.35;}else if(mode!=='dying')tScale=1;
 if(hitStop>0){hitStop-=dt;wdt*=.12;}
 for(const h of iceHoles)h.life-=wdt;iceHoles=iceHoles.filter(h=>h.life>0);
 for(const h of icePatches)h.life-=wdt;icePatches=icePatches.filter(h=>h.life>0);
+if(isRaidRun()&&raidFloor&&raidFloor.lift&&raidFloor.lift.radioT>0)raidFloor.lift.radioT=Math.max(0,raidFloor.lift.radioT-wdt);
 for(const d of domes)d.life-=wdt;domes=domes.filter(d=>d.life>0);
 if(decoy){decoy.life-=wdt;if(decoy.life<=0){explode(decoy.x,decoy.y,120,180,'Голограмма',{kind:'nova',col:'#5ce1e6'});decoy=null;}}
 if(player){player.spawnFx=Math.max(0,(player.spawnFx||0)-wdt);player.phoenixRiseT=Math.max(0,(player.phoenixRiseT||0)-wdt);player.reaperSpdT=Math.max(0,(player.reaperSpdT||0)-wdt);}
@@ -141,12 +143,44 @@ else{p.beam=null;
 const want=aStick?true:(w.auto?mouse.down:firePressed);
 if(want&&s.cd<=0&&s.rel<=0&&swapCd<=0){if(s.ammo<=0)startRel();else shoot();}}
 firePressed=false;run.comboT=Math.max(0,run.comboT-wdt);if(run.comboT<=0)run.chain=0;
+if(isRaidRun()&&raidFloor&&raidFloor.basement&&mode==='play'){
+  const b=raidFloor.basement;
+  if(player&&dist2(player.x,player.y,b.x,b.y)<Math.pow(b.r+22,2)){
+    b.holdT=(b.holdT||0)+wdt;
+    if(b.holdT>=1.2){b.holdT=0;clearField();setupRaidFloor(0);return;}
+  }else b.holdT=0;
+}
+if(isRaidRun()&&raidFloor&&raidFloor.easterTerminal){
+  const t=raidFloor.easterTerminal;
+  if(!t.used){
+    if(player&&dist2(player.x,player.y,t.x,t.y)<Math.pow(t.r+16,2)){
+      t.holdT=(t.holdT||0)+wdt;
+      if(t.holdT>=2.5)activateRaidTerminal();
+    }else t.holdT=0;
+  }
+}
+if(isRaidRun()&&raidFloor&&raidFloor.sage){
+  const s=raidFloor.sage;
+  if(!s.talked&&player&&dist2(player.x,player.y,s.x,s.y)<56*56){
+    s.talked=true;
+    A.play('secretAch');
+    BAN('🧙 МУДРЕЦ','«Неизвестно, сколько ещё пролётов крови и бетона впереди... Остановись и подумай: стоит ли награда на вершине всех этих усилий?»','#ffd23f');
+  }
+}
+if(isRaidRun()&&raidFloor&&raidFloor.safe){
+  const sf=raidFloor.safe;
+  const near=!!(player&&dist2(player.x,player.y,sf.x,sf.y)<46*46);
+  if(!near)safePromptCooldown=false;
+  else if(!sf.opened&&!safePromptCooldown&&mode==='play'){safePromptCooldown=true;openSafeModal();}
+}
+if(mode!=='play')return;
 if(isRaidRun()&&raidFloor&&raidFloor.hostage){
   const h=raidFloor.hostage;
   h.bob=(h.bob||0)+wdt;
   if(!h.rescued&&player&&dist2(player.x,player.y,h.x,h.y)<42*42){
     h.rescued=true;
     A.play('unlock');BAN('ПЛЕННИК СПАСЁН!','Ведите его к вертолёту на крыше!','#3fd6ff');
+    if(loadoutW()[curW]&&loadoutW()[curW].id==='lightsaber')toast('🆘 Пленник: Ого, лазерный меч?! За тобой я точно пойду!',4);
     flash(.22,'#3fd6ff');saveRun();
   }else if(h.rescued&&player){
     const dx=player.x-h.x,dy=player.y-h.y,d=Math.hypot(dx,dy)||1;
@@ -405,6 +439,11 @@ if(b.kind==='harpoon'&&b.phase==='fly'){
   if(grabbed){harpoonHook(b,grabbed,null);break;}}
 if(b.phase==='pull')continue;
 if(b.kind==='cryo'){
+  for(const o of nearObjs(b.x,b.y,b.r+30)){
+    if(o.dead||o.broken||o.kind!=='fire')continue;
+    if(dist2(b.x,b.y,o.x,o.y)<Math.pow((o.size||14)+b.r+12,2)&&extinguishFireProp(o)){b.dead=true;break;}
+  }
+  if(b.dead)break;
   for(const z of pools){if(z.life<=0||z.type!=='fire'||dist2(b.x,b.y,z.x,z.y)>=z.r*z.r)continue;
     z.life-=1.5;burst(z.x,z.y,'smoke',9,110,.7,6,'#dff3ff');
     if(z.life<=0){burst(z.x,z.y,'frost',8,120,.5,3.5,'#9be7ff');A.play('freeze');}
@@ -546,6 +585,45 @@ document.body.classList.toggle('playing',mode==='play');document.body.classList.
 if(n==='hub')renderHub();
 if(n==='pause'&&run){$safe('pWave').textContent=run.wave;$safe('pScore').textContent=run.score;$safe('pTime').textContent=fmtTime(run.time);$safe('pChips').innerHTML=chipsHTML();}
 if(n==='hub'&&!S.tutDone)startMenuTour();else if(n!=='hub'&&menuTour!==null){hideTutBox();menuTour=null;}}
+function safeCodeRender(){const v=safeCodeInput.slice(0,8),chars=[];for(let i=0;i<8;i++)chars.push(v[i]||'_');$safe('safeCodeDisplay').textContent=chars.join(' ');}
+function openSafeModal(){if(!isRaidRun()||!raidFloor||!raidFloor.safe||raidFloor.safe.opened)return;
+  safeCodeInput='';safeCodeRender();$safe('safeModal').classList.add('show');mode='pause';showScreen(null);
+  keys.clear();mouse.down=false;firePressed=false;A.play('click');}
+function closeSafeModal(){const m=$safe('safeModal');if(!m.classList.contains('show'))return;
+  m.classList.remove('show');safeCodeInput='';mode='play';showScreen(null);keys.clear();mouse.down=false;firePressed=false;}
+function closeCreatorLetter(){const m=$safe('creatorLetterModal');if(!m.classList.contains('show'))return;
+  m.classList.remove('show');mode='play';showScreen(null);keys.clear();mouse.down=false;firePressed=false;}
+function safeCodePress(k){
+  if(k==='⌫'){safeCodeInput=safeCodeInput.slice(0,-1);safeCodeRender();A.play('click');return;}
+  if(k==='✓'){
+    if(safeCodeInput==='17022008'){
+      if(isRaidRun()&&raidFloor&&raidFloor.safe)raidFloor.safe.opened=true;
+      $safe('safeModal').classList.remove('show');safeCodeInput='';
+      A.play('secretAch');grantAch('creator_bday');addXp(2500);
+      $safe('creatorCardText').textContent=CREATOR_CARD;$safe('creatorLetterModal').classList.add('show');
+      BAN('🎂 СЕЙФ ОТКРЫТ','+2500 XP · Письмо от разработчика','#ffd23f');showScreen(null);
+    }else{safeCodeInput='';safeCodeRender();A.play('dry');toast('🔐 Неверный код — попробуйте ещё раз',1.8);}
+    return;
+  }
+  if(/^\d$/.test(k)&&safeCodeInput.length<8){safeCodeInput+=k;safeCodeRender();A.play('click');}
+}
+for(const b of document.querySelectorAll('#safeModal [data-k]'))b.onclick=()=>safeCodePress(b.dataset.k);
+$safe('btnSafeClose').onclick=()=>{A.play('click');closeSafeModal();};
+$safe('btnSafeX').onclick=()=>{A.play('click');closeSafeModal();};
+$safe('btnCreatorLetterDone').onclick=()=>{A.play('click');closeCreatorLetter();};
+$safe('btnCreatorLetterX').onclick=()=>{A.play('click');closeCreatorLetter();};
+$safe('btnCopyCard').onclick=()=>copyFriendText(CREATOR_CARD,'💳 Номер карты скопирован!');
+$safe('creatorCardText').textContent=CREATOR_CARD;
+addEventListener('keydown',e=>{
+  const lock=$safe('safeModal'),letter=$safe('creatorLetterModal');
+  if(!lock.classList.contains('show')&&!letter.classList.contains('show'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(letter.classList.contains('show')){if(e.code==='Escape'||e.code==='Enter')closeCreatorLetter();return;}
+  if(e.code==='Escape'){closeSafeModal();return;}
+  if(e.code==='Backspace'){safeCodePress('⌫');return;}
+  if(e.code==='Enter'){safeCodePress('✓');return;}
+  const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code);if(m)safeCodePress(m[1]);
+},true);
 function showTab(t){menuTab=t;if(t!=='stats')stopBestiaryTimer();
 for(const b of $safe('tabs').children)b.classList.toggle('on',b.dataset.t===t);
 for(const el of document.querySelectorAll('.tab'))el.classList.toggle('on',el.id==='tab-'+t);
@@ -637,8 +715,12 @@ $safe('btnDash').title=sk.name+' — '+sk.desc;
 const desk=$safe('kDashName');if(desk)desk.textContent=sk.name.toLowerCase();
 const ti=$safe('kTouchDashIcon');if(ti)ti.textContent=sk.icon;
 const tn=$safe('kTouchDashName');if(tn)tn.textContent=sk.name.toLowerCase();}
-const RAID_HINT='🏢 Штурм здания: зачистите 50 этажей закрытого комплекса на время, используйте стены как укрытия и поднимайтесь на лифте выше!';
-function syncModeUI(){const raid=S.gameMode==='raid';for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===(raid?'raid':'survival'));$safe('diffSeg').style.display=raid?'none':'';$safe('diffHint').textContent=raid?RAID_HINT:(DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':''));return raid;}
+const RAID_HINT='🏢 Покорите этажи закрытого комплекса, найдите главную цель на вершине и выберитесь живым... если хватит смелости.';
+const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':''));
+function syncModeUI(){const raid=S.gameMode==='raid';for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===(raid?'raid':'survival'));$safe('diffSeg').style.display=raid?'none':'';$safe('diffHint').textContent=diffHintText();return raid;}
+function nextHubTip(){if(!TIPS.length)return;let i=hubTipIdx;
+  if(TIPS.length>1)while(i===hubTipIdx)i=Math.floor(Math.random()*TIPS.length);else i=0;
+  hubTipIdx=i;$safe('menuTip').innerHTML='Совет: '+TIPS[i];}
 function renderHub(){const a=S.account;
 $safe('profChip').textContent=profName();$safe('lvlBadge').textContent='УР. '+a.level;
 $safe('xpFill').style.width=clamp(a.xp/xpNeed(a.level)*100,0,100)+'%';$safe('xpText').textContent=a.xp+' / '+xpNeed(a.level)+' XP';
@@ -652,7 +734,8 @@ if(menuTour!==0)for(const b of $safe('diffSeg').querySelectorAll('button'))b.cla
 for(const b of $safe('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
   syncModeUI();
   renderSkillUI();
-  $safe('menuTip').innerHTML=choice(['Совет: SHIFT — '+curSkill().name.toLowerCase()+'.','Совет: элитные враги светятся золотом и дают больше наград.','Совет: босс каждые 5 волн — не трать патроны зря.','Совет: серия убийств увеличивает счёт.']);
+  $safe('menuTip').onclick=()=>{A.play('click');nextHubTip();};
+  nextHubTip();
 const t=matchMedia('(pointer:coarse)').matches||isTouch,B=S.settings.binds;
 $safe('kDesk').innerHTML=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyLabel(B.down)} ${keyLabel(B.right)}</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>${keyLabel(B.dash)}${isDashCode('Space')?' / SPACE':''}</kbd>${curSkill().name.toLowerCase()}</div><div><kbd>${keyLabel(B.reload)}</kbd>перезарядка</div><div><kbd>${keyLabel(B.slot1)} / ${keyLabel(B.slot2)} / ${keyLabel(B.slot3)} / ${keyLabel(B.nextW)}</kbd>оружие</div><div><kbd>${keyLabel(B.pause)}</kbd>пауза</div>`;
 $safe('kDesk').style.display=t?'none':'flex';$safe('kTouch').style.display=t?'flex':'none';$safe('btnPause').title='Пауза ('+keyLabel(B.pause)+')';}
@@ -855,7 +938,7 @@ function openLbDetail(r){
   const glow=(String(sk.glow||'#8dff3a').replace(/[^#0-9a-fA-F]/g,'')||'#8dff3a');
   const tm=Number(r.time)||0;
   const cells=[
-    ['Волна',esc(r.wave||1)],
+    ['Этаж',`${r.wave}`],
     ['Убийства',esc(r.kills||0)],
     ['Уровень',esc(r.lvl||1)],
     ['Персонаж',esc(sk.name)],
@@ -885,7 +968,7 @@ function renderLocalList(){
 const recs=S.records.filter(r=>lbF==='all'||r.diff===lbF).slice().sort((a,b)=>b.score-a.score||b.time-a.time).slice(0,50);
 lastLbRows=recs.map((r,i)=>({rank:i+1,name:r.name||'Игрок',skin:r.skin||'survivor',country:r.country||'',isOnline:r.pid===S.pid,isMe:r.pid===S.pid,diff:lbDiff(r.diff),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.date||'',time:r.time||0,bosses:r.bosses||0,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
     $safe('lbList').innerHTML=lastLbRows.length?lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name;
-return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
+return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,v.isOnline)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">Этаж '+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join(''):'<div class="empty">Пока нет рекордов. Сыграй забег!</div>';
 paintLbAvatars();return;}
 function friendLbRows(data){
   return (data||[]).map(f=>{
@@ -900,7 +983,7 @@ function renderOnlineList(rows,emptyMsg){
   lastLbRows=rows.map((r,i)=>({rank:i+1,name:r.player_name||'Игрок',skin:r.skin||'survivor',country:r.country||r.country_code||r.p_country||'',isOnline:Boolean(r.is_me||r.is_online),isMe:Boolean(r.is_me),diff:lbDiff(r.difficulty),score:r.score||0,wave:r.wave||1,kills:r.kills||0,lvl:r.lvl||1,date:r.created_at||'',time:Number(r.run_time??r.time??0)||null,bosses:r.bosses??r.p_bosses??null,loadout:Array.isArray(r.loadout)?r.loadout:[]}));
   if(!rows.length){$safe('lbList').innerHTML='<div class="empty">'+(emptyMsg||'Онлайн-топ пока пуст в этой лиге')+'</div>';return;}
  $safe('lbList').innerHTML=lastLbRows.map((v,i)=>{const dc=v.diff,me=v.isMe,sk=(SMAP[v.skin]||SKINS[0]).name,on=v.isOnline;
-     return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,on)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">в.'+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join('');
+     return '<div class="recrow r'+(i+1)+(me?' me':'')+'" data-idx="'+i+'"><span class="rk">'+(i+1)+'</span>'+lbAvatar(v.skin,on)+flagHTML(v.country)+'<span class="nm"'+(me?' style="color:var(--acid)"':'')+'>'+esc(v.name)+(me?' <small style="color:var(--acid)">· ты</small>':'')+'</span><span class="mt">ур. '+esc(v.lvl||1)+' · '+esc(sk)+' · '+esc(v.kills||0)+' уб.</span><span class="dc '+dc+'">'+DIFFS[dc].label+'</span><span class="sc">'+v.score+'</span><span class="wv">Этаж '+v.wave+'</span><span class="dt">'+esc(lbDate(v.date))+'</span></div>';}).join('');
 paintLbAvatars();}
 
 
@@ -1140,8 +1223,10 @@ if(!admin){a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bes
 if(!admin&&(run.score>0||run.time>=5)){S.records.push({id:uid(),pid:S.pid,name:profName(),skin:S.skin,country:getCountryCode(),score:run.score,wave:run.wave,kills:run.kills,bosses:run.bosses,time:Math.round(run.time),diff:scoreDiff,lvl:a.level,date:new Date().toLocaleDateString('ru-RU'),loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout]});
 S.records.sort((x,y)=>y.score-x.score);S.records=S.records.slice(0,200);}
 save();$safe('oBadge').classList.toggle('show',rec);
-const ot=$safe('oTitle');if(ot){
-  if(run.raidDisaster){ot.textContent='☠ КОМПЛЕКС ОБРУШЕН';ot.className='pt red';ot.style.color='';}
+  const ot=$safe('oTitle');if(ot){
+  if(run.raidEnding==='orbital_heli'){ot.textContent='🛰 ЭВАКУАЦИЯ ОТМЕНЕНА';ot.className='pt red';ot.style.color='#ff5d40';}
+  else if(run.raidEnding==='heli_alone'){ot.textContent='💼 ВЫЛЕТ БЕЗ ПЛЕННИКА';ot.className='pt acid';ot.style.color='#ffb020';}
+  else if(run.raidDisaster){ot.textContent='☠ КОМПЛЕКС ОБРУШЕН';ot.className='pt red';ot.style.color='';}
   else if(run.raidHappy){ot.textContent='🏆 ХЭППИ-ЭНД! МИССИЯ ВЫПОЛНЕНА';ot.className='pt acid';ot.style.color='#8dff3a';}
   else{ot.textContent=run.raidWon?'ЗДАНИЕ ЗАЧИЩЕНО':'ВЫ ПОГИБЛИ';ot.className='pt '+(run.raidWon?'acid':'red');ot.style.color='';}
 }
@@ -1191,6 +1276,11 @@ $safe('loSkin').onclick=()=>{A.play('click');showTab('skins');};
 for(const seg of[$safe('diffSeg'),$safe('diffSeg2')])if(seg)seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 S.settings.difficulty=b.dataset.d;save();A.play('click');renderHub();syncSettings();});
 $safe('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||menuTour!==null)return;S.gameMode=b.dataset.m==='raid'?'raid':'survival';save();A.play('click');syncModeUI();});
+const raidModeBtn=$safe('modeSeg').querySelector('button[data-m="raid"]');
+if(raidModeBtn){
+  raidModeBtn.addEventListener('mouseenter',()=>{$safe('diffHint').textContent=RAID_HINT;});
+  raidModeBtn.addEventListener('mouseleave',()=>{if(S.gameMode==='survival')$safe('diffHint').textContent=diffHintText();});
+}
 $safe('skillSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!SKILL_MAP[b.dataset.skill])return;
 const picked=SKILL_MAP[b.dataset.skill];
 if(!skillUnlocked(picked)){$safe('skillHint').textContent=skillHintText(picked);A.play('dry');return;}

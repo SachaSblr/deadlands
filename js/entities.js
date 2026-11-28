@@ -6,6 +6,15 @@ function chips(x,y,n,spd,life,size,col){for(let i=0;i<n;i++){const a=rand(TAU),s
 function FL(x,y,txt,col,big){floats.push({x,y,txt,col,t:0,dur:big?1.1:.8,big});if(floats.length>45)floats.splice(0,floats.length-45);}
 function LT(x,y,r,i,dur){lights.push({x,y,r,i,t:0,dur});}
 function BAN(t,s,c){banner={title:t,sub:s,col:c||'#8dff3a',t:0,dur:2.7};}
+const hasCard=id=>!!(typeof build!=='undefined'&&build&&build[id]>0);
+function registerHit(){if(run)run.missStreak=0;}
+function registerShot(){if(!run)return;run.missStreak=(run.missStreak||0)+1;
+  if(run.missStreak===150){grantAch('ammo_waster');toast('📻 Диспетчер: Ты там ворон пугаешь или патроны на ветер пускаешь?',3.5);}}
+function extinguishFireProp(o){if(!o||o.dead||o.broken||o.kind!=='fire')return false;
+  registerHit();o.kind='stump';o.burning=false;o.hp=o.hp||1;
+  const c=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(c)c.dirty=true;
+  burst(o.x,o.y-10,'smoke',18,160,1,9,'#dff3ff');burst(o.x,o.y-10,'frost',10,140,.7,4,'#9be7ff');
+  A.play('freeze');grantAch('fire_extinguish');return true;}
 function shake(v){trauma=Math.min(1,trauma+v);}
 function flash(a,c){flashFx=Math.max(flashFx,a);flashCol=c||'#fff';}
 function pool(x,y,r,life,type){pools.push({x,y,r,life,max:life,type,tick:0,ph:rand(TAU)});}
@@ -90,6 +99,8 @@ function dropOrbital(w,dmg){
 }
 function orbitalBlast(n){
   const x=n.tx===undefined?n.x:n.tx,y=n.ty===undefined?n.y:n.ty;
+  const downHeli=!!(run&&run.mode==='raid'&&run.wave>=45&&typeof mode!=='undefined'&&mode!=='cutscene');
+  if(downHeli&&typeof grantAch==='function')grantAch('friendly_fire');
   A.play('orbitalBoom');flash(.45,'#dff6ff');shake(.75);
   beams.push({x1:x,y1:y-900,x2:x,y2:y,life:.55,max:.55,col:'#3fd6ff',w:34});
   P({type:'ring',x,y,vx:0,vy:0,life:.6,size:165,col:'#dff6ff',ph:0,rot:0,vr:0,z:0,vz:0});
@@ -99,6 +110,7 @@ function orbitalBlast(n){
   LT(x,y,340,1,.5);burst(x,y,'frost',24,360,.75,5,'#dff6ff');
   explode(x,y,165,950,'Орбитальный удар «Зенит»',{kind:'nova',hurt:35,col:'#3fd6ff'});
   scorch(x,y,165);pool(x,y,90,4,'fire');n.dead=true;
+  if(downHeli)startRaidCutscene('orbital_heli');
 }
 const GLOW=new Set(['spark','fire','firefly','ghost','ring','heal','ember','frost','void']);
 const SKIN_THEME={survivor:'tac',stalker:'rad',marine:'heavy',doom:'tac',ronin:'cyber',ghost:'tac',void:'void',paladin:'holy',cryohunter:'storm',inferno:'fire',chrono:'cyber',novaavatar:'holy',isotope:'rad',archon:'storm',reaper:'void',phoenix:'fire'};
@@ -174,14 +186,18 @@ for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math
 function initRun(){seed=randi(0,1e9);chunks.clear();clearField();build={};st={};recalc();
 player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
 const raid=S.gameMode==='raid';
-run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,mode:raid?'raid':'survival',diff:raid?'raid':(DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal'),boss:null,bosses:0,xp:0,glassWaves:0,raidWon:false,raidDisaster:false,raidHappy:false,loadout:[...S.loadout]};
+run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,mode:raid?'raid':'survival',diff:raid?'raid':(DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal'),boss:null,bosses:0,xp:0,glassWaves:0,raidWon:false,raidDisaster:false,raidHappy:false,raidEnding:'',missStreak:0,oneHpKills:0,loadout:[...S.loadout]};
 resetW();
 rerolls=2;if(raid)setupRaidFloor(1);else for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;spawnFxPlayer();}
 function setupRaidFloor(n){
-  const floorNum=clamp(Math.floor(n)||1,1,50),f=buildRaidFloor(floorNum),objs=[];
+  const raw=Math.floor(Number(n)),floorNum=clamp(isFinite(raw)?raw:1,0,50),f=buildRaidFloor(Math.max(1,floorNum)),objs=[];
+  if(floorNum===0){f.floor=0;f.label='ПОДВАЛ РАЗРАБОТЧИКА';f.safe={x:-420,y:-120,r:26,opened:false};}
+  if(floorNum===1)f.basement={x:-420,y:0,r:24,holdT:0};
   if(floorNum===50)f.hostage=raidHostageSpot();
-  raidFloor=f;chunks.clear();
+  if(floorNum===20)f.sage={x:460,y:-320,r:16,talked:false};
+  raidFloor=f;chunks.clear();icePatches=[];
+  for(const patch of f.icePatches)icePatches.push({...patch});
   player.x=0;player.y=430;player.vx=0;player.vy=0;player.kx=0;player.ky=0;
   run.wave=floorNum;run.phase='active';run.phaseT=0;run.toSpawn=0;run.spawnT=0;run.boss=null;
   const prop=(kind,x,y,size)=>{
@@ -192,6 +208,7 @@ function setupRaidFloor(n){
     objs.push(o);return o;};
   for(const room of f.rooms){
     prop('barrel',room.x+rand(-room.w*.32,room.w*.32),room.y+rand(-room.h*.28,room.h*.28),12);
+    if(f.theme==='reactor')for(let i=0;i<3;i++)prop('barrel',room.x+rand(-room.w*.36,room.w*.36),room.y+rand(-room.h*.32,room.h*.32),12);
     prop('crate',room.x+rand(-room.w*.34,room.w*.34),room.y+rand(-room.h*.3,room.h*.3),13);
     if(Math.random()<.7)prop('crate',room.x+rand(-room.w*.36,room.w*.36),room.y+rand(-room.h*.3,room.h*.3),11);
     const kind=Math.random()<.55?'medkit':'ammo',sx=room.x+rand(-room.w*.34,room.w*.34),sy=room.y+rand(-room.h*.28,room.h*.28);
@@ -201,7 +218,7 @@ function setupRaidFloor(n){
     const g=document.createElement('canvas');g.width=CH;g.height=CH;
     chunks.set(cx+','+cy,{g,objs:objs.filter(o=>Math.floor(o.x/CH)===cx&&Math.floor(o.y/CH)===cy),glints:[],cx,cy,swampy:false,dirty:false});
   }
-  const count=10+floorNum*2;
+  const count=floorNum===0?6:10+floorNum*2;
   for(let i=0;i<count;i++){
     const p=raidSpawnPoint(34),e=makeEnemy(pickType(floorNum),p.x,p.y,floorNum);
     e.spawnT=0;e.wx=e.x;e.wy=e.y;
@@ -212,21 +229,29 @@ function setupRaidFloor(n){
     const p=raidSpawnPoint(72),b=makeBoss(Math.floor(floorNum/5)-1,p.x,p.y,floorNum);
     b.spawnT=.6;enemies.push(b);run.boss=b;
   }
-  const sub=f.final?'🚁 ЭВАКУАЦИЯ НА КРЫШУ':(f.bossFloor?'Босс-этаж · '+BOSSES[Math.floor(floorNum/5)-1].name:'Врагов: '+count);
-  BAN('ЭТАЖ '+floorNum+' / 50',sub,f.final?'#8dff3a':f.bossFloor?'#ff5d40':'#ffb020');
+  const sub=floorNum===0?'🔐 Секретный подвал разработчика':(f.final?'🚁 ВЫХОД НА КРЫШУ':(f.bossFloor?'Босс-этаж · '+BOSSES[Math.floor(floorNum/5)-1].name:'Врагов: '+count));
+  BAN('ЭТАЖ '+floorNum,sub,f.final?'#8dff3a':f.bossFloor?'#ff5d40':'#ffb020');
   A.play(f.bossFloor?'roar':'wave');shake(f.bossFloor?.6:.15);
   saveRun();
   return f;
 }
 function updateRaidFloor(){
   if(!isRaidRun())return;
+  if(raidFloor.final&&(raidFloor.omegaDown||run.omegaDown)&&!raidFloor.lift.open){
+    raidFloor.lift.open=true;raidFloor.heliAlone=!(raidFloor.hostage&&raidFloor.hostage.rescued);
+  }
   if(!raidFloor.cleared){
-    if(enemies.length===0){
+    const omegaDown=!!(raidFloor.final&&(raidFloor.omegaDown||run.omegaDown));
+    if(enemies.length===0||omegaDown){
       const hostageOk=!raidFloor.final||!!(raidFloor.hostage&&raidFloor.hostage.rescued);
       if(hostageOk){
-        raidFloor.cleared=true;raidFloor.lift.open=true;run.boss=null;
+        raidFloor.cleared=true;raidFloor.lift.open=true;raidFloor.heliAlone=false;run.boss=null;
         BAN('ЭТАЖ '+run.wave+' ЗАЧИЩЕН','▲ Подойдите к лифту',"#8dff3a");
         A.play('clear');flash(.28,'#8dff3a');saveRun();
+      }else if(omegaDown){
+        raidFloor.cleared=true;raidFloor.lift.open=true;raidFloor.heliAlone=true;run.boss=null;
+        BAN('ОМЕГА-РАЗРУШИТЕЛЬ ПОВЕРЖЕН','⚠ Улететь без пленника?','#ffb020');
+        A.play('clear');flash(.28,'#ffb020');saveRun();
       }else if(!raidFloor.hostageWarned){
         raidFloor.hostageWarned=true;
         BAN('ВРАГИ УНИЧТОЖЕНЫ','🆘 Спасите пленника перед эвакуацией!','#3fd6ff');
@@ -234,16 +259,23 @@ function updateRaidFloor(){
     }
     return;
   }
+  if(raidFloor.final&&raidFloor.hostage&&raidFloor.hostage.rescued&&raidFloor.heliAlone){
+    raidFloor.heliAlone=false;
+    BAN('ПЛЕННИК НА БОРТУ','🚁 Полная эвакуация доступна','#8dff3a');
+    saveRun();
+  }
   const L=raidFloor.lift;
   if(player&&dist2(player.x,player.y,L.x,L.y)<L.r*L.r)ascendRaidFloor();
 }
 function ascendRaidFloor(){
   if(!isRaidRun()||!raidFloor||!raidFloor.cleared)return;
   if(raidFloor.final){
-    run.raidWon=true;run.raidHappy=true;
+    const alone=!(raidFloor.hostage&&raidFloor.hostage.rescued);
+    run.raidWon=true;run.raidHappy=!alone;run.raidEnding=alone?'heli_alone':'heli_escape';
     run.score+=Math.round(12000*DIFFS.raid.score);
-    if(raidFloor.hostage&&raidFloor.hostage.rescued){const xpBonus=250;run.score+=Math.round(6000*DIFFS.raid.score);run.xp+=xpBonus;addXp(xpBonus);}
-    startRaidCutscene('heli_escape');return;
+    if(!alone){const xpBonus=250;run.score+=Math.round(6000*DIFFS.raid.score);run.xp+=xpBonus;addXp(xpBonus);}
+    else grantAch('cold_heart');
+    startRaidCutscene(run.raidEnding);return;
   }
   const next=clamp(run.wave+1,1,50);
   run.score+=Math.round(500*next*DIFFS.raid.score);
@@ -251,19 +283,33 @@ function ascendRaidFloor(){
 }
 function startRaidCutscene(kind){
   if(typeof mode==='undefined')return;
-  const nuke=kind==='nuke_collapse';
+  const nuke=kind==='nuke_collapse',alone=kind==='heli_alone',orbital=kind==='orbital_heli';
   const text=nuke
     ?(run&&run.wave<5
       ?'Вы вызвали ядерный удар внутри закрытого комплекса... Вы никого не смогли спасти, так ещё и сами были погребены под обломками.'
       :'Вы вызвали ядерный удар на высоте и обрушили несущие конструкции... Вы никого не смогли спасти, так ещё и сами разбились.')
-    :'Пленник спасён, а Омега-Разрушитель повержен! Вертолёт уносит вас с крыши в безопасное место, пока за спиной рушится истерзанный боем комплекс. Хэппи-энд!';
+    :alone
+      ?'Омега-Разрушитель повержен, и вертолёт уносит вас с крыши... Правда, пленника вы так и не забрали. Здание рухнуло, а в рапорте вы написали, что никого не нашли.'
+      :orbital
+        ?'Орбитальный луч «Зенит» поразил цель с хирургической точностью... Включая ваш собственный вертолёт эвакуации. Эвакуация отменяется.'
+        :'Пленник спасён, а Омега-Разрушитель повержен! Вертолёт уносит вас с крыши в безопасное место, пока за спиной рушится истерзанный боем комплекс. Хэппи-энд!';
   mode='cutscene';tScale=1;slowT=0;hitStop=0;trauma=0;flashFx=0;deathZoom=1;
   if(typeof keys!=='undefined')keys.clear();
   mouse.down=false;firePressed=false;beamOn=false;if(player)player.beam=null;
   if(typeof nukes!=='undefined')nukes=[];
-  if(run){if(nuke){run.raidDisaster=true;run.raidWon=false;run.raidHappy=false;}else{run.raidHappy=true;run.raidWon=true;}}
+  if(run){
+    if(nuke||orbital){run.raidDisaster=true;run.raidWon=false;run.raidHappy=false;run.raidEnding=kind;}
+    else{run.raidHappy=!alone;run.raidWon=true;run.raidEnding=kind;}
+  }
+  if(nu&&S&&S.account){
+    const nd=S.account.nukeDeaths||(S.account.nukeDeaths={low:false,high:false}),low=!!(run&&run.wave<5);
+    nd[low?'low':'high']=true;
+    grantAch(low?'nuke_low':'nuke_high');
+    if(nd.low&&nd.high)grantAch('suicide_master');
+    save();
+  }
   raidCutscene={kind,t:0,shown:0,text,seed:rand(0,1000),collapseSfx:false,bladeSfx:false};
-  A.play(nuke?'nukeFall':'heliStart');shake(nuke?.7:.2);
+  A.play(orbital?'orbitalBoom':nuke?'nukeFall':'heliStart');shake(orbital?.9:nuke?.7:.2);
 }
 function advanceRaidCutscene(){
   const c=raidCutscene;if(mode!=='cutscene'||!c)return;
@@ -326,7 +372,8 @@ return Math.abs(diff)<=arc/2+Math.atan2(rad||0,Math.max(d,1));}
 function freezeArea(x,y,r,dur,friendly){const time=dur*(friendly&&S.skin==='cryohunter'?1.2:1);for(const e of enemies){if(e.dead)continue;
 if(dist2(x,y,e.x,e.y)<Math.pow(r+e.r,2)){e.freeze=Math.max(e.freeze||0,time);burst(e.x,e.y,'frost',6,130,.5,3.5,'#9be7ff');}}}
 function damageProp(o,dmg,tool){if(!o||o.dead||o.broken||o.hp===undefined)return false;
- if(o.kind==='lamp'){
+  registerHit();
+  if(o.kind==='lamp'){
  o.hp-=dmg;o.flash=.16;o.shake=.22;
  burst(o.x,o.y-o.h*rand(.4,.8),'spark',5,180,.3,2.4,'#ffe9a0');
  if(o.hp>0){A.play('meleeHit');return false;}
@@ -381,6 +428,7 @@ function igniteFoliage(o,strong){
  LT(o.x,o.y,90,.7,.2);A.play('bush');return true;}
  return false;}
 function detonateNade(g){const t=g.nadeType||'frag',x=g.x,y=g.y,r=g.blast||100,d=g.dmg||0;g.dead=true;
+raidLiftRadio(x,y);
 if(t==='molotov'){
 if(isWater(x,y)){A.play('water');burst(x,y,'blood',10,140,.5,3.5,'#74b9ff');
 for(let i=0;i<3;i++)ripples.push({x,y,r:8+i*12,life:.7+i*.15,t:0});return;}
@@ -398,6 +446,23 @@ if(t==='decoy'){if(typeof decoy!=='undefined')decoy={x,y,r:420,life:4.5,max:4.5}
 A.play('decoy');FL(x,y-14,'Голограмма','#5ce1e6',true);LT(x,y,280,.9,.5);burst(x,y,'frost',14,180,.6,4,'#5ce1e6');return;}
 explode(x,y,r,d,g.weapon,t==='mine'?{col:'#ffb020',kind:t}:{kind:t});
 if(t==='mine'){shake(.8);flash(.25,'#ffb020');}}
+function activateRaidTerminal(){
+  if(!isRaidRun()||!raidFloor||!raidFloor.easterTerminal||raidFloor.easterTerminal.used)return;
+  const t=raidFloor.easterTerminal;t.used=true;t.holdT=0;
+  drop('medkit',t.x-26,t.y+22);drop('ammo',t.x+26,t.y+22);
+  burst(t.x,t.y-10,'spark',16,220,.6,3.5,'#5ce1e6');
+  burst(t.x,t.y-10,'frost',10,150,.7,4,'#dff6ff');
+  LT(t.x,t.y,150,.9,.4);A.play('unlock');
+  toast('🖥 S.A.C.H.A. OS: Привет от создателя! Держи припасы',4);
+}
+function raidLiftRadio(x,y){
+  if(!isRaidRun()||!raidFloor||raidFloor.lift.open)return;
+  const L=raidFloor.lift;
+  if(dist2(x,y,L.x,L.y)>Math.pow(L.r+105,2))return;
+  if(wTime-(L.radioAt||-99)<10)return;
+  L.radioAt=wTime;L.radioT=3.6;
+  toast('📻 Диспетчер: Двери бронированные, гений. Сначала зачисти этаж!',3.5);
+}
 function swingMelee(w,s){const dir=player.dir,nx=Math.cos(dir),ny=Math.sin(dir),dur=Math.min(.32,w.cd*.85)*(S.skin==='ronin'?.88:1),doomD=S.skin==='doom'?1.1:1;
 const chain=w.id==='chainsaw'||w.kind==='chainsaw',guard=w.id==='shield'||w.kind==='shield';
 if(!guard&&!chain)player.swingSide=-(player.swingSide||-1);
@@ -454,9 +519,14 @@ o.vx=nx*420;o.vy=ny*420;o.pushed=true;damageBarrel(o,10);
 burst(o.x,o.y,'spark',5,140,.25,2,'#ffb020');hits++;continue;}
 if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
 else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,chain?'saw':'chop'))hits++;
-else if(o.kind==='lamp'&&damageProp(o,w.dmg,'melee'))hits++;}
-if(hits){A.play('meleeHit');shake(.09);if(run){run.hits++;S.account.hits++;}}}
+  else if(o.kind==='lamp'&&damageProp(o,w.dmg,'melee'))hits++;}
+  if(isRaidRun()&&raidFloor&&raidFloor.easterTerminal&&!raidFloor.easterTerminal.used){
+    const t=raidFloor.easterTerminal;
+    if(inSector(player.x,player.y,dir,w.range,w.arc,t.x,t.y,t.r)){activateRaidTerminal();hits++;}
+  }
+  if(hits){A.play('meleeHit');shake(.09);if(run){run.hits++;S.account.hits++;}}}
 function explode(x,y,r,dmg,src,o){o=o||{};if(S.skin==='isotope')r*=1.15;const kind=o.kind||'frag',onWater=!o.frost&&isWater(x,y);let iceHit=isIce(x,y),ihx=x,ihy=y;
+if(kind==='rpg'||kind==='launcher')raidLiftRadio(x,y);
 if(!iceHit)for(let i=0;i<8&&!iceHit;i++){const a=TAU/8*i,cc=Math.cos(a),ss=Math.sin(a);for(let q=r*.25;q<=r*.75;q+=r*.25){if(isIce(x+cc*q,y+ss*q)){ihx=x+cc*q;ihy=y+ss*q;iceHit=true;break;}}}
 LT(x,y,r*1.8,1,.34);
 const R=(sz,col,life)=>P({type:'ring',x,y,vx:0,vy:0,life:life||.42,size:sz,col,ph:0,rot:0,vr:0,z:0,vz:0});
@@ -525,7 +595,7 @@ for(const e of enemies){if(e.dead||hit.includes(e))continue;const dd=dist2(src.x
 if(!best)break;zaps.push({x1:src.x,y1:src.y,x2:best.x,y2:best.y,life:.22,max:.22,col:'#3fd6ff'});
 best.shock=Math.max(best.shock||0,1.4);hurtEnemy(best,14*st.dmg,'Гроза Архонта',0,0,true);hit.push(best);src={x:best.x,y:best.y};any=true;}
 if(any){A.play('tesla');flash(.12,'#3fd6ff');}}
-function hurtEnemy(e,dmg,weapon,dx,dy,noChain){if(e.dead)return;let d=dmg,crit=false;
+function hurtEnemy(e,dmg,weapon,dx,dy,noChain){if(e.dead)return;registerHit();let d=dmg,crit=false;
 if(!noChain&&Math.random()<st.crit){d*=st.critMul;crit=true;}
 if(e.freeze>0)d*=1.4;
 if(e.acidT>0)d*=1.15;
@@ -539,6 +609,7 @@ if(!noChain&&st.expl>0&&Math.random()<st.expl&&e.hp>0)explode(e.x,e.y,52,d*.5,'�
 if(e.hp<=0)killEnemy(e,weapon);}
 function killEnemy(e,weapon){if(e.dead)return;e.dead=true;if(e.latched&&player&&player.latchedBy===e){player.latchedBy=null;e.latched=false;e.latchT=0;}const d=DIFFS[run.diff];
 run.chain=run.comboT>0?run.chain+1:1;run.comboT=2.3;run.maxChain=Math.max(run.maxChain,run.chain);
+if(player&&Math.round(player.hp)===1&&!hasCard('glass_cannon')){run.oneHpKills=(run.oneHpKills||0)+1;if(run.oneHpKills===10)grantAch('one_hp_survive');}
 const mult=1+.25*Math.min(run.chain-1,8),gain=Math.round(e.score*mult*d.score);run.score+=gain;run.kills++;
 const acc=S.account;acc.kills++;acc.maxCombo=Math.max(acc.maxCombo,run.chain);
 acc.byWeapon[weapon]=(acc.byWeapon[weapon]||0)+1;
@@ -567,7 +638,9 @@ else if(r<.07)drop('medkit',e.x,e.y);else if(r<.21)drop('ammo',e.x,e.y);}
 if(weapon==='Печь'){let near=null,nd=140*140;
 for(const o of enemies){if(o.dead||o===e||o.spawnT>0||o.ovenTimer>0)continue;const dd=dist2(e.x,e.y,o.x,o.y);if(dd<nd){nd=dd;near=o;}}
 if(near)queueOven(near);}}
-function bossDown(e){run.boss=null;run.bosses++;S.account.bosses++;
+function bossDown(e){
+  if(isRaidRun()&&raidFloor&&raidFloor.final&&e.boss==='omega'){raidFloor.omegaDown=true;run.omegaDown=true;}
+  run.boss=null;run.bosses++;S.account.bosses++;
 const bonus=Math.round((600+200*e.tier)*DIFFS[run.diff].score);run.score+=bonus;
 slowT=1.1;flash(.5,e.col);shake(1);A.play('roar');vib([25,30,45]);
 if(S.account.bosses===1)grantAch('boss1');if(S.account.bosses===5)grantAch('boss5');
@@ -696,7 +769,7 @@ player.dashT=.18;player.dashCd=st.dashCd;player.inv=Math.max(player.inv,.3);play
 function shoot(){if(houndSlotBlocked(houndCurrentSlot())){houndDry();return;}const w=loadoutW()[curW],s=ws[curW];archonChain();if(w.kind==='beam')return;
 if(w.kind==='microwave')return;
 if(w.kind==='melee'){swingMelee(w,s);return;}
-s.ammo--;s.cd=w.cd*st.rof;const dir=player.dir,mx=player.x+Math.cos(dir)*20,my=player.y+Math.sin(dir)*20;
+s.ammo--;registerShot();s.cd=w.cd*st.rof;const dir=player.dir,mx=player.x+Math.cos(dir)*20,my=player.y+Math.sin(dir)*20;
 let dmg=w.dmg*st.dmg;
 if(S.skin==='doom'&&w.id==='shotgun')dmg*=1.1;
 if(S.skin==='novaavatar'&&(w.cls==='energy'||w.cls==='exotic'))dmg*=1.1;

@@ -46,7 +46,7 @@
 <div class="tab on" id="tab-play">
 <button class="btn pri" id="btnNew">▶ В БОЙ</button>
 <button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
-<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания (50 эт.)</button></div>
+<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания</button></div>
 <div class="seg" id="diffSeg"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
 <div class="sh" id="diffHint"></div>
 <div class="sect">Снаряжение забега</div>
@@ -243,6 +243,33 @@
     <label>Размер кнопок <span class="te-val" id="teScaleVal">100%</span><input type="range" id="teScale" min="75" max="145" value="100"></label>
     <label>Прозрачность <span class="te-val" id="teAlphaVal">92%</span><input type="range" id="teAlpha" min="40" max="100" value="92"></label>
     <div class="te-actions"><button class="btn sm" id="teReset">↺ Сброс</button><button class="btn sm" id="teCancel">Отмена</button><button class="btn sm pri" id="teSave">✓ Сохранить</button></div>
+  </div>
+</div>
+<div id="safeModal" class="ov" style="z-index:96">
+  <div class="pn safe-pn">
+    <button class="lbd-x" id="btnSafeX" aria-label="Закрыть">×</button>
+    <div class="pt gold">🔐 Бронированный сейф</div>
+    <div id="safeCodeDisplay" class="safe-display">_ _ _ _ _ _ _ _</div>
+    <div class="safe-keys">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="⌫" class="del">⌫</button><button data-k="0">0</button><button data-k="✓" class="ok">✓</button>
+    </div>
+    <button class="btn" id="btnSafeClose">Закрыть</button>
+  </div>
+</div>
+<div id="creatorLetterModal" class="ov" style="z-index:97">
+  <div class="pn letter-pn">
+    <button class="lbd-x" id="btnCreatorLetterX" aria-label="Закрыть">×</button>
+    <div class="letter-card">
+      <div class="letter-mark">🎂</div>
+      <div class="pt gold">ПИСЬМО ОТ РАЗРАБОТЧИКА</div>
+      <p class="letter-text">«Спасибо огромное, что играете в „Мёртвые земли: Арсенал“! Мы вложили в этот проект душу, бессонные ночи и тонны кода. Если игра подарила вам крутые эмоции и вы хотите поддержать автора на покушать и новые обновления — будем безумно благодарны!»</p>
+      <div class="creator-card-row"><code id="creatorCardText">0000 0000 0000 0000</code></div>
+      <button class="btn" id="btnCopyCard">📋 Скопировать карту</button>
+      <button class="btn pri" id="btnCreatorLetterDone">Спасибо! В бой →</button>
+    </div>
   </div>
 </div>
 <script src="js/utils.js"></script>
