@@ -367,6 +367,23 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 2px}
 .chip{display:flex;align-items:center;gap:5px;background:var(--s1);border:1px solid var(--ln2);border-radius:9px;padding:4px 9px;font-size:11px;font-weight:700;color:var(--mut)}
 .chip b{color:var(--acid)}
+.chip[data-upg]{cursor:pointer;user-select:none;outline:none;transition:.15s}
+.chip[data-upg]:hover{color:var(--tx);border-color:var(--acid2);background:var(--s2)}
+.chip[data-upg]:active{transform:scale(.96)}
+.chip[data-upg]:focus-visible{border-color:var(--acid);box-shadow:0 0 0 2px rgba(141,255,58,.22)}
+.chip[data-upg].on{color:var(--acid);border-color:var(--acid);background:var(--acidD);box-shadow:0 0 14px rgba(141,255,58,.26)}
+#pChipInfo{display:none;margin:8px 0 2px;padding:11px 12px;border-radius:12px;border:1px solid var(--ln2);border-left:3px solid var(--acid);background:linear-gradient(160deg,var(--s2),var(--s1));box-shadow:inset 0 1px 0 rgba(141,255,58,.07),0 6px 18px rgba(0,0,0,.3);text-align:left}
+#pChipInfo.show{display:block;animation:chipInfoIn .18s ease-out}
+@keyframes chipInfoIn{from{opacity:0;transform:translateY(-4px)}}
+.pci-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pci-name{font-family:var(--disp);font-size:13px;color:var(--tx)}
+.pci-rar{font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;padding:2px 7px;border-radius:7px;border:1px solid var(--ln2);color:var(--mut)}
+.pci-rar.r-r{color:var(--cyan);border-color:rgba(63,214,255,.45)}
+.pci-rar.r-e{color:var(--violet);border-color:rgba(176,107,255,.45)}
+.pci-rar.r-l{color:#ffd23f;border-color:rgba(255,210,63,.45)}
+.pci-d{margin-top:6px;font-size:11.5px;line-height:1.45;color:var(--mut)}
+.pci-prog{margin-top:7px;font-size:10.5px;font-weight:800;color:var(--acid)}
+.pci-prog.max{color:var(--amber)}
 .admin-tb{color:#ffd23f}
 .safe-pn{position:relative;width:min(360px,94vw);text-align:center;border-color:rgba(255,210,63,.55);box-shadow:0 26px 90px rgba(0,0,0,.7),0 0 26px rgba(255,210,63,.13)}
 .safe-display{font-family:var(--disp);font-size:25px;letter-spacing:5px;color:var(--acid);text-shadow:0 0 14px rgba(141,255,58,.35);background:var(--s1);border:1px solid var(--ln2);border-radius:12px;padding:11px 6px;margin-top:10px;user-select:text}

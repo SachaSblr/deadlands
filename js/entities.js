@@ -884,7 +884,7 @@ let r=Math.random()*tot,pick=cand[0];
 for(let j=0;j<cand.length;j++){r-=wg[j];if(r<=0){pick=cand[j];break;}}
 used.add(pick.id);out.push(pick);}return out;}
 function openUpgrade(bw,bonus){upBoss=bw;cardSet=rollCards(bw);if(!cardSet.length){nextWave();return;}
-mode='upgrade';keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;
+mode='upgrade';flashFx=0;trauma=0;shX=0;shY=0;keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;
   $('uTitle').textContent=bw?'ТРОФЕЙ БОССА':'ВОЛНА '+run.wave+' ЗАЧИЩЕНА';$('uTitle').className='pt '+(bw?'gold':'acid');
   $('uSub').textContent=(bw?'Гарантированное редкое улучшение · +':'Бонус +')+bonus+' очков · выбери улучшение (1–3)';
 $('rrLeft').textContent=rerolls;$('btnReroll').disabled=rerolls<=0;renderCards();showScreen('upgrade');}
