@@ -142,13 +142,13 @@ const TIPS=[
 'Элитные враги светятся золотом и дают больше наград.'
 ];
 const xpNeed=l=>60+28*l+3.5*l*l,curSkin=()=>SMAP[S.skin]||SKINS[0];
-function wUnlocked(w){if(isAdmin())return true;return S.account.level>=w.lvl&&S.account.bosses>=(w.boss||0);}
-function skUnlocked(s){if(isAdmin())return true;return S.account.level>=s.lvl&&S.account.kills>=(s.kills||0)&&S.account.bosses>=(s.boss||0);}
+function wUnlocked(w,acc){if(!acc&&isAdmin())return true;const a=acc||S.account||{level:1,bosses:0};return (a.level||1)>=w.lvl&&(a.bosses||0)>=(w.boss||0);}
+function skUnlocked(s,acc){if(!acc&&isAdmin())return true;const a=acc||S.account||{level:1,kills:0,bosses:0};return (a.level||1)>=s.lvl&&(a.kills||0)>=(s.kills||0)&&(a.bosses||0)>=(s.boss||0);}
 function reqText(o){const p=[];if(o.lvl)p.push('ур. '+o.lvl);if(o.kills)p.push(o.kills+' убийств');if(o.boss)p.push(o.boss+' босса');return p.join(' · ');}
-function skillProgress(sk){const byWeapon=S.account.byWeapon||{};let cur=0;
+function skillProgress(sk,acc){const a=acc||S.account||{},byWeapon=a.byWeapon||{};let cur=0;
 for(const id of sk.reqWeapons||[]){const w=WMAP[id];if(w)cur+=Number(byWeapon[w.name]||0);}
-return {cur,need:sk.reqKills||0,bossCur:Number(S.account.bosses||0),bossNeed:sk.reqBoss||0};}
-function skillUnlocked(sk){if(!sk)return false;if(isAdmin())return true;if(!sk.reqKills)return true;const p=skillProgress(sk);
+return {cur,need:sk.reqKills||0,bossCur:Number(a.bosses||0),bossNeed:sk.reqBoss||0};}
+function skillUnlocked(sk,acc){if(!sk)return false;if(!acc&&isAdmin())return true;if(!sk.reqKills)return true;const p=skillProgress(sk,acc);
 return p.cur>=sk.reqKills&&(!sk.reqBoss||p.bossCur>=sk.reqBoss);}
 function skillReqText(sk){if(!sk||!sk.reqKills)return 'открыт сразу';const p=skillProgress(sk);
 const names=(sk.reqWeapons||[]).map(id=>WMAP[id]?WMAP[id].name:id);

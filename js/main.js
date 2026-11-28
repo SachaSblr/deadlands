@@ -1122,20 +1122,36 @@ function syncAdminUI(){const on=isAdmin();
   if(!on){$safe('adminPassModal').classList.remove('show');$safe('adminPanel').classList.remove('show');}}
 function adminNeedRun(){if(!hasRun||!run||!player){toast('Нужен активный забег');A.play('dry');return false;}return true;}
 function adminRefreshViews(){renderHub();if(menuTab==='arsenal')renderArsenal();if(menuTab==='skins')renderSkins();if(menuTab==='stats')renderStats();if(menuTab==='leaders')renderLeaders();if(menuTab==='friends')renderFriends();}
+function closeProfileOverlays(){
+  for(const id of ['adminPanel','adminPassModal','safeModal','creatorLetterModal','touchEditor','lbDetailModal']){const el=$(id);if(el)el.classList.remove('show');}
+  document.body.classList.remove('editing-touch');
+  if(typeof rebinding!=='undefined')rebinding=null;
+  if(typeof teDraft!=='undefined'){teDraft=null;teTouched=null;teDrag=null;}
+  if(typeof lbTapStart!=='undefined')lbTapStart=null;}
+function onProfileChanged(){
+  closeProfileOverlays();
+  keys.clear();mStick=null;aStick=null;mouse.down=false;firePressed=false;beamOn=false;
+  if(player)player.beam=null;
+  slowT=0;tScale=1;
+  if(!isAdmin()){S.adminAuth=false;resetAdminState();}
+  bindActiveProfileData();save();
+  resize();
+  hasRun=false;const resumed=loadRun();
+  if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
+  syncAdminUI();renderHub();renderLeaders();renderStats();renderFriends();
+  return resumed;}
 function closeAdminPass(restore){
   $safe('adminPassModal').classList.remove('show');
   if(!restore||!adminPassPrevPid)return;
   const oldKey=currentPlayerKey(),pid=adminPassPrevPid;adminPassPrevPid=null;
-  S.pid=pid;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();syncFriendProfile();
-  hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
-  syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль переключён',1.5);}
+  S.pid=pid;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();syncFriendProfile();
+  onProfileChanged();toast('Профиль переключён',1.5);}
 function openAdminPass(prevPid){adminPassPrevPid=prevPid||null;$safe('adminPassModal').classList.add('show');$safe('adminPassInput').value='';setTimeout(()=>$safe('adminPassInput').focus(),50);A.play('click');}
 function activateAdmin(){if($safe('adminPassInput').value.trim()!=='sacha'){A.play('dry');toast('Неверный пароль');return;}
   let p=S.profiles.find(p=>isAdminName(p.name));const oldKey=currentPlayerKey();setOffline(oldKey);
   if(!p){p={id:uid(),name:'admin'};S.profiles.push(p);}
-  S.pid=p.id;S.adminAuth=true;resetAdminState();adminPassPrevPid=null;$safe('newProfName').value='';save();closeAdminPass();
-  hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
-  syncAdminUI();resize();adminRefreshViews();A.play('up');toast('🛠 Режим администратора активирован',3);}
+  S.pid=p.id;S.adminAuth=true;resetAdminState();adminPassPrevPid=null;$safe('newProfName').value='';
+  onProfileChanged();pingOnline();syncFriendProfile();A.play('up');toast('🛠 Режим администратора активирован',3);}
 $safe('btnAdmin').onclick=()=>{if(!isAdmin())return;A.play('click');$safe('adminPanel').classList.toggle('show');syncAdminUI();};
 $safe('btnAdminPanelClose').onclick=()=>{A.play('click');$safe('adminPanel').classList.remove('show');};
 $safe('adminPanel').addEventListener('click',e=>{if(e.target===$safe('adminPanel'))$safe('adminPanel').classList.remove('show');});
@@ -1344,24 +1360,29 @@ addEventListener('keydown',e=>{const m=$safe('lbDetailModal');if(e.code==='Escap
 
 $safe('profSelect').onchange=e=>{
 const oldKey=currentPlayerKey(),prevPid=S.pid,p=S.profiles.find(x=>x.id===e.target.value);
-if(!p)return;
-S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();save();syncFriendProfile();
-if(isAdminName(p.name)){syncAdminUI();resize();renderLeaders();renderHub();openAdminPass(prevPid);return;}
-hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();A.play('click');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль переключён',1.5);};
+if(!p||p.id===S.pid)return;
+setOffline(oldKey);
+S.pid=p.id;S.adminAuth=false;resetAdminState();
+onProfileChanged();pingOnline();syncFriendProfile();
+if(isAdminName(p.name)){openAdminPass(prevPid);return;}
+A.play('click');toast('Профиль переключён',1.5);};
 $safe('btnNewProf').onclick=()=>{const v=$safe('newProfName').value.trim().replace(/\s+/g,' ');
 if(v.length<2||!/^[A-Za-z\u0410-\u044F\u0401\u04510-9_#\- ]{2,20}$/.test(v)){toast('Имя: 2–20 символов (буквы, цифры, _ - #)');A.play('dry');return;}
     if(isAdminName(v)){openAdminPass(S.pid);return;}
     if(S.profiles.some(p=>p.name.toLowerCase()===v.toLowerCase())){toast('Такой профиль уже есть');return;}
-    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();$safe('newProfName').value='';save();syncFriendProfile();A.play('up');syncAdminUI();resize();renderLeaders();renderHub();toast('Профиль создан: '+v,2);};
+    const p={id:uid(),name:v},oldKey=currentPlayerKey();S.profiles.push(p);S.pid=p.id;S.adminAuth=false;resetAdminState();setOffline(oldKey);$safe('newProfName').value='';
+    onProfileChanged();pingOnline();syncFriendProfile();A.play('up');toast('Профиль создан: '+v,2);};
 $safe('btnDelProf').onclick=()=>{
   if(S.profiles.length<=1){toast('Нельзя удалить единственный профиль');A.play('dry');return;}
   if(!delProfArm){delProfArm=true;$safe('btnDelProf').textContent='Точно?';setTimeout(()=>{delProfArm=false;$safe('btnDelProf').textContent='🗑';},3000);return;}
   const idx=S.profiles.findIndex(p=>p.id===S.pid);
   if(idx<0){delProfArm=false;$safe('btnDelProf').textContent='🗑';return;}
-  const oldKey=currentPlayerKey();setOffline(oldKey);clearRun();try{localStorage.removeItem(RUN_KEY);}catch(e){}
-  const removed=S.profiles.splice(idx,1)[0];S.pid=S.profiles[0].id;S.adminAuth=false;resetAdminState();
-  hasRun=false;const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
-  save();pingOnline();syncFriendProfile();syncAdminUI();resize();renderLeaders();renderHub();A.play('up');toast('Профиль удалён: '+removed.name,2);
+  const oldKey=currentPlayerKey();setOffline(oldKey);clearRun();
+  const removed=S.profiles.splice(idx,1)[0];
+  if(S.accounts)delete S.accounts[removed.id];
+  if(S.profileGear)delete S.profileGear[removed.id];
+  S.pid=S.profiles[0].id;S.adminAuth=false;resetAdminState();
+  onProfileChanged();pingOnline();syncFriendProfile();A.play('up');toast('Профиль удалён: '+removed.name,2);
   delProfArm=false;$safe('btnDelProf').textContent='🗑';};
 $safe('btnExport').onclick=()=>{try{const blob=new Blob([JSON.stringify({v:1,game:'deadlands-arsenal',records:S.records},null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a2=document.createElement('a');a2.href=url;a2.download='deadlands-league.json';a2.click();
@@ -1461,8 +1482,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setOffline(
 addEventListener('pagehide',()=>setOffline());
 addEventListener('online',pingOnline);
 let last=performance.now(),lastMenuDraw=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
-  if(mode!=='menu'||menuTab==='play'||now-lastMenuDraw>=150){draw();lastMenuDraw=now;}
-  syncHUD();requestAnimationFrame(frame);}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  try{
+    step(dt);
+    if(mode!=='menu'||menuTab==='play'||now-lastMenuDraw>=150){draw();lastMenuDraw=now;}
+    syncHUD();
+  }catch(err){console.error('Frame error:',err);}
+  requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
