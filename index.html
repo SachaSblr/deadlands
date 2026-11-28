@@ -75,7 +75,7 @@
 <div class="skgrid" id="skinGrid"></div>
 </div>
 <div class="tab" id="tab-leaders">
-<div class="profRow"><select id="profSelect"></select><input type="text" id="newProfName" maxlength="20" placeholder="Новый игрок…"><button class="btn sm" id="btnNewProf">＋ Профиль</button></div>
+<div class="profRow"><select id="profSelect"></select><button class="btn sm warn" id="btnDelProf" title="Удалить текущий профиль">🗑</button><input type="text" id="newProfName" maxlength="20" placeholder="Новый игрок…"><button class="btn sm" id="btnNewProf">＋ Профиль</button></div>
 <div class="seg" id="lbSource"><button class="on" data-src="online">🌐 Мировой топ</button><button data-src="country">🏳️ Топ страны</button><button data-src="local">💾 Моя лига</button></div>
 <div id="countryRow" class="profRow" style="display:none;margin-top:6px"><select id="countrySelect" aria-label="Выбор страны"></select></div>
 <div class="sh" id="lbDesc" style="text-align:left"></div>
@@ -112,7 +112,12 @@
 <div class="sr"><div><div class="sl">Звук</div><div class="sd">Музыка, эффекты, атмосфера</div></div><label class="tg"><input type="checkbox" id="tglSound"><span class="tr"></span></label></div>
 <div class="sr"><div class="sl">Громкость</div><div style="display:flex;align-items:center;gap:8px"><input type="range" id="volRange" min="0" max="100"><span class="vv" id="volVal">80%</span></div></div>
 <div class="sr"><div class="sl">Тряска камеры</div><label class="tg"><input type="checkbox" id="tglShake"><span class="tr"></span></label></div>
+<div class="sr"><div><div class="sl">📳 Вибрация</div><div class="sd">Отклик на мобильных устройствах</div></div><label class="tg"><input type="checkbox" id="tglVib"><span class="tr"></span></label></div>
 <div class="sr"><div class="sl">Числа урона</div><label class="tg"><input type="checkbox" id="tglDmg"><span class="tr"></span></label></div>
+<div class="setsec">Управление</div>
+<div class="sr" style="border:none"><div><div class="sl">Клавиши на ПК</div><div class="sd">Нажмите действие, затем новую клавишу · Esc — отмена</div></div></div>
+<div class="bindgrid" id="bindList"></div>
+<div class="btnrow"><button class="btn sm" id="btnResetBinds">↺ Сбросить клавиши</button><button class="btn sm" id="btnTouchEdit">📱 Настроить кнопки на экране</button></div>
 <div class="sr" style="border:none"><div><div class="sl">Темп игры</div><div class="sd">Спокойный темп — рекорды не идут в онлайн-топ</div></div></div>
 <div class="seg" id="spdSeg"><button data-s="0.85">Спокойный</button><button data-s="1">Обычный</button><button data-s="1.2">Быстрый</button></div>
 <div class="sr" style="border:none"><div><div class="sl">Качество графики</div><div class="sd">Частицы, свет, чёткость</div></div></div>
@@ -152,6 +157,7 @@
 </div>
 <div class="sect">Сборка забега</div><div class="chips" id="oChips"></div>
 <button class="btn pri" id="btnAgain">↻ Ещё раз</button>
+<button class="btn" id="btnShareRun">📤 Поделиться результатом</button>
 <button class="btn" id="btnOverMenu">☰ Главное меню</button>
 </div></div>
 <div id="lbDetailModal" class="ov" style="z-index:85">
@@ -202,6 +208,19 @@
       <button class="btn" id="admAddXp">⭐ +5000 XP</button>
       <button class="btn" id="admAddKills">☠ +100 убийств</button>
     </div>
+  </div>
+</div>
+<div id="touchEditor" class="ov">
+  <div class="te-head"><div>📱 Раскладка сенсорных кнопок</div><button class="btn sm" id="teClose">×</button></div>
+  <div class="te-stage" id="teStage">
+    <div class="te-item" data-te="dash"><span>⚡</span><small>Рывок</small></div>
+    <div class="te-item" data-te="reload"><span>⟳</span><small>Перезарядка</small></div>
+    <div class="te-item te-bar" data-te="bar"><span>Слот 1 / 2 / 3</span></div>
+  </div>
+  <div class="te-panel">
+    <label>Размер кнопок <span class="te-val" id="teScaleVal">100%</span><input type="range" id="teScale" min="75" max="145" value="100"></label>
+    <label>Прозрачность <span class="te-val" id="teAlphaVal">92%</span><input type="range" id="teAlpha" min="40" max="100" value="92"></label>
+    <div class="te-actions"><button class="btn sm" id="teReset">↺ Сброс</button><button class="btn sm" id="teCancel">Отмена</button><button class="btn sm pri" id="teSave">✓ Сохранить</button></div>
   </div>
 </div>
 <script src="js/config.js"></script>

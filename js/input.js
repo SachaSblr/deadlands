@@ -2,21 +2,34 @@
 
 const keys=new Set(),mouse={x:innerWidth/2,y:innerHeight/2,down:false};
 let mStick=null,aStick=null,isTouch=false,tut=null;
+function keyLabel(code){if(!code)return '—';
+const map={Space:'SPACE',Escape:'ESC',Enter:'ENTER',Tab:'TAB',Backspace:'BACK',Delete:'DEL',Insert:'INS',Home:'HOME',End:'END',PageUp:'PGUP',PageDown:'PGDN',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ControlLeft:'CTRL',ControlRight:'CTRL',AltLeft:'ALT',AltRight:'ALT',MetaLeft:'META',MetaRight:'META',CapsLock:'CAPS',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Minus:'-',Equal:'=',Period:'.',Comma:',',Semicolon:';',Quote:'"',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Backquote:'`'};
+if(map[code])return map[code];
+if(/^Key[A-Z]$/.test(code))return code.slice(3);
+if(/^Digit\d$/.test(code))return code.slice(5);
+if(/^Numpad\d$/.test(code))return 'NUM '+code.slice(6);
+return String(code).replace(/^(Numpad|Browser|Media)/,'').toUpperCase().slice(0,10);}
+function bindOf(a){return (S.settings&&S.settings.binds&&S.settings.binds[a])||defSave().settings.binds[a];}
+function slotIndex(c){return [bindOf('slot1'),bindOf('slot2'),bindOf('slot3')].indexOf(c);}
+function isDashCode(c){if(c===bindOf('dash'))return true;if(c==='ShiftRight'&&bindOf('dash')==='ShiftLeft')return true;if(c==='Space')return !Object.values(S.settings.binds||{}).includes('Space');return false;}
+function closeTopModal(){const order=[['touchEditor',()=>{if(typeof rebinding!=='undefined')rebinding=null;closeTouchEditor();}],['adminPassModal',()=>closeAdminPass(true)],['adminPanel',()=>{const el=$('adminPanel');if(el)el.classList.remove('show');}],['lbDetailModal',closeLbDetail]];
+for(const [id,fn] of order){const el=$(id);if(el&&el.classList.contains('show')){fn();return true;}}return false;}
+addEventListener('keydown',e=>{const c=e.code;if(c!=='Escape'&&c!==bindOf('pause'))return;if(closeTopModal()){e.preventDefault();e.stopImmediatePropagation();}},true);
 
 $('btnDash').addEventListener('pointerdown',e=>{e.preventDefault();tryDash();});
 $('btnReload').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play')startRel();});
-addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
+addEventListener('keydown',e=>{if(typeof rebinding!=='undefined'&&rebinding)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
 const c=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].indexOf(c)>=0)e.preventDefault();
 keys.add(c);if(e.repeat)return;
 if(c==='KeyM'){setSound(!S.settings.sound);return;}
 if(c==='KeyF'){$('btnFull').click();return;}
-if(mode==='upgrade'){const m={Digit1:0,Digit2:1,Digit3:2};if(c in m&&cardSet[m[c]])takeCard(m[c]);else if(c==='KeyR')$('btnReroll').click();return;}
-if(c==='Escape'||c==='KeyP'){if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();else if(mode==='over')gotoMenu();
+if(mode==='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet[si])takeCard(si);else if(c===bindOf('reload'))$('btnReroll').click();return;}
+if(c===bindOf('pause')||c==='KeyP'){if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();else if(mode==='over')gotoMenu();
 else if(mode==='menu'){if($('importBox').classList.contains('show'))$('importBox').classList.remove('show');else if(menuTab!=='play')showTab('play');}return;}
-if(c==='KeyR'){if(mode==='over')startGame();else if(mode==='play')startRel();return;}
+if(c===bindOf('reload')){if(mode==='over')startGame();else if(mode==='play')startRel();return;}
 if(c==='Enter'&&mode==='menu'&&menuTab==='play'){startGame();return;}
-if(mode==='play'){if(c==='Space'||c==='ShiftLeft'||c==='ShiftRight')tryDash();
-if(c==='KeyQ')selectW((curW+1)%ws.length);const d={Digit1:0,Digit2:1,Digit3:2};if(c in d)selectW(d[c]);}});
+if(mode==='play'){if(isDashCode(c))tryDash();
+if(c===bindOf('nextW'))selectW((curW+1)%ws.length);const si=slotIndex(c);if(si>=0)selectW(si);}});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play')pauseGame();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pauseGame();});

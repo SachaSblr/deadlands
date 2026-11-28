@@ -338,7 +338,7 @@ for(let j=0;j<3;j++)ripples.push({x:wx+rand(-5,5),y:wy+rand(-5,5),r:6+j*9,life:.
 for(let j=0;j<(o.small?5:9);j++){const sa=a+rand(-.4,.4),sp=rand(90,240);P({type:'blood',x:wx,y:wy,vx:Math.cos(sa)*sp,vy:Math.sin(sa)*sp,life:rand(.25,.5),size:rand(2,4.5),col:'#74b9ff',ph:0,rot:0,vr:0,z:0,vz:0});}}}
 if(!o.frost&&!onWater&&(kind==='frag'||kind==='launcher'||kind==='rpg'||kind==='mine')){const sn=o.small?6:8+Math.floor(Math.random()*3);
 for(let i=0;i<sn;i++){const a=rand(TAU),sp=rand(120,320);P({type:'rock',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:rand(.5,.9),size:rand(2.2,4.2),col:'#ff9a3c',ph:0,rot:rand(TAU),vr:rand(-9,9),z:rand(2,8),vz:rand(150,300)});}}
-if(!o.small){if(!onWater&&!o.nuke)scorch(x,y,r);if(!o.nuke){shake(.5);A.play(o.frost?'freeze':onWater?'boomWater':'boom');flash(.12,kind==='blackhole'?'#05030a':(onWater?'#dff3ff':(o.col||'#ffb020')));}if(!onWater&&darkness()>.25)LT(x,y,r*1.25,.65,.55);}else{shake(.12);A.play('plasma');}
+if(!o.small){vib(o.nuke?[80,50,140]:25);if(!onWater&&!o.nuke)scorch(x,y,r);if(!o.nuke){shake(.5);A.play(o.frost?'freeze':onWater?'boomWater':'boom');flash(.12,kind==='blackhole'?'#05030a':(onWater?'#dff3ff':(o.col||'#ffb020')));}if(!onWater&&darkness()>.25)LT(x,y,r*1.25,.65,.55);}else{shake(.12);A.play('plasma');}
 if(iceHit){iceHoles.push({x:ihx,y:ihy,r:Math.min(r*.75,110),life:10,max:10});
 burst(ihx,ihy,'frost',o.small?8:18,o.small?180:300,.7,o.small?3.5:5.5,'#dff3ff');
 for(let i=0;i<4;i++)ripples.push({x:ihx+rand(-8,8),y:ihy+rand(-8,8),r:10+i*13,life:.8+i*.15,t:0});
@@ -408,7 +408,7 @@ for(const o of enemies){if(o.dead||o===e||o.spawnT>0||o.ovenTimer>0)continue;con
 if(near)queueOven(near);}}
 function bossDown(e){run.boss=null;run.bosses++;S.account.bosses++;
 const bonus=Math.round((600+200*e.tier)*DIFFS[run.diff].score);run.score+=bonus;
-slowT=1.1;flash(.5,e.col);shake(1);A.play('roar');
+slowT=1.1;flash(.5,e.col);shake(1);A.play('roar');vib([25,30,45]);
 if(S.account.bosses===1)grantAch('boss1');if(S.account.bosses===5)grantAch('boss5');
 if(S.account.bosses>=15)grantAch('boss15');
 if(e.boss==='omega'||run.wave>=50)grantAch('wave50_boss');
@@ -439,7 +439,7 @@ function damagePlayer(dmg,src){if(isAdmin()&&adminState.god)return;if(mode!=='pl
 const blocked=player.shieldT>0;let final=dmg*DIFFS[run.diff].dmg*st.dr;if(blocked)final*=.35;
 if(src==='acid'&&S.skin==='stalker')final*=.7;
 if(src==='fire'&&S.skin==='inferno')final*=.6;
-player.hp-=final;player.inv=.55;player.flash=.25;hurtFx=1;shake(.32);flash(blocked?.16:.1,blocked?'#9be7ff':'#ff3b30');
+player.hp-=final;player.inv=.55;player.flash=.25;hurtFx=1;shake(.32);flash(blocked?.16:.1,blocked?'#9be7ff':'#ff3b30');vib(35);
 FL(player.x,player.y-26,'-'+Math.round(final),blocked?'#9be7ff':'#ff5d5d');burst(player.x,player.y,'blood',blocked?3:6,150,.5,4,blocked?'#9be7ff':'#a02428');A.play(blocked?'shield':'hurt');
 if(player.hp<=0){if(player.secondLife===true)revivePhoenix();else{player.hp=0;die();}}}
 function die(){if(player&&player.latchedBy){player.latchedBy.latched=false;player.latchedBy.latchT=0;player.latchedBy=null;}clearRun();hasRun=false;mode='dying';deathT=0;tScale=.22;burst(player.x,player.y,'blood',30,250,.9,6,'#a02428');stamp(player.x,player.y,true);shake(1);
@@ -457,8 +457,8 @@ else{burst(player.x,player.y,'smoke',22,160,1.2,10,'#4a554b');burst(player.x,pla
 document.body.classList.remove('playing');}
 function drop(kind,x,y){pickups.push({kind,x,y,ph:rand(TAU),life:26});}
 function tryDash(){if(mode!=='play'||player.dashCd>0)return;let dx=0,dy=0;
-if(keys.has('KeyW')||keys.has('ArrowUp'))dy--;if(keys.has('KeyS')||keys.has('ArrowDown'))dy++;
-if(keys.has('KeyA')||keys.has('ArrowLeft'))dx--;if(keys.has('KeyD')||keys.has('ArrowRight'))dx++;
+if(keys.has(bindOf('up'))||keys.has('ArrowUp'))dy--;if(keys.has(bindOf('down'))||keys.has('ArrowDown'))dy++;
+if(keys.has(bindOf('left'))||keys.has('ArrowLeft'))dx--;if(keys.has(bindOf('right'))||keys.has('ArrowRight'))dx++;
 if(mStick){dx=mStick.dx;dy=mStick.dy;}
 const l=Math.hypot(dx,dy);
 if(l>.1){player.ddx=dx/l;player.ddy=dy/l;}else{player.ddx=Math.cos(player.dir);player.ddy=Math.sin(player.dir);}
@@ -557,7 +557,7 @@ else{const b=Math.min(58,Math.round((6+3*run.wave)*d.budget));run.phase='active'
 let sub=b+' врагов';
   if(run.wave===3)sub='Новый враг: Бегун — очень быстрый';else if(run.wave===4)sub='Появились элитные враги — золотая аура';
   else if(run.wave===5)sub='Впереди босс…';else if(run.wave===6)sub='Новый враг: Криомант — замораживает озеро';
-  else if(run.wave===7)sub='Новый враг: Плевун — кислота издалека';
+  else if(run.wave===7)sub='Новые враги: Плевун (кислота) и быстрая Гончая';
   else if(run.wave===8)sub='Новый враг: Гнилец — взрывается при смерти';
   else if(run.wave===9)sub='Новый враг: Подрывник — взрывная бочка';
 BAN('ВОЛНА '+run.wave,sub);A.play('wave');}}

@@ -111,7 +111,7 @@ while(a.xp>=xpNeed(a.level)){a.xp-=xpNeed(a.level);a.level++;ups++;
 WEAPONS.filter(w=>w.lvl===a.level&&!w.boss).forEach(w=>q.push('🔓 Оружие: '+w.name));
 SKINS.filter(s=>s.lvl===a.level&&!s.kills&&!s.boss).forEach(s=>q.push('🎭 Скин: '+s.name));}
 if(a.level>=100)grantAch('lvl100');
-if(ups){A.play('lvl');if(run){BAN('УРОВЕНЬ '+a.level+'!','Аккаунт стал сильнее','#3fd6ff');burst(player.x,player.y,'heal',20,140,.9,6,'#3fd6ff');}
+if(ups){A.play('lvl');vib([25,30,45]);if(run){BAN('УРОВЕНЬ '+a.level+'!','Аккаунт стал сильнее','#3fd6ff');burst(player.x,player.y,'heal',20,140,.9,6,'#3fd6ff');}
 q.forEach((m,i)=>setTimeout(()=>toast(m,3),400+i*900));save();}}
 function grantAch(id){const a=S.account;if(a.ach[id])return;const d=ACH.find(x=>x.id===id);if(!d)return;a.ach[id]=1;A.play('ach');if(d.secret)A.play('secretAch');toast(d.secret?'🔮 Секретное достижение: '+d.n:'🏆 Достижение: '+d.n,d.secret?3.5:3);save();}
 function checkKillUnlocks(){SKINS.forEach(s=>{if(s.kills&&S.account.kills===s.kills&&S.account.level>=s.lvl&&S.account.bosses>=(s.boss||0)){A.play('unlock');toast('🎭 Открыт скин: '+s.name,3);}});}
