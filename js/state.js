@@ -29,7 +29,7 @@ function saveRun(){if(!hasRun||!run||!player||mode==='dying'||mode==='over')retu
 try{if(!activeRunId)activeRunId=uid();let prevRes=0,wScore=run.score;
 try{const old=JSON.parse(localStorage.getItem(RUN_KEY)||'null');if(old&&old.rid===activeRunId&&old.run&&old.run.wave===run.wave){prevRes=old.resumes||0;if(run.phase==='active'&&typeof old.waveStartScore==='number')wScore=old.waveStartScore;}}catch(e){}
 const snap={v:4,rid:activeRunId,pid:S.pid,seed,resumes:prevRes,waveStartScore:wScore,run:Object.assign({},run,{boss:null}),build:Object.assign({},build),
-p:{x:player.x,y:player.y,hp:player.hp,maxhp:player.maxhp,dir:player.dir,secondLife:!!player.secondLife,anchorT:player.anchorT||0,anchorUsed:!!player.anchorUsed},
+p:{x:player.x,y:player.y,hp:player.hp,maxhp:player.maxhp,dir:player.dir,secondLife:!!player.secondLife,anchorT:player.anchorT||0,anchorUsed:!!player.anchorUsed,saberCharge:clamp(Math.floor(Number(player.saberCharge)||0),0,12)},
 ws:ws.map(w=>({ammo:w.ammo,res:w.res,rel:w.rel,cd:w.cd})),curW,rerolls,loadout:Array.isArray(run.loadout)?[...run.loadout]:[...S.loadout],skin:S.skin,skill:S.skill,ts:Date.now()};
 localStorage.setItem(RUN_KEY,JSON.stringify(snap));}catch(e){}}
 function clearRun(){markRunDead(activeRunId);activeRunId='';try{localStorage.removeItem(RUN_KEY);}catch(e){}}
@@ -44,6 +44,7 @@ if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
 player=freshPlayer();player.x=Number(d.p.x)||0;player.y=Number(d.p.y)||0;player.dir=Number(d.p.dir)||0;
 player.secondLife=d.p.secondLife!==undefined?!!d.p.secondLife:(S.skin==='phoenix');
 player.anchorUsed=!!d.p.anchorUsed;player.anchorT=clamp(Number(d.p.anchorT)||0,0,3);
+player.saberCharge=clamp(Math.floor(Number(d.p.saberCharge)||0),0,12);
 player.maxhp=st.maxHp;player.hp=clamp(Number(d.p.hp)||player.maxhp,1,player.maxhp);
 const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
 run=Object.assign({},d.run,{score:safeScore,boss:null,phase:'inter',phaseT:resCnt===1?2.0:0.2,toSpawn:0,spawnT:0,loadout:runLoadout});run.glassWaves=run.glassWaves||0;

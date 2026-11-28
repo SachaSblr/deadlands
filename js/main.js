@@ -421,7 +421,7 @@ if(!g.dead&&g.mine&&g.armed){for(const e of enemies){if(e.dead||e.spawnT>0)conti
 if(dist2(g.x,g.y,e.x,e.y)<Math.pow(70+e.r,2)){detonateNade(g);break;}}}
 if(!g.dead&&g.fuse<=0)detonateNade(g);}
 grens=grens.filter(g=>!g.dead);
-for(const n of nukes){n.t-=wdt;if(n.t<=0){nukeBlast(n);n.dead=true;}}
+for(const n of nukes){n.t-=wdt;if(n.t<=0){if(n.kind==='orbital')orbitalBlast(n);else nukeBlast(n);n.dead=true;}}
 nukes=nukes.filter(n=>!n.dead);
 for(const s of eshots){s.life-=wdt;const l=Math.hypot(s.vx,s.vy)||1,wob=s.bullet?0:Math.sin(wTime*10+s.ph)*40;
 s.x+=(s.vx-s.vy/l*wob)*wdt;s.y+=(s.vy+s.vx/l*wob)*wdt;
@@ -951,9 +951,9 @@ Object.assign(wc,{
 'Аннигилятор «Нова»':'#ffffff','Коллапсар «Чёрная дыра»':'#7d5cff','Бита «Гвоздодёр»':'#d7a75c',
 'Мачете «Хищник»':'#dfe8ec','Кирка «Рудокоп»':'#c7ced1','Топор «Лесоруб»':'#d7dde0',
 'Бензопила «Мясник»':'#ff6a2a','Катана «Клинок»':'#9be7ff','Кувалда «Молот»':'#ffb020',
-'Силовой щит «Эгида»':'#5ce1e6','Гранаты РГД':'#8dff3a','Коктейль Молотова':'#ff6a2a',
+'Силовой щит «Эгида»':'#5ce1e6','Лазерный меч «Солярис»':'#3fd6ff','Гранаты РГД':'#8dff3a','Коктейль Молотова':'#ff6a2a',
 'Крио-граната':'#9be7ff','Кислотная граната':'#a8d84f','Мина «Клеймор»':'#ff7b00',
-'Кассетная граната «Салют»':'#ffc300','Приманка «Голограмма»':'#5ce1e6','Судный день':'#a8ff3a',
+'Кассетная граната «Салют»':'#ffc300','Приманка «Голограмма»':'#5ce1e6','Орбитальный удар «Зенит»':'#3fd6ff','Судный день':'#a8ff3a',
 'Дрон':'#3fd6ff','Огонь':'#ff9a3c','Кислота':'#a8d84f','Шип':'#8dff3a',
 'Кровотечение':'#ff5d5d','Отражение':'#9be7ff','Баррель':'#ff9a3c','Контакт':'#b8f04a'});
 bars($safe('wBars'),a.byWeapon,wc);
@@ -1055,11 +1055,12 @@ b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation()
 slots.push({el:b,a:b.querySelector('.a'),rl:b.querySelector('.rl'),last:''});});}
 function syncHUD(){if(!run||!player||!slots.length)return;const lw=loadoutW();
 for(let i=0;i<lw.length;i++){const w=lw[i],s=ws[i],sl=slots[i];
-const txt=w.kind==='beam'?Math.round(s.ammo)+'%':(s.rel>0?'⟳ '+s.rel.toFixed(1)+'с':s.ammo+' / '+(s.res===null?'∞':s.res));
+let txt=w.kind==='beam'?Math.round(s.ammo)+'%':(s.rel>0?'⟳ '+s.rel.toFixed(1)+'с':s.ammo+' / '+(s.res===null?'∞':s.res));
+if(i===curW&&w.id==='lightsaber'){const ch=clamp(player.saberCharge||0,0,12);txt=ch>=12?'🔥 СУПЕР ГОТОВ!':'⚡ '+ch+' / 12';}
 if(txt!==sl.last){sl.a.textContent=txt;sl.last=txt;}
 sl.el.classList.toggle('on',i===curW);sl.el.classList.toggle('zero',s.ammo<=0&&s.rel<=0&&w.kind!=='beam');
-sl.el.classList.toggle('nuke',w.kind==='nuke'&&s.rel>0);
-sl.rl.style.width=s.rel>0?clamp((1-s.rel/Math.max(1,w.kind==='nuke'?(w.rel||120):(w.rel||0)*(st.rel||1)))*100,0,100)+'%':'0%';}
+sl.el.classList.toggle('nuke',(w.kind==='nuke'||w.kind==='orbital')&&s.rel>0);
+sl.rl.style.width=s.rel>0?clamp((1-s.rel/Math.max(1,w.kind==='nuke'?(w.rel||120):w.kind==='orbital'?(w.rel||35):(w.rel||0)*(st.rel||1)))*100,0,100)+'%':'0%';}
 const btn=$safe('btnDash'),sk=curSkill(),icon=btn.querySelector('span');if(icon)icon.textContent=sk.icon;
 if(S.skill==='anchor'){
   const pct=!player.anchorUsed?1:(player.anchorT>0?clamp(player.anchorT/3,0,1):0);

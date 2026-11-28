@@ -59,11 +59,15 @@ case'chainsaw':N(.2,.3,900,1600,'bandpass',0,.8);T(110,85,.2,.3,'sawtooth');T(22
 case'shield':T(900,260,.16,.3,'square');N(.1,.35,5200,1600,'highpass',0,1.5);T(1400,1000,.08,.12,'triangle',.04);break;
 case'cluster':T(700,320,.06,.22,'square');N(.08,.28,1800,600,'bandpass',0,1.4);T(1200,520,.05,.18,'square',.09);N(.07,.2,2600,900,'bandpass',0,1.6,.12);break;
 case'decoy':T(1400,1400,.06,.16,'square');T(1900,1900,.06,.16,'square',.09);N(.18,.16,3000,2200,'bandpass',0,2.5);break;
-case'nukeFall':T(1600,220,3.4,.45,'sine');N(3.4,.5,900,140,'bandpass',0,.7);break;
-case'nukeBoom':T(80,16,1.6,1);T(42,20,1.8,.8,'sawtooth');N(1.4,1,700,50);N(.3,.6,5000,900,'highpass');break;
+case'nukeFall':N(1.1,.5,120,420,'lowpass',0,1.1);N(1.1,.38,420,140,'lowpass',1.1,1.1);T(55,78,1.1,.5,'sine');T(78,48,1.1,.42,'sine',1.1);T(1800,190,2.3,.45,'sine',2.2);N(2.3,.28,2400,230,'bandpass',2.2,2.2);break;
+case'nukeBoom':T(75,14,2.2,1,'sine');T(38,12,2.4,.8,'sawtooth');N(2,.95,800,45,'lowpass',0,.9);N(1.4,.7,240,38,'bandpass',.08,1.1);N(.45,.55,9000,1200,'highpass',.1,3);N(.18,.35,12000,2400,'highpass',.3,3.2);N(.12,.28,7000,900,'bandpass',.48,3);N(.09,.22,5200,700,'bandpass',.72,3);break;
+case'orbitalLock':T(1100,2400,1.35,.2,'sine');T(1100,2400,1.35,.11,'triangle',.01);T(1800,1800,.07,.2,'square',.62);T(2600,2600,.08,.22,'square',1.05);N(.07,.16,4200,2600,'bandpass',.6,3);N(.06,.18,6800,3200,'highpass',1.1,2.6);break;
+case'orbitalBoom':T(3200,90,.55,.55,'sawtooth');T(70,22,1.2,1,'sine');T(45,18,1.4,.7,'triangle',.03);N(.9,.75,5200,260,'bandpass',.02,2.6);N(.35,.5,9000,1800,'highpass',.06,3);N(.06,.4,7000,1500,'bandpass',.05,3);N(.05,.3,5200,900,'bandpass',.18,3);N(.04,.24,4200,700,'bandpass',.3,3);break;
 case'throw':N(.14,.2,900,2400,'bandpass');break;
 case'swing':N(.16,.26,1500,420,'bandpass',0,1.5);T(240,120,.1,.14,'triangle');break;
 case'bladeSwing':N(.16,.18,3200,900,'bandpass',0,2.2);T(900,2200,.14,.13,'sine');T(1400,3200,.1,.07,'triangle',.03);break;
+case'saberSwing':T(110,240,.07,.24,'sawtooth');T(240,95,.17,.28,'sawtooth',.07);T(220,460,.06,.17,'triangle',.01);T(460,180,.14,.2,'triangle',.07);N(.16,.32,1800,650,'bandpass',.02,2.6);break;
+case'saberSuper':T(85,26,.75,.6,'sine');T(523,523,.42,.16,'triangle');T(784,784,.42,.13,'triangle',.02);T(1046,1046,.42,.11,'sine',.04);N(.3,.42,2400,900,'bandpass',.02,2.8);N(.16,.34,6200,1800,'highpass',.06,3);break;
 case'heavySwing':N(.22,.26,800,180,'lowpass',0,1.1);T(180,60,.2,.28,'sawtooth');T(260,90,.16,.12,'triangle',.02);break;
 case'deflect':T(1800,900,.09,.24,'square');T(2600,1500,.13,.16,'triangle',.02);N(.07,.24,5200,2200,'highpass',0,2.6);T(900,420,.2,.1,'sine',.06);break;
 case'meleeHit':N(.1,.42,800,220,'bandpass',0,1.1);T(320,90,.09,.26,'square');break;
