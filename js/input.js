@@ -32,7 +32,7 @@ if(mode==='play'){if(isDashCode(c))tryDash();
 if(c===bindOf('nextW'))selectW((curW+1)%ws.length);const si=slotIndex(c);if(si>=0)selectW(si);}});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play')pauseGame();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pauseGame();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play')pauseGame();A.suspend();}else if(S.settings.sound&&!document.hidden)A.onForeground();});
 addEventListener('online',()=>{flushOutbox();if(scr==='hub'&&menuTab==='leaders')renderLeaders();});
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
 cv.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.down=true;firePressed=true;}});

@@ -51,7 +51,7 @@ function updateHoundLatch(e,wdt){
   if(e.latchT<=0)releaseHound(e);
 }
 function step(dt){const spd=S.settings.speed||1;
-A.music(mode==='menu'||mode==='cutscene'?0:run&&run.boss?2:mode==='play'?1:0);
+if(!document.hidden)A.music(mode==='menu'||mode==='cutscene'?0:run&&run.boss?2:mode==='play'?1:0);
 if(mode==='cutscene'){
   wTime+=dt;
   const c=raidCutscene;
@@ -1473,13 +1473,19 @@ addEventListener('beforeunload',()=>{save();saveRun();});
 (function(){const g=document.createElement('canvas');g.width=128;g.height=128;const c=g.getContext('2d'),im=c.createImageData(128,128);
 for(let i=0;i<im.data.length;i+=4){const v=(Math.random()*255)|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
 c.putImageData(im,0,0);$safe('grain').style.backgroundImage='url('+g.toDataURL()+')';})();
-soundBtn();applyQuality();applyTouchLayout();renderBinds();const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();syncAdminUI();resize();showScreen('hub');showTab('play');updatePending();
+soundBtn();syncSettings();applyQuality();applyTouchLayout();renderBinds();const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();syncAdminUI();resize();showScreen('hub');showTab('play');updatePending();
 resolveCountry().then(()=>initUniqueStarterName()).then(()=>syncFriendProfile()).then(handleFriendInvite);
 setTimeout(()=>{flushOutbox();},1500);
 setTimeout(()=>{pingOnline();},2000);
 setInterval(()=>{pingOnline();},50000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)setOffline();else pingOnline();});
-addEventListener('pagehide',()=>setOffline());
+function audioOnForeground(){if(S.settings.sound&&!document.hidden)A.onForeground();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){setOffline();A.suspend();}else{pingOnline();audioOnForeground();}});
+addEventListener('pagehide',()=>{setOffline();A.suspend();});
+addEventListener('pageshow',audioOnForeground);
+document.addEventListener('freeze',()=>A.suspend());
+document.addEventListener('resume',audioOnForeground);
+addEventListener('blur',()=>{if(document.hidden)A.suspend();});
+addEventListener('focus',audioOnForeground);
 addEventListener('online',pingOnline);
 let last=performance.now(),lastMenuDraw=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
