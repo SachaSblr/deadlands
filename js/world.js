@@ -48,6 +48,18 @@ function recycleChunkCanvas(v){
     if(cv2){if(chunkLayerPool.length<90)chunkLayerPool.push(cv2);v[k]=null;}
   }
 }
+﻿function invalidateBakedChunks(){
+  if(typeof chunks==='undefined'||!chunks)return;
+  chunkLayerPool.length=0;
+  for(const c of chunks.values()){
+    if(!c)continue;
+    c._s=null;
+    c._c=null;
+    c._bakeScale=null;
+    if(c.objs)for(const o of c.objs){o.isBaked=false;o.isBakedTop=false;}
+    c.dirty=true;
+  }
+}
 function treeLeafBlobs(size,rng,style){
   const blobs=[{dx:0,dy:0,r:size*.62}];
   for(let j=0;j<4;j++){const ba=rng()*TAU,bd=size*(.18+rng()*.22),r=size*(.46+rng()*.2);blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd,r});}
@@ -735,26 +747,28 @@ function raidSpawnPoint(pad=0){
   return{x:rand(-640,640),y:rand(180,470)};
 }
 function prewarmChunk(){
-  if(chunkBudgetMs<=0||!player||!chunks)return;
+  if(chunkBudgetMs<=0||!player||!chunks||typeof isRaidRun==='function'&&isRaidRun())return;
   const pcx=Math.floor(player.x/CH),pcy=Math.floor(player.y/CH),vx=player.vx||0,vy=player.vy||0,sp=Math.hypot(vx,vy);
-  // PERF: игрок стоит — не грузим соседние чанки впустую (экономия бюджета кадра).
+  // PERF: ��?�?�?�� �?�'�?��' �?" �?�� �?�?�?����? �?�?�?��?�?��� �ؐ��?��� �?���?�?�'�?�? (�?��?�?�?�?��? �+�?�?���'�� ����?�?��).
   if(sp<10)return;
   const ux=sp>30?vx/sp:0,uy=sp>30?vy/sp:0,cand=[];
   if(sp>30){
-    for(const step of[1,2,3])for(const side of[-1,0,1]){
+    for(const step of[1,2,3,4])for(const side of[-1,0,1]){
       cand.push([pcx+Math.round(ux*step-uy*side*step*.7),pcy+Math.round(uy*step+ux*side*step*.7)]);
     }
   }else{
     for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])cand.push([pcx+dx,pcy+dy]);
   }
   const seen=new Set();
+  let made=0;
   for(const[cx,cy]of cand){
+    if(chunkBudgetMs<=1||made>=2)break;
     const k=cx+','+cy;
     if(seen.has(k))continue;
     seen.add(k);
-    if(!chunks.has(k))tryChunkAt(cx,cy);
+    if(chunks.has(k))continue;
+    const c=tryChunkAt(cx,cy);
+    if(c){made++; if(c.dirty&&typeof bakeChunk==='function'){bakeChunk(c);c.dirty=false;}}
   }
-}
-
-// SEC: none (world.js — клиентская генерация мира).
+}// SEC: none (world.js — клиентская генерация мира).
 // SEC-SERVER: не применимо; сервер не должен доверять клиентской геометрии/сиду для античита.

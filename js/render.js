@@ -1879,14 +1879,16 @@ else if(o.kind==='lamp'){drawLamp(o);}}
 const BAKE_BODY=new Set(['tree','cactus','bush','boulder','leafpile','stump']);
 const BAKE_SHADOW={tree:drawTreeShadow,cactus:drawCactusShadow,bush:drawBushShadow,boulder:drawPropShadow};
 const BAKE_MARGIN=48;
-function bakeLayerPrep(g,px){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,px,px);g.scale(.5,.5);}
+﻿function bakeScaleForQuality(){return (typeof S!=='undefined'&&S.settings&&S.settings.quality==='low')?.5:1;}
+function bakeLayerPrep(g,px,sc){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,px,px);g.scale(sc,sc);}
 function bakeChunk(c){
   if(!c)return;
-  const M=BAKE_MARGIN,PX=Math.ceil((CH+2*M)/2),x0=c.cx*CH-M,y0=c.cy*CH-M;
-  const prep=cv2=>{const g=cv2.getContext('2d');bakeLayerPrep(g,PX);g.translate(-x0,-y0);return g;};
+  const M=BAKE_MARGIN,sc=bakeScaleForQuality(),PX=Math.ceil((CH+2*M)*sc),x0=c.cx*CH-M,y0=c.cy*CH-M;
+  const prep=cv2=>{const g=cv2.getContext('2d');bakeLayerPrep(g,PX,sc);g.translate(-x0,-y0);return g;};
   let s=c._s,top=c._c;
-  if(!s)s=c._s=getLayerCanvas(PX);
-  if(!top)top=c._c=getLayerCanvas(PX);
+  if(!s||s.width!==PX||s.height!==PX)s=c._s=getLayerCanvas(PX);
+  if(!top||top.width!==PX||top.height!==PX)top=c._c=getLayerCanvas(PX);
+  c._bakeScale=sc;
   const list=[],tops=[];
   for(const o of c.objs){if(o.dead)continue;if(BAKE_BODY.has(o.kind))list.push(o);if(o.kind==='tree')tops.push(o);}
   list.sort((a,b)=>a.y-b.y);tops.sort((a,b)=>a.y-b.y);
@@ -1901,6 +1903,7 @@ function bakeChunk(c){
   for(const o of list)o.isBaked=true;
   for(const o of tops)o.isBakedTop=true;
 }
+
 function drawHostageBody(){
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(0,6,16,4.5,0,0,TAU);ctx.fill();
@@ -2460,27 +2463,35 @@ function rlPush(y,t,o){const i=_rlArr.length;let it=_rlPool[i];if(!it)it=_rlPool
 function draw(){if(!cv||!screenCtx||!ctx){console.error('canvas #cv not found');return;}ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#070e08';ctx.fillRect(0,0,W,H);
  sprGenBudget=4;
  if(mode==='cutscene'){drawRaidCutscene();return;}
-ctx.save();ctx.translate(W/2+shX,H/2+shY);ctx.scale(camZoom(),camZoom());ctx.translate(-cam.x,-cam.y);
-const vw=W/camZoom(),vh=H/camZoom(),L=cam.x-vw/2-80,R=cam.x+vw/2+80,T=cam.y-vh/2-110,B=cam.y+vh/2+110;
+ const z=camZoom(),tx=Math.round((W/2+shX-cam.x*z)*DPR)/DPR,ty=Math.round((H/2+shY-cam.y*z)*DPR)/DPR;
+ ctx.save();ctx.translate(tx,ty);ctx.scale(z,z);
+ const vw=W/camZoom(),vh=H/camZoom(),L=cam.x-vw/2-80,R=cam.x+vw/2+80,T=cam.y-vh/2-110,B=cam.y+vh/2+110;
 const cx1=Math.floor(L/CH),cx2=Math.floor(R/CH),cy1=Math.floor(T/CH),cy2=Math.floor(B/CH);
 ctx.imageSmoothingEnabled=false;const vis=_visArr;vis.length=0;const raid=isRaidRun();
+let newChunksThisFrame=0;
 for(let cx=cx1;cx<=cx2;cx++)for(let cy=cy1;cy<=cy2;cy++){
   if(raid&&(cx<-4||cx>3||cy<-4||cy>3))continue;
   const ck=cx+','+cy;
   let c=chunks.get(ck);
-  if(!c&&chunkBudgetMs>0)c=tryChunkAt(cx,cy);
+  if(!c&&chunkBudgetMs>0&&newChunksThisFrame<2){
+    c=tryChunkAt(cx,cy);
+    if(c)newChunksThisFrame++;
+  }
   if(!c){
-    if(!raid){ctx.fillStyle=BIO[biomeAt(cx*CH+256,cy*CH+256)].c[0];ctx.fillRect(cx*CH,cy*CH,CH,CH);}
+    if(!raid){ctx.fillStyle=BIO[biomeAt(cx*CH+256,cy*CH+256)].c[0];ctx.fillRect(cx*CH,cy*CH,CH+.75,CH+.75);}
     continue;
   }
-  vis.push(c);if(!raid){
-    if(c.dirty){bakeChunk(c);c.dirty=false;}
-    ctx.fillStyle=BIO[biomeAt(cx*CH+256,cy*CH+256)].c[0];
-    ctx.fillRect(cx*CH,cy*CH,CH,CH);
-    if(c.g&&c.g.width>0&&c.g.height>0)ctx.drawImage(c.g,cx*CH,cy*CH,CH,CH);
+  vis.push(c);
+  if(!raid){
+    if(c.dirty&&chunkBudgetMs>-4){bakeChunk(c);c.dirty=false;}
+    if(c.g&&c.g.width>0&&c.g.height>0){
+      ctx.drawImage(c.g,cx*CH,cy*CH,CH+.75,CH+.75);
+    }else{
+      ctx.fillStyle=BIO[biomeAt(cx*CH+256,cy*CH+256)].c[0];
+      ctx.fillRect(cx*CH,cy*CH,CH+.75,CH+.75);
+    }
   }
-}
-ctx.imageSmoothingEnabled=true;if(raid)drawRaidFloor(L,R,T,B);
+}ctx.imageSmoothingEnabled=true;if(raid)drawRaidFloor(L,R,T,B);
 if(raid&&raidFloor&&raidFloor.sage)drawRaidSage(raidFloor.sage,L,R,T,B);
 if(raid&&raidFloor&&raidFloor.safe)drawRaidSafe(raidFloor.safe,L,R,T,B);
 if(typeof icePatches!=='undefined')for(const h of icePatches){if(h.life<=0||(!raid&&(!isWater(h.x,h.y)||isBridge(h.x,h.y))))continue;const k=clamp(h.life/Math.max(.0001,h.max||14),0,1),rr=Math.max(0,h.r*(.35+.65*k));
@@ -2704,7 +2715,7 @@ ctx.restore();
 const tt=(wTime/240+.18)%1,sun=Math.sin(tt*TAU);
 if(Math.abs(sun)<.3){ctx.fillStyle='rgba(255,110,40,'+(.3-Math.abs(sun))/.3*.09+')';ctx.fillRect(0,0,W,H);}
 drawLight(vis);
-ctx.save();ctx.translate(W/2+shX,H/2+shY);ctx.scale(camZoom(),camZoom());ctx.translate(-cam.x,-cam.y);ctx.globalCompositeOperation='lighter';
+ ctx.save();ctx.translate(tx,ty);ctx.scale(z,z);ctx.globalCompositeOperation='lighter';
 for(const b of beams){if(b.life<=0||!(b.max>0))continue;const k=clamp(b.life/Math.max(.0001,b.max),0,1);ctx.globalAlpha=k;ctx.strokeStyle=b.col;ctx.lineWidth=Math.max(.01,b.w*k);
 ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo(b.x2,b.y2);ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1,b.w*k*.35);ctx.stroke();
 if(b.kind==='rail'){ctx.save();ctx.globalCompositeOperation='lighter';const dx=b.x2-b.x1,dy=b.y2-b.y1,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;

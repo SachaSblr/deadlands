@@ -580,7 +580,7 @@ for(const f of floats){f.t+=dt;f.y-=34*dt;}if(floats.length)floats=floats.filter
 for(const L of lights)L.t+=dt;if(lights.length)lights=lights.filter(L=>L.t<L.dur);
   updateParts(wdt);ambient(wdt);
   if(play&&runTut)updateCombatTutorial();
-  if(mode==='play'&&!isRaidRun()&&chunkBudgetMs>0)prewarmChunk();
+  if(mode==='play'&&!isRaidRun()&&chunkBudgetMs>1)prewarmChunk();
 }
 const OV={hub:$safe('hub'),pause:$safe('ovPause'),upgrade:$safe('ovUpgrade'),over:$safe('ovOver')};
 let toastT=null;
@@ -1205,7 +1205,7 @@ addEventListener('keydown',e=>{if(e.code!=='Escape')return;
   if($safe('adminPassModal').classList.contains('show')){closeAdminPass(true);return;}
   if($safe('adminPanel').classList.contains('show')){$safe('adminPanel').classList.remove('show');}},true);
 function setSound(on){S.settings.sound=on;A.setMuted(!on);soundBtn();save();if($safe('tglSound').checked!==on)$safe('tglSound').checked=on;}
-function applyQuality(){dynLvl=0;perfAcc=perfN=perfBad=perfGood=perfCool=0;applyDynQuality();}
+function applyQuality(){dynLvl=0;perfAcc=perfN=perfBad=perfGood=perfCool=0;applyDynQuality();if(typeof invalidateBakedChunks==='function')invalidateBakedChunks();}
 function applyDynQuality(){const base=S.settings.quality==='high'?760:S.settings.quality==='med'?420:230;partCap=Math.max(90,Math.round(base*DYN_PART[dynLvl]));resize();}
 function applyTouchLayout(){const L=S.settings.touchLayout||{},sc=clamp(+L.scale||1,.75,1.45),al=clamp(L.alpha==null?.92:+L.alpha,.4,1);
 for(const [id,key] of [['btnDash','dash'],['btnReload','reload']]){const el=$safe(id),p=L[key];
