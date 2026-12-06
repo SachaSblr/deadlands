@@ -1,5 +1,10 @@
 "use strict";
+// SEC: секреты в клиентском бандле НЕ являются секретом. Это только UX-гейт; роль/пароль обязаны проверяться сервером.
+const SECRETS={adminPass:'sacha',safeCode:'17022008'};
 let deathZoom=1,arsQuery='',delProfArm=false,rebinding=null,adminPassPrevPid=null,safeCodeInput='',safePromptCooldown=false,hubTipIdx=-1,selPauseChip=null;
+var dynLvl=0;
+let perfAcc=0,perfN=0,perfBad=0,perfGood=0,perfCool=0;
+const DYN_PART=[1,.65,.4],DYN_DPR=[1,.86,.72];
 const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Навык'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза']];
 const stubEl=()=>({style:{},dataset:{},children:[],value:'',textContent:'',innerHTML:'',checked:false,disabled:false,classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},removeEventListener(){},querySelector(){return null},querySelectorAll(){return []},getBoundingClientRect(){return{left:0,top:0,right:0,bottom:0,width:0,height:0}},appendChild(){},removeChild(){},insertBefore(){},focus(){},click(){},setPointerCapture(){},releasePointerCapture(){},scrollIntoView(){},closest(){return null}});
 const $safe=id=>$(id)||stubEl();
@@ -334,7 +339,6 @@ for(const o of nearObjs(player.x,player.y,1200)){
     const oc=chunkAt(oldCx,oldCy),nc=chunkAt(newCx,newCy);
     const idx=oc.objs.indexOf(o);if(idx>=0)oc.objs.splice(idx,1);
     if(nc.objs.indexOf(o)<0)nc.objs.push(o);
-    oc.dirty=true;nc.dirty=true;
   }
   let crashed=false,struckEnemy=false;
   eachSolid(o.x,o.y,o.hitR+4,s=>{if(s===o||s.dead)return false;
@@ -386,9 +390,9 @@ if(!b.phase)b.phase='out';
 if(isRaidRun()){const wr=resolveWallCircle(b.x,b.y,b.r+6);if(wr.hit){b.x=wr.x;b.y=wr.y;b.phase='return';b.hit=[];burst(b.x,b.y,'spark',6,150,.3,2.5,b.col||'#b06bff');A.play('bounce');continue;}}
 const boomHit=rad=>{for(const e of enemies){if(e.dead||b.hit.includes(e))continue;if(dist2(b.x,b.y,e.x,e.y)<Math.pow(rad+e.r,2)){hurtEnemy(e,b.dmg,b.weapon,0,0,true);b.hit.push(e);run.hits++;S.account.hits++;}}};
 if(b.phase==='out'){b.x+=b.vx*wdt;b.y+=b.vy*wdt;boomHit(b.r+6);let blocked=false;
-eachSolid(b.x,b.y,b.r+4,o=>{if(o.kind!=='boulder'&&o.kind!=='tree')return false;
-const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,ux=d>0?dx/d:1,uy=d>0?dy/d:0;
-b.x=o.x+ux*(o.hitR+b.r+2);b.y=o.y+uy*(o.hitR+b.r+2);
+eachSolid(b.x,b.y,b.r+4,o=>{if(o.kind!=='boulder'&&o.kind!=='tree'&&!o.w)return false;
+const wall=isSolidRect(o),q=solidClosest(o,b.x,b.y),n=solidNormal(o,b.x,b.y,-b.vx,-b.vy),ux=n.x,uy=n.y,pad=(wall?0:o.hitR)+b.r+2;
+b.x=q.x+ux*pad;b.y=q.y+uy*pad;
 burst(b.x,b.y,'spark',6,150,.3,2.5,b.col||'#ffd23f');A.play('bounce');b.phase='return';b.hit=[];blocked=true;return true;});
 if(!blocked&&b.t>=.55){b.phase='hover';b.hit=[];}}
 else if(b.phase==='hover'){b.tickCd=(b.tickCd||0)-wdt;
@@ -413,15 +417,16 @@ if(isRaidRun()&&!piercesRaidWalls(b)&&pointInWall(b.x,b.y,b.r)){
   else b.dead=true;
   if(b.dead)break;
 }
-if(b.kind!=='flame')eachSolid(b.x,b.y,b.r+4,o=>{if(dist2(b.x,b.y,o.x,o.y)<Math.pow(o.hitR+b.r,2)){
+if(b.kind!=='flame')eachSolid(b.x,b.y,b.r+4,o=>{if(solidCircleHit(o,b.x,b.y,b.r)){
 if(o.kind==='barrel')damageBarrel(o,b.dmg);
 else if(o.kind==='lamp')damageProp(o,b.dmg,'bullet');
-if(sawBounce){const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,ux=d>0?dx/d:1,uy=d>0?dy/d:0,dot=b.vx*ux+b.vy*uy;
+const wall=isSolidRect(o),q=solidClosest(o,b.x,b.y),n=solidNormal(o,b.x,b.y,-b.vx,-b.vy),ux=n.x,uy=n.y,dot=b.vx*ux+b.vy*uy;
+if(sawBounce){
 if(dot<0){b.vx-=2*dot*ux;b.vy-=2*dot*uy;}
-b.x=o.x+ux*(o.hitR+b.r+1);b.y=o.y+uy*(o.hitR+b.r+1);sawBounce();return true;}
-if(b.kind==='ricochet'&&(b.ric||0)<2){const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,ux=d>0?dx/d:1,uy=d>0?dy/d:0,dot=b.vx*ux+b.vy*uy;
+b.x=q.x+ux*((wall?0:o.hitR)+b.r+1);b.y=q.y+uy*((wall?0:o.hitR)+b.r+1);sawBounce();return true;}
+if(b.kind==='ricochet'&&(b.ric||0)<2){
 if(dot<0){b.vx-=2*dot*ux;b.vy-=2*dot*uy;}
-b.x=o.x+ux*(o.hitR+b.r+2);b.y=o.y+uy*(o.hitR+b.r+2);b.dmg*=1.2;b.ric=(b.ric||0)+1;
+b.x=q.x+ux*((wall?0:o.hitR)+b.r+2);b.y=q.y+uy*((wall?0:o.hitR)+b.r+2);b.dmg*=1.2;b.ric=(b.ric||0)+1;
 burst(b.x,b.y,'spark',7,170,.3,2.6,'#ffd23f');A.play('bounce');zaps.push({x1:o.x,y1:o.y,x2:b.x,y2:b.y,life:.12,max:.12,col:'#ffd23f'});return true;}
 if(b.kind==='bolt'&&b.weapon==='Арбалет «Оса»'&&(o.kind==='tree'||o.kind==='cactus'||o.kind==='boulder')){
 burst(b.x,b.y,o.kind==='boulder'?'rock':'dirt',8,180,.45,3,o.kind==='boulder'?'#8d8d8d':'#8a6a3c');A.play('bounce');}
@@ -575,7 +580,7 @@ for(const f of floats){f.t+=dt;f.y-=34*dt;}if(floats.length)floats=floats.filter
 for(const L of lights)L.t+=dt;if(lights.length)lights=lights.filter(L=>L.t<L.dur);
   updateParts(wdt);ambient(wdt);
   if(play&&runTut)updateCombatTutorial();
-  if(mode==='play'&&!isRaidRun()&&chunkGenLeft>0)prewarmChunk();
+  if(mode==='play'&&!isRaidRun()&&chunkBudgetMs>0)prewarmChunk();
 }
 const OV={hub:$safe('hub'),pause:$safe('ovPause'),upgrade:$safe('ovUpgrade'),over:$safe('ovOver')};
 let toastT=null;
@@ -597,7 +602,7 @@ function closeCreatorLetter(){const m=$safe('creatorLetterModal');if(!m.classLis
 function safeCodePress(k){
   if(k==='⌫'){safeCodeInput=safeCodeInput.slice(0,-1);safeCodeRender();A.play('click');return;}
   if(k==='✓'){
-    if(safeCodeInput==='17022008'){
+    if(safeCodeInput===SECRETS.safeCode){
       if(isRaidRun()&&raidFloor&&raidFloor.safe)raidFloor.safe.opened=true;
       $safe('safeModal').classList.remove('show');safeCodeInput='';
       A.play('secretAch');grantAch('creator_bday');addXp(2500);
@@ -836,7 +841,7 @@ else if(cc==='BR')p=R(0,0,18,13,'#009c3b')+'<path d="M9 1.2L16.6 6.5L9 11.8L1.4 
 return '<span class="lb-flag" title="'+esc(names[cc]||cc)+'">'+(p?'<svg viewBox="0 0 18 13" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+p+'</svg>':'<b>'+cc+'</b>')+'</span>';}
 function lbAvatar(id,online){return '<div class="lb-ava"><canvas class="lb-cv" width="34" height="34" data-s="'+esc(id||'survivor')+'"></canvas>'+(online?'<span class="on-dot" title="В сети"></span>':'')+'</div>';}
 function paintLbAvatars(){for(const c of $safe('lbList').querySelectorAll('canvas.lb-cv'))skinAvatar(c,SMAP[c.dataset.s]||SKINS[0]);}
-let lastLbRows=[],lbTapStart=null,lbCountry='',friendRows=[],selectedFriend=null,friendReqId=0;
+let lastLbRows=[],lbTapStart=null,lbCountry='',friendRows=[],selectedFriend=null,friendReqId=0,lbAbortCtl=null;
 function friendId(f){return String((f&&(f.friend_id||f.id||f.player_id||f.friend_player_id||f.key))||'');}
 function friendName(f){return String((f&&(f.name||f.player_name||f.friend_name||f.display_name))||'Игрок');}
 function friendSkin(f){return String((f&&(f.skin||f.player_skin))||'survivor');}
@@ -931,7 +936,8 @@ async function handleFriendInvite(){
   let code='';
   try{code=new URLSearchParams(location.search).get('friend')||'';}catch(e){}
   if(!code)return;
-  await addFriendFlow(code);
+  // SEC: deep-link не должен молча добавлять друга — только после явного подтверждения (default deny)
+  if(/^DL-[A-Z0-9]{6}$/i.test(String(code).trim())&&window.confirm('Добавить друга по приглашению '+code+'?'))await addFriendFlow(code);
   try{const u=new URL(location.href);u.searchParams.delete('friend');history.replaceState(null,'',u.pathname+u.search+u.hash);}
   catch(e){try{history.replaceState(null,'',location.pathname+location.hash);}catch(_){}}
 }
@@ -949,7 +955,7 @@ function openLbDetail(r){
   const glow=(String(sk.glow||'#8dff3a').replace(/[^#0-9a-fA-F]/g,'')||'#8dff3a');
   const tm=Number(r.time)||0;
   const cells=[
-    [raid?'Этаж':'Волна',`${r.wave}`],
+    [raid?'Этаж':'Волна',esc(r.wave)],
     ['Убийства',esc(r.kills||0)],
     ['Уровень',esc(r.lvl||1)],
     ['Персонаж',esc(sk.name)],
@@ -1011,6 +1017,10 @@ if(leadersSource==='country')syncCountrySelect();
 for(const b of $safe('lbSource').children)b.classList.toggle('on',b.dataset.src===leadersSource);
 updatePending();
 const reqId=++lbReqId,countryMode=leadersSource==='country';
+// SEC: отменяем предыдущий запрос рейтинга, чтобы старый ответ не перезаписал новый UI
+if(lbAbortCtl)lbAbortCtl.abort();
+lbAbortCtl=typeof AbortController!=='undefined'?new AbortController():null;
+const lbSignal=lbAbortCtl?lbAbortCtl.signal:undefined;
   if(leadersSource==='online'||countryMode){
     const status=countryMode?flagHTML(lbCountry)+' Онлайн · топ страны: '+countryName(lbCountry):'🌐 Онлайн · мировой рейтинг';
     $safe('lbDesc').textContent=countryMode?('Рекорды игроков страны '+countryName(lbCountry)+'. Выберите другой регион, чтобы сравнить результаты.'):'Глобальный топ игроков Deadlands 2.0. Первый забег синхронизируется с сервером.';
@@ -1018,7 +1028,7 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
     $safe('lbStatus').textContent=countryMode?('⏳ Загрузка топа страны: '+countryName(lbCountry)+'...'):'⏳ Загрузка глобального рейтинга...';
     $safe('lbList').innerHTML='<div class="empty">Загрузка…</div>';
     try{
-      const data=await fetchOnlineLeaderboard(lbF,countryMode?lbCountry:'');
+      const data=await fetchOnlineLeaderboard(lbF,countryMode?lbCountry:'',lbSignal);
       if(reqId!==lbReqId)return;
       if(Array.isArray(data)){
         renderOnlineList(data,countryMode?'В этой стране пока нет рекордов. Станьте первым!':undefined);$safe('lbStatus').innerHTML=status;
@@ -1031,7 +1041,7 @@ const reqId=++lbReqId,countryMode=leadersSource==='country';
     $safe('lbStatus').textContent='⏳ Загрузка рейтинга друзей...';
     $safe('lbList').innerHTML='<div class="empty">Загрузка…</div>';
     try{
-      const data=await fetchFriendsLeaderboard(lbF);
+      const data=await fetchFriendsLeaderboard(lbF,lbSignal);
       if(reqId!==lbReqId)return;
       if(Array.isArray(data)){renderOnlineList(friendLbRows(data),'Нет рекордов друзей в этой лиге');$safe('lbStatus').textContent='👥 Рейтинг друзей';}
       else{$safe('lbList').innerHTML='<div class="empty">⚠ Не удалось загрузить рейтинг друзей</div>';$safe('lbStatus').textContent='⚠ Рейтинг друзей недоступен';}
@@ -1148,23 +1158,24 @@ function onProfileChanged(){
   if(player)player.beam=null;
   slowT=0;tScale=1;
   if(!isAdmin()){S.adminAuth=false;resetAdminState();}
+  setAdminSession(isAdmin());
   bindActiveProfileData();save();
   resize();
   hasRun=false;const resumed=loadRun();
   if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();
-  syncAdminUI();renderHub();renderLeaders();renderStats();renderFriends();
+  syncAdminUI();renderHub();renderLeaders();renderStats();if(menuTab==='friends')renderFriends();
   return resumed;}
 function closeAdminPass(restore){
   $safe('adminPassModal').classList.remove('show');
   if(!restore||!adminPassPrevPid)return;
   const oldKey=currentPlayerKey(),pid=adminPassPrevPid;adminPassPrevPid=null;
-  S.pid=pid;S.adminAuth=false;resetAdminState();setOffline(oldKey);pingOnline();syncFriendProfile();
+  S.pid=pid;S.adminAuth=false;setAdminSession(false);resetAdminState();setOffline(oldKey);pingOnline();syncFriendProfile();
   onProfileChanged();toast('Профиль переключён',1.5);}
 function openAdminPass(prevPid){adminPassPrevPid=prevPid||null;$safe('adminPassModal').classList.add('show');$safe('adminPassInput').value='';setTimeout(()=>$safe('adminPassInput').focus(),50);A.play('click');}
-function activateAdmin(){if($safe('adminPassInput').value.trim()!=='sacha'){A.play('dry');toast('Неверный пароль');return;}
+function activateAdmin(){if($safe('adminPassInput').value.trim()!==SECRETS.adminPass){A.play('dry');toast('Неверный пароль');return;}
   let p=S.profiles.find(p=>isAdminName(p.name));const oldKey=currentPlayerKey();setOffline(oldKey);
   if(!p){p={id:uid(),name:'admin'};S.profiles.push(p);}
-  S.pid=p.id;S.adminAuth=true;resetAdminState();adminPassPrevPid=null;$safe('newProfName').value='';
+  S.pid=p.id;S.adminAuth=true;setAdminSession(true);resetAdminState();adminPassPrevPid=null;$safe('newProfName').value='';
   onProfileChanged();pingOnline();syncFriendProfile();A.play('up');toast('🛠 Режим администратора активирован',3);}
 $safe('btnAdmin').onclick=()=>{if(!isAdmin())return;A.play('click');$safe('adminPanel').classList.toggle('show');syncAdminUI();};
 $safe('btnAdminPanelClose').onclick=()=>{A.play('click');$safe('adminPanel').classList.remove('show');};
@@ -1194,7 +1205,8 @@ addEventListener('keydown',e=>{if(e.code!=='Escape')return;
   if($safe('adminPassModal').classList.contains('show')){closeAdminPass(true);return;}
   if($safe('adminPanel').classList.contains('show')){$safe('adminPanel').classList.remove('show');}},true);
 function setSound(on){S.settings.sound=on;A.setMuted(!on);soundBtn();save();if($safe('tglSound').checked!==on)$safe('tglSound').checked=on;}
-function applyQuality(){partCap=S.settings.quality==='high'?760:S.settings.quality==='med'?420:230;resize();}
+function applyQuality(){dynLvl=0;perfAcc=perfN=perfBad=perfGood=perfCool=0;applyDynQuality();}
+function applyDynQuality(){const base=S.settings.quality==='high'?760:S.settings.quality==='med'?420:230;partCap=Math.max(90,Math.round(base*DYN_PART[dynLvl]));resize();}
 function applyTouchLayout(){const L=S.settings.touchLayout||{},sc=clamp(+L.scale||1,.75,1.45),al=clamp(L.alpha==null?.92:+L.alpha,.4,1);
 for(const [id,key] of [['btnDash','dash'],['btnReload','reload']]){const el=$safe(id),p=L[key];
 el.style.opacity=String(al);el.style.transform='scale('+sc+')';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';
@@ -1244,7 +1256,9 @@ function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)
 function startGame(){clearRun();initRun();hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
-if(!S.tutDone)beginCombatTutorial();saveRun();syncFriendProfile();}
+if(!S.tutDone)beginCombatTutorial();saveRun();syncFriendProfile();
+// MOBILE: на телефоне при старте боя разворачиваем на весь экран и фиксируем landscape (только secure context, только по жесту).
+if(isTouch&&window.isSecureContext&&!document.fullscreenElement&&document.documentElement.requestFullscreen){try{document.documentElement.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}catch(e){}}}
 function pauseGame(){if(mode!=='play')return;mode='pause';flashFx=0;trauma=0;shX=0;shY=0;keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';applyTouchLayout();mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
 if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
@@ -1409,7 +1423,7 @@ function mergeRecords(txt){try{const d=JSON.parse(txt),arr=Array.isArray(d)?d:d.
   const have=new Set(S.records.map(r=>r.id));let merged=0;
   for(const r of arr.slice(0,200)){if(!r||typeof r.score!=='number'||!isFinite(r.score)||!r.name)continue;const id=String(r.id||uid()).slice(0,40);if(have.has(id))continue;have.add(id);
     const sc=Math.max(0,Math.floor(r.score)),wv=Math.max(1,Math.floor(r.wave||1)),tm=Math.max(0,Math.floor(r.time||0));
-    S.records.push({id,pid:String(r.pid||'ext').slice(0,40),name:String(r.name).trim().slice(0,20)||'Игрок',score:sc,wave:wv,diff:String(r.diff||'normal').slice(0,12),time:tm,skin:String(r.skin||'survivor').slice(0,24),country:String(r.country||r.country_code||'').slice(0,2).toUpperCase(),kills:Math.max(0,Math.floor(r.kills||0)),bosses:Math.max(0,Math.floor(r.bosses||0)),lvl:Math.max(1,Math.floor(r.lvl||1)),date:String(r.date||new Date().toLocaleDateString('ru-RU')).slice(0,10)});merged++;}
+    S.records.push({id,pid:String(r.pid||'ext').slice(0,40),name:String(r.name).trim().slice(0,20)||'Игрок',score:clamp(sc,0,MAX_SCORE),wave:wv,diff:Object.prototype.hasOwnProperty.call(DIFFS,r.diff)?r.diff:'normal',time:tm,skin:String(r.skin||'survivor').slice(0,24),country:String(r.country||r.country_code||'').slice(0,2).toUpperCase(),kills:clamp(Math.max(0,Math.floor(r.kills||0)),0,1e9),bosses:clamp(Math.max(0,Math.floor(r.bosses||0)),0,1e9),lvl:clamp(Math.max(1,Math.floor(r.lvl||1)),1,1000),date:String(r.date||new Date().toLocaleDateString('ru-RU')).slice(0,10)});merged++;}
   S.records.sort((a,b)=>b.score-a.score);S.records=S.records.slice(0,200);save();leadersSource='local';renderLeaders();A.play('up');toast('Импортировано записей: '+merged,2.5);}catch(e){toast('Ошибка импорта');}}
 $safe('btnDoImport').onclick=()=>{mergeRecords($safe('importText').value);$safe('importText').value='';$safe('importBox').classList.remove('show');};
 $safe('fileImport').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
@@ -1466,7 +1480,7 @@ $safe('btnSkip').onclick=()=>{if(st.berserk){run.score+=150;A.play('up');toast('
 else{player.hp=Math.min(player.maxhp,player.hp+25);A.play('heal');toast('✚ +25 HP');}nextWave();};
 $safe('btnSound').onclick=()=>{initAudio();setSound(!S.settings.sound);};
 $safe('btnPause').onclick=()=>{if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();};
-$safe('btnFull').onclick=async()=>{try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(isTouch&&screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});}
+$safe('btnFull').onclick=async()=>{try{if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(isTouch&&window.isSecureContext&&document.fullscreenElement&&screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});}
 else{if(screen.orientation&&screen.orientation.unlock)await screen.orientation.unlock();if(document.exitFullscreen)document.exitFullscreen();}}catch(e){}};
 if(!document.documentElement.requestFullscreen)$safe('btnFull').style.display='none';
 let cutsceneInputLock=0;
@@ -1481,7 +1495,7 @@ setTimeout(checkOrientHint,900);
 
 
 function resize(){W=innerWidth;H=innerHeight;const q=S.settings.quality;
-DPR=Math.min(devicePixelRatio||1,q==='high'?2:q==='med'?1.5:1);
+DPR=Math.max(.7,Math.min(devicePixelRatio||1,q==='high'?2:q==='med'?1.5:1)*DYN_DPR[dynLvl]);
 cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
 ZOOM=clamp(Math.min(W,H)/760,.72,1.2)*(isAdmin()?adminState.zoomMul:1);uiS=clamp(Math.min(W,H)/720,.72,1.15);}
 addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);
@@ -1504,12 +1518,31 @@ addEventListener('blur',()=>{if(document.hidden)A.suspend();});
 addEventListener('focus',audioOnForeground);
 addEventListener('online',pingOnline);
 let last=performance.now(),lastMenuDraw=0;
-function frame(now){chunkGenLeft = 1;const dt=Math.min(.05,(now-last)/1000);last=now;
+function perfTick(ms){
+  if(document.hidden||mode!=='play'||!(ms>0)||ms>250){perfAcc=0;perfN=0;return;}
+  if(perfCool>0){perfCool-=ms;return;}
+  perfAcc+=ms;perfN++;
+  if(perfAcc<1000)return;
+  const fps=1000/(perfAcc/perfN);perfAcc=0;perfN=0;
+  if(fps<45){perfGood=0;if(++perfBad>=2&&dynLvl<2){dynLvl++;applyDynQuality();perfBad=0;perfCool=1500;}}
+  else if(fps>56){perfBad=0;if(++perfGood>=4&&dynLvl>0){dynLvl--;applyDynQuality();perfGood=0;perfCool=2500;}}
+  else{perfBad=0;perfGood=0;}
+}
+function frame(now){chunkBudgetMs = mode==='play'?(isRaidRun()?0:(run&&run.phase==='inter'?10:4)):(mode==='menu'?4:0);const rawMs=now-last;last=now;const dt=Math.min(.05,rawMs/1000);
   try{
     step(dt);
     if(mode!=='menu'||menuTab==='play'||now-lastMenuDraw>=150){draw();lastMenuDraw=now;}
     syncHUD();
+    perfTick(rawMs);
   }catch(err){console.error('Frame error:',err);flashFx=0;ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) { navigator.serviceWorker.register('./sw.js').catch((err) => { console.warn('SW registration failed:', err); }); }
+
+// SEC-SERVER: ОБЯЗАТЕЛЬНЫЕ серверные проверки (всё, что делает main.js, можно обойти в DevTools):
+// SEC-SERVER: 1) admin-пароль: activateAdmin/SECRETS.adminPass — только UX-гейт; роль admin проверять на сервере (JWT/RLS).
+// SEC-SERVER: 2) safe-код: SECRETS.safeCode — не секрет; награды за сейф выдавать только серверным RPC с проверкой.
+// SEC-SERVER: 3) leaderboard: get_leaderboard должен валидировать difficulty/country и возвращать уже санитизированные поля.
+// SEC-SERVER: 4) friends/invites: add_friend_by_code обязан проверять владельца/дубликаты; клиентский confirm не защита.
+// SEC-SERVER: 5) import рекордов: локальный импорт не должен влиять на онлайн-топ (submit_score принимает только серверно проверенные данные).
+// SEC-SERVER: 6) rate-limit RPC submit_score/get_leaderboard/get_friends.

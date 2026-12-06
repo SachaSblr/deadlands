@@ -1,6 +1,9 @@
 "use strict";
 
 const keys=new Set(),mouse={x:innerWidth/2,y:innerHeight/2,down:false};
+// SEC: не полагаемся на необъявленный глобал cv — берём общий window.__cv с проверкой
+const cvEl=(typeof window!=='undefined'&&window.__cv)||document.getElementById('cv');
+if(!cvEl)console.error('canvas #cv not found (input)');
 let mStick=null,aStick=null,isTouch=false,tut=null;
 function keyLabel(code){if(!code)return '—';
 const map={Space:'SPACE',Escape:'ESC',Enter:'ENTER',Tab:'TAB',Backspace:'BACK',Delete:'DEL',Insert:'INS',Home:'HOME',End:'END',PageUp:'PGUP',PageDown:'PGDN',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ControlLeft:'CTRL',ControlRight:'CTRL',AltLeft:'ALT',AltRight:'ALT',MetaLeft:'META',MetaRight:'META',CapsLock:'CAPS',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Minus:'-',Equal:'=',Period:'.',Comma:',',Semicolon:';',Quote:'"',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Backquote:'`'};
@@ -14,11 +17,12 @@ function slotIndex(c){return [bindOf('slot1'),bindOf('slot2'),bindOf('slot3')].i
 function isDashCode(c){if(c===bindOf('dash'))return true;if(c==='ShiftRight'&&bindOf('dash')==='ShiftLeft')return true;if(c==='Space')return !Object.values(S.settings.binds||{}).includes('Space');return false;}
 function closeTopModal(){const order=[['touchEditor',()=>{if(typeof rebinding!=='undefined')rebinding=null;closeTouchEditor();}],['adminPassModal',()=>closeAdminPass(true)],['adminPanel',()=>{const el=$('adminPanel');if(el)el.classList.remove('show');}],['lbDetailModal',closeLbDetail]];
 for(const [id,fn] of order){const el=$(id);if(el&&el.classList.contains('show')){fn();return true;}}return false;}
-addEventListener('keydown',e=>{const c=e.code;if(c!=='Escape'&&c!==bindOf('pause'))return;if(closeTopModal()){e.preventDefault();e.stopImmediatePropagation();}},true);
+addEventListener('keydown',e=>{if(!e.isTrusted)return;const c=e.code;if(c!=='Escape'&&c!==bindOf('pause'))return;if(closeTopModal()){e.preventDefault();e.stopImmediatePropagation();}},true);
 
-$('btnDash').addEventListener('pointerdown',e=>{e.preventDefault();tryDash();});
-$('btnReload').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play')startRel();});
-addEventListener('keydown',e=>{if(typeof rebinding!=='undefined'&&rebinding)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
+// SEC: блокируем синтетические (не isTrusted) нажатия на боевых кнопках
+$('btnDash').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();tryDash();});
+$('btnReload').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();if(mode==='play')startRel();});
+addEventListener('keydown',e=>{if(!e.isTrusted)return;if(typeof rebinding!=='undefined'&&rebinding)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
 const c=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].indexOf(c)>=0)e.preventDefault();
 keys.add(c);if(e.repeat)return;
 if(c==='KeyM'){setSound(!S.settings.sound);return;}
@@ -35,17 +39,20 @@ addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play')paus
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play')pauseGame();A.suspend();}else if(S.settings.sound&&!document.hidden)A.onForeground();});
 addEventListener('online',()=>{flushOutbox();if(scr==='hub'&&menuTab==='leaders')renderLeaders();});
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-cv.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.down=true;firePressed=true;}});
+cvEl&&cvEl.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.down=true;firePressed=true;}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
-cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{e.preventDefault();if(mode!=='play')return;selectW((curW+(e.deltaY>0?1:-1)+ws.length)%ws.length);},{passive:false});
-cv.addEventListener('touchstart',e=>{e.preventDefault();isTouch=true;document.body.classList.add('touch');
+cvEl&&cvEl.addEventListener('contextmenu',e=>e.preventDefault());
+cvEl&&cvEl.addEventListener('wheel',e=>{e.preventDefault();if(mode!=='play')return;selectW((curW+(e.deltaY>0?1:-1)+ws.length)%ws.length);},{passive:false});
+cvEl&&cvEl.addEventListener('touchstart',e=>{e.preventDefault();isTouch=true;document.body.classList.add('touch');
 for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
 if(x<W*.45&&!mStick)mStick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};else if(!aStick)aStick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};}},{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault();
+cvEl&&cvEl.addEventListener('touchmove',e=>{e.preventDefault();
 for(const t of e.changedTouches)for(const s of[mStick,aStick])if(s&&s.id===t.identifier){
 let dx=t.clientX-s.ox,dy=t.clientY-s.oy;const l=Math.hypot(dx,dy);if(l>48){dx=dx/l*48;dy=dy/l*48;}s.dx=dx/48;s.dy=dy/48;}},{passive:false});
 function tEnd(e){e.preventDefault();for(const t of e.changedTouches){if(mStick&&mStick.id===t.identifier)mStick=null;if(aStick&&aStick.id===t.identifier)aStick=null;}}
-cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
+cvEl&&cvEl.addEventListener('touchend',tEnd,{passive:false});cvEl&&cvEl.addEventListener('touchcancel',tEnd,{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 if(matchMedia('(pointer:coarse)').matches){isTouch=true;document.body.classList.add('touch');}
+
+// SEC: none.
+// SEC-SERVER: не применимо (input.js — только клиентский ввод).

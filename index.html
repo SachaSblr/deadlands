@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070e08">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Мёртвые земли">
@@ -11,14 +12,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/russo-one@5/cyrillic-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/russo-one@5/latin-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/cyrillic-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/cyrillic-700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/cyrillic-800.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/latin-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/latin-700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5/latin-800.css">
+<!-- SEC: CDN-шрифты закреплены на точной версии и проверяются по SRI (integrity) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/russo-one@5.3.0/cyrillic-400.css" integrity="sha384-df9W9u/DbjcTQFszntxhyT8WhBqo22mmUQuZV9HG9XZ38mmynnrnSblcVCpQsnPd" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/russo-one@5.3.0/latin-400.css" integrity="sha384-WSG20IAqOJYSf53YagdmdwHiwRaZQjlUTFKm2QuDe9DmeGiqCODS9rNHZBLoalFh" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.0/cyrillic-400.css" integrity="sha384-kuHE2uVIxqDUzPdAaqHs/tKVmdQ1t7QP3i0SNFDpp8pIS9fbRyvDy4i3cTjba1Vv" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.0/cyrillic-700.css" integrity="sha384-+LppyvEgg0zMd6/sEauNtAtbBQ/NGbX5Z8S/77EfY+8LR0FSmL65ABL4UkVkceOF" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.0/cyrillic-800.css" integrity="sha384-NcmXOiPcQt3lE9C7ORS50Dx2M8Q5v220ahk5Pqq5XDGJ5aHdVbVIq8EaUF18pfoF" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.0/latin-400.css" integrity="sha384-mf35G3/TDH/kwV+N2Fe0TWZ3YghTgMj1TuFnbjOWWlAAjLjdbGX3XcZwE0UgJ2Ev" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.0/latin-700.css" integrity="sha384-Car0Y48iL0IRY14O7OFz/7TnwFsDHvvTzlTbfDJ0o/nLg4fKXotSNh/KQgP1DznG" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik@5.3.0/latin-800.css" integrity="sha384-y1/yYDlo3Jj4btO373gDFrKS4Hj48BBpOQRznX+NIJh14wrPxqiFdDPaWoyMNVca" crossorigin="anonymous">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -200,7 +202,7 @@
     <button class="lbd-x" id="btnAdminPassCancel" aria-label="Закрыть">×</button>
     <div class="pt gold">🔒 АДМИН-ДОСТУП</div>
     <div class="sh">Введите пароль тестировщика.</div>
-    <input type="text" id="adminPassInput" maxlength="40" placeholder="Пароль" autocomplete="off">
+    <input type="password" id="adminPassInput" maxlength="40" placeholder="Пароль" autocomplete="off" inputmode="text" autocapitalize="off" spellcheck="false">
     <button class="btn pri" id="btnAdminPassOk">Войти</button>
   </div>
 </div>
@@ -290,3 +292,5 @@
 <script src="js/main.js"></script>
 </body>
 </html>
+<!-- SEC: SRI для CDN-шрифтов + admin-пароль скрыт (type=password). -->
+<!-- SEC-SERVER: admin-авторизация и выдача наград за сейф должны проверяться на сервере; клиентские SECRETS не являются секретом. -->

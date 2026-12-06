@@ -4,7 +4,7 @@
   "description": "2D-шутер на выживание с видом сверху: 41 вид оружия, 16 персонажей, 10 боссов, штурм комплекса и онлайн-рейтинг.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#070e08",
   "theme_color": "#070e08",

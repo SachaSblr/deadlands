@@ -55,7 +55,9 @@ function dropNuke(w,dmg){
 }
 function nukeBlast(n){
   if(run&&run.mode==='raid'){
-    startRaidCutscene('nuke_collapse');
+    // SEC: катсцену запускаем только из игрового режима, иначе откладываем — защита от реентрантного запуска
+    if(typeof mode!=='undefined'&&mode==='play')startRaidCutscene('nuke_collapse');
+    else setTimeout(()=>{if(typeof startRaidCutscene==='function')startRaidCutscene('nuke_collapse');},0);
     n.dead=true;
     return;
   }
@@ -110,7 +112,8 @@ function orbitalBlast(n){
   LT(x,y,340,1,.5);burst(x,y,'frost',24,360,.75,5,'#dff6ff');
   explode(x,y,165,950,'Орбитальный удар «Зенит»',{kind:'nova',hurt:35,col:'#3fd6ff'});
   scorch(x,y,165);pool(x,y,90,4,'fire');n.dead=true;
-  if(downHeli)startRaidCutscene('orbital_heli');
+  // SEC: катсцену запускаем только из игрового режима, иначе откладываем — защита от реентрантного запуска
+  if(downHeli){if(typeof mode!=='undefined'&&mode==='play')startRaidCutscene('orbital_heli');else setTimeout(()=>startRaidCutscene('orbital_heli'),0);}
 }
 const GLOW=new Set(['spark','fire','firefly','ghost','ring','heal','ember','frost','void']);
 const SKIN_THEME={survivor:'tac',stalker:'rad',marine:'heavy',doom:'tac',ronin:'cyber',ghost:'tac',void:'void',paladin:'holy',cryohunter:'storm',inferno:'fire',chrono:'cyber',novaavatar:'holy',isotope:'rad',archon:'storm',reaper:'void',phoenix:'fire'};
@@ -181,9 +184,9 @@ function houndAnchor(part,side){const s=side||1;if(part==='arm1')return{f:16,r:-
 function houndAnchorPos(part,side){const a=houndAnchor(part,side),c=Math.cos(player.dir),s=Math.sin(player.dir);return{x:player.x+a.f*c-a.r*s,y:player.y+a.f*s+a.r*c+a.y};}
 function houndDry(){if(!player||player.dryCd>0)return;player.dryCd=.28;A.play('dry');}
 function clearField(){enemies=[];bullets=[];grens=[];eshots=[];pickups=[];parts=[];floats=[];ripples=[];lights=[];pools=[];scorches=[];drones=[];vorts=[];beams=[];zaps=[];meleeFx=[];dieFx=[];iceHoles=[];icePatches=[],domes=[];if(typeof raidFloor!=='undefined')raidFloor=null;if(typeof decoy!=='undefined')decoy=null;if(typeof nukes!=='undefined')nukes=[];if(typeof ovenQueue!=='undefined')ovenQueue=[];if(typeof ovenTimes!=='undefined')ovenTimes=[];if(typeof raidCutscene!=='undefined')raidCutscene=null;banner=null;trauma=0;hurtFx=0;hitT=0;killT=0;flashFx=0;beamOn=false;}
-function initDemo(){seed=randi(0,1e9);chunks.clear();roadCells.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
+function initDemo(){seed=randi(0,1e9);recycleAllChunks();poiCells.clear();clearField();build={};st={};recalc();player=freshPlayer();run=null;resetW();cam.x=0;cam.y=0;
 for(let i=0;i<8;i++){const a=rand(TAU),d=rand(120,380),e=makeEnemy('walker',Math.cos(a)*d,Math.sin(a)*d,1);e.spawnT=0;e.demo=true;e.wx=e.x;e.wy=e.y;enemies.push(e);}}
-function initRun(){seed=randi(0,1e9);chunks.clear();roadCells.clear();clearField();build={};st={};recalc();
+function initRun(){seed=randi(0,1e9);recycleAllChunks();poiCells.clear();clearField();build={};st={};recalc();
 player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
 const raid=S.gameMode==='raid';
 run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,mode:raid?'raid':'survival',diff:raid?'raid':(DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal'),boss:null,bosses:0,xp:0,glassWaves:0,raidWon:false,raidDisaster:false,raidHappy:false,raidEnding:'',missStreak:0,oneHpKills:0,loadout:[...S.loadout]};
@@ -196,7 +199,7 @@ function setupRaidFloor(n){
   if(floorNum===1)f.basement={x:-420,y:0,r:24,holdT:0};
   if(floorNum===50)f.hostage=raidHostageSpot();
   if(floorNum===20)f.sage={x:460,y:-320,r:16,talked:false};
-  raidFloor=f;chunks.clear();icePatches=[];
+  raidFloor=f;recycleAllChunks();icePatches=[];
   for(const patch of f.icePatches)icePatches.push({...patch});
   player.x=0;player.y=430;player.vx=0;player.vy=0;player.kx=0;player.ky=0;
   run.wave=floorNum;run.phase='active';run.phaseT=0;run.toSpawn=0;run.spawnT=0;run.boss=null;
@@ -802,7 +805,7 @@ const px=mx+Math.cos(dir)*t,py=my+Math.sin(dir)*t;
 if(dist2(px,py,e.x,e.y)<Math.pow(e.r+11,2)){hurtEnemy(e,dmg,w.name,Math.cos(dir),Math.sin(dir));hits++;burst(px,py,'spark',8,220,.35,3,w.col);}}
 eachSolid(mx,my,len,o=>{const t=(o.x-mx)*Math.cos(dir)+(o.y-my)*Math.sin(dir);if(t<0||t>len)return false;
 const px=mx+Math.cos(dir)*t,py=my+Math.sin(dir)*t;
-if(dist2(px,py,o.x,o.y)<Math.pow(o.hitR+8,2)){if(o.kind==='lamp')damageProp(o,dmg,'beam');else if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,dmg);burst(px,py,'spark',6,180,.3,3,w.col);}return false;});
+if(solidCircleHit(o,px,py,8)){if(o.kind==='lamp')damageProp(o,dmg,'beam');else if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,dmg);burst(px,py,'spark',6,180,.3,3,w.col);}return false;});
 if(hits){run.hits++;S.account.hits++;}}
 function fireTesla(mx,my,w,dmg){let src={x:mx,y:my},hit=[],any=false;
 for(let i=0;i<w.chain;i++){let best=null,bd=Math.pow(i===0?w.range:210,2);
@@ -835,7 +838,7 @@ if(S.settings.dmg&&Math.random()<dt*6)FL(e.x,e.y-e.r-6,String(Math.round(dmg*6))
 if(e.hp<=0)killEnemy(e,w.name);}}
 eachSolid(mx,my,len,o=>{const t=(o.x-mx)*Math.cos(dir)+(o.y-my)*Math.sin(dir);if(t<0||t>len)return false;
 const px=mx+Math.cos(dir)*t,py=my+Math.sin(dir)*t;
-if(dist2(px,py,o.x,o.y)<Math.pow(o.hitR+8,2)){if(o.kind==='lamp')damageProp(o,dmg,'beam');else if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,dmg);if(Math.random()<dt*14)burst(px,py,'spark',2,120,.25,2,w.col);}return false;});
+if(solidCircleHit(o,px,py,8)){if(o.kind==='lamp')damageProp(o,dmg,'beam');else if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,dmg);if(Math.random()<dt*14)burst(px,py,'spark',2,120,.25,2,w.col);}return false;});
 if(any&&Math.random()<dt*4){run.hits++;S.account.hits++;}
 if(Math.random()<dt*10)shake(.02);}
 else{player.beam=null;s.ammo=Math.min(magSize(w),s.ammo+18*dt);}}
@@ -1025,3 +1028,6 @@ P({type:'leaf',x:cam.x+rand(-W/2,W/2)/ZOOM,y:cam.y-H/2/ZOOM-20,vx:rand(-25,-5),v
 emberT-=dt;if(emberT<=0){emberT=.12;
 for(const c of chunks.values())for(const o of c.objs)if(o.kind==='fire'&&dist2(o.x,o.y,cam.x,cam.y)<490000)
 P({type:'ember',x:o.x+rand(-5,5),y:o.y+rand(-4,4),vx:rand(-14,14),vy:rand(-55,-25),life:rand(.6,1.2),size:2.4,col:'#ffb020',ph:rand(TAU),rot:0,vr:0,z:0,vz:0});}}
+
+// SEC: none (entities.js — клиентская логика оружия/эффектов).
+// SEC-SERVER: урон/награды/очки, рассчитанные здесь, нельзя считать доверенными; серверные RPC должны валидировать итоговый score.

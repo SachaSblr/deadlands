@@ -1,4 +1,4 @@
-const CACHE = 'deadlands-arsenal-v2.1.1';
+﻿const CACHE = 'deadlands-arsenal-v2.2.4';
 const ASSETS = [
   './',
   './index.html',
@@ -72,3 +72,5 @@ self.addEventListener('fetch', event => {
       .catch(() => caches.match(request, { ignoreSearch: true }).then(cached => cached || caches.match('./index.html')))
   );
 });
+
+

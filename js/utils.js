@@ -6,3 +6,5 @@ function fmtTime(sec,tenths){
   const base=h?h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');
   return tenths===true?base+'.'+Math.floor((s-total)*10):base;
 }
+
+// SEC: none (utils.js — клиентский форматтер времени).

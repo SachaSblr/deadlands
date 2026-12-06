@@ -9,6 +9,16 @@ const KEY='deadlands_arsenal_v2';
 const isFirstLaunch = !localStorage.getItem(KEY) && !localStorage.getItem('deadlands_arsenal_v1');
 let detectedCountry = localStorage.getItem('dl_country') || '';
 function getDeviceId(){let id=localStorage.getItem('dl_device_id');if(!id){id='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('dl_device_id',id);}return id;}
+// SEC: DEVICE_SALT генерируется один раз и хранится локально. Это НЕ защита от целевого чита
+// SEC: (полноценная защита — серверная), но ловит случайную/простую правку localStorage.
+function getDeviceSalt(){let s=null;try{s=localStorage.getItem('dl_dev_salt');}catch(e){}if(!s){s=md5('salt:'+getDeviceId()+':'+Date.now()+':'+Math.random());try{localStorage.setItem('dl_dev_salt',s);}catch(e){}}return String(s||'dl_fallback_salt');}
+const DEVICE_SALT=getDeviceSalt();
+// SEC: соль подписи онлайн-рекорда ДУБЛИРУЕТСЯ на клиенте — это не секрет; сервер ОБЯЗАН пересчитывать/проверять p_sig.
+const CLIENT_SIG_SALT='dl_salt_94x';
+const MAX_SCORE=1e9,MAX_RESUMES=1000;
+// SEC: админ-статус привязан к текущей сессии (sessionStorage), а не к постоянному localStorage.
+function adminSessionValid(){try{return sessionStorage.getItem('dl_admin_session')==='1';}catch(e){return false;}}
+function setAdminSession(on){try{if(on)sessionStorage.setItem('dl_admin_session','1');else sessionStorage.removeItem('dl_admin_session');}catch(e){}}
 function defAccount(){return{level:1,xp:0,kills:0,bosses:0,games:0,bestScore:0,bestWave:1,bestTime:0,totalTime:0,shots:0,hits:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{},unlockedSkills:{},nukeDeaths:{low:false,high:false}};}
 function defGear(){return{loadout:['pistol',null,'bat'],skin:'survivor',skill:'dash',favs:[]};}
 const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',adminAuth:false,account:defAccount(),accounts:{},profileGear:{},loadout:['pistol','smg','bat'],skin:'survivor',skill:'dash',gameMode:'survival',tutDone:false,settings:{sound:true,volume:.8,shake:false,dmg:true,vibrate:false,quality:'high',difficulty:'normal',speed:1,binds:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dash:'ShiftLeft',reload:'KeyR',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',nextW:'KeyQ',pause:'Escape'},touchLayout:{scale:1,alpha:.92,dash:null,reload:null,bar:null}},records:[],outbox:[],friendCodes:{},favWeapons:[]});
@@ -20,7 +30,8 @@ let S=defSave();
 function normalizeAccount(a){const base=defAccount(),acc=Object.assign(base,a&&typeof a==='object'?a:{});
   for(const k of ['byWeapon','byEnemy','ach','skinsPlayed','unlockedSkills'])acc[k]=acc[k]&&typeof acc[k]==='object'&&!Array.isArray(acc[k])?acc[k]:{};
   acc.nukeDeaths=Object.assign({low:false,high:false},acc.nukeDeaths&&typeof acc.nukeDeaths==='object'?acc.nukeDeaths:{});
-  acc.level=Math.max(1,Math.floor(Number(acc.level)||1));acc.xp=Math.max(0,Math.floor(Number(acc.xp)||0));
+  acc.level=clamp(Math.max(1,Math.floor(Number(acc.level)||1)),1,1000);acc.xp=Math.max(0,Math.floor(Number(acc.xp)||0));
+  for(const k of ['kills','bosses','games'])acc[k]=clamp(Math.max(0,Math.floor(Number(acc[k])||0)),0,1e9);
   return acc;}
 function adminPid(){const p=(S.profiles||[]).find(p=>isAdminName(p.name));return p?p.id:'';}
 function profileLoadout(a,acc,admin){const base=defGear().loadout;
@@ -47,9 +58,14 @@ function bindActiveProfileData(){
   S.favWeapons=Array.isArray(gear.favs)?gear.favs.slice():[];
   S.profileGear[pid]={loadout:S.loadout.slice(),skin:S.skin,skill:S.skill,favs:S.favWeapons.slice()};
   return S.account;}
+// SEC: каноническая подпись сейва (без поля _sig) + DEVICE_SALT. Полноценная защита — только серверная.
+function saveCanonical(o){const c=Object.assign({},o);delete c._sig;return JSON.stringify(c);}
+function saveSignature(o){return md5(saveCanonical(o)+DEVICE_SALT);}
 function loadSave(){try{
   const raw=localStorage.getItem(KEY)||localStorage.getItem('deadlands_arsenal_v1');if(!raw)return;
   const d=JSON.parse(raw);if(!d||typeof d!=='object')return;
+  if(d._sig===undefined){console.warn('SEC: сейв без подписи (legacy) — будет подписан заново');}
+  else if(String(d._sig)!==saveSignature(d)){console.warn('SEC: подпись сейва не совпала — account сброшен к дефолту (профили/настройки сохранены)');d.account=defAccount();d.accounts={};d._sig=undefined;}
   S=Object.assign(defSave(),d);
   S.account=normalizeAccount(d.account);
   const defS=defSave().settings;S.settings=Object.assign({},defS,d.settings||{});
@@ -80,6 +96,7 @@ function save(){try{
   if(!S.profileGear||typeof S.profileGear!=='object'||Array.isArray(S.profileGear))S.profileGear={};
   S.accounts[S.pid]=S.account;
   S.profileGear[S.pid]={loadout:Array.isArray(S.loadout)?S.loadout.slice():defGear().loadout,skin:S.skin||'survivor',skill:S.skill||'dash',favs:Array.isArray(S.favWeapons)?S.favWeapons.slice():[]};
+  S._sig=saveSignature(S);
   localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const RUN_KEY='deadlands_active_run_v1',USED_KEY='deadlands_used_runs_v1';
 let activeRunId='';
@@ -103,7 +120,16 @@ localStorage.setItem(activeRunKey(),JSON.stringify(snap));}catch(e){}}
 function clearRun(){markRunDead(activeRunId);activeRunId='';removeRunKeys(S.pid);}
 function loadRun(){try{const raw=activeRunRaw();if(!raw)return false;
 const d=JSON.parse(raw);if(!d||!d.run||!d.p||d.pid!==S.pid||!d.rid||isRunDead(d.rid)){removeRunKeys(S.pid);return false;}
-activeRunId=d.rid;seed=d.seed||randi(0,1e9);chunks.clear();roadCells.clear();clearField();
+// SEC: валидация снапшота забега — защита от порчи сейва и простой правки localStorage.
+let runInvalid=false;
+const runScore=Number(d.run.score),runSeed=Number(d.seed),runResumes=Number(d.resumes||0);
+if(!Number.isFinite(runScore)||runScore<0||runScore>MAX_SCORE)runInvalid=true;
+if(d.seed===undefined||!Number.isInteger(runSeed)||runSeed<0||runSeed>1e9)runInvalid=true;
+if(!Number.isFinite(runResumes)||runResumes<0||runResumes>MAX_RESUMES)runInvalid=true;
+if(d.build!==undefined&&d.build!==null){if(typeof d.build!=='object'||Array.isArray(d.build))runInvalid=true;
+  else for(const k in d.build){const u=UPG.find(x=>x.id===k),lv=Number(d.build[k]);if(!u||!Number.isFinite(lv)||lv<0||lv>u.max)runInvalid=true;}}
+if(runInvalid){console.warn('SEC: невалидный снапшот забега — удаляю');removeRunKeys(S.pid);return false;}
+activeRunId=d.rid;seed=runSeed;recycleAllChunks();poiCells.clear();clearField();
 build={};if(d.build)for(const u of UPG){const v=Math.floor(Number(d.build[u.id])||0);if(v>0)build[u.id]=clamp(v,1,u.max);}
 const runSkill=SKILL_MAP[d.skill]||SKILL_MAP[S.skill];S.skill=runSkill&&skillUnlocked(runSkill)?runSkill.id:'dash';
 st={};recalc();
@@ -142,7 +168,8 @@ function profName(){const p=Array.isArray(S.profiles)?S.profiles.find(p=>p.id===
 const currentPlayerKey=()=>getDeviceId()+'_'+S.pid;
 function vib(ms){if(S.settings.vibrate&&typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')try{navigator.vibrate(ms);}catch(e){}}
 function isAdminName(n){return String(n||'').trim().toLowerCase()==='admin';}
-function isAdmin(){return isAdminName(profName())&&!!S.adminAuth;}
+// SEC: админ-права действительны только в текущей сессии (sessionStorage), localStorage-флаг недостаточен.
+function isAdmin(){return isAdminName(profName())&&!!S.adminAuth&&adminSessionValid();}
 const isAdminKey=key=>S.profiles.some(p=>isAdminName(p.name)&&String(key||'').endsWith('_'+p.id));
 const isRatingBlocked=(key)=>isAdmin()||isAdminName(profName())||(key?isAdminKey(key):false);
 let adminState={god:false,freezeEnemies:false,zoomMul:1};
@@ -183,19 +210,33 @@ async function resolveCountry(){
   return getLocalCountryFallback();
 }
 
+// SEC: таймаут 8с + лимит ответа 512КБ на все запросы к Supabase; поддерживает внешний AbortSignal.
+const SB_TIMEOUT_MS=8000,SB_MAX_RESPONSE=512*1024;
 async function sbRequest(path,opts){
-  try{const res=await fetch(SUPABASE_URL+path,opts);
-    if(res.ok){netDenied=false;netOffline=false;const t=await res.text();return{ok:true,data:t?JSON.parse(t):null};}
-    const txt=await res.text();
-    if(txt.indexOf('42501')>=0||txt.indexOf('permission denied')>=0)netDenied=true;
-    console.warn('Supabase:',res.status,txt);return{ok:false,err:txt,status:res.status};
-  }catch(err){netOffline=true;console.warn('Нет сети:',err);return{ok:false,err:String(err)};}
+  const o=Object.assign({},opts);
+  let ctl=null,timer=null;
+  try{
+    if(typeof AbortController!=='undefined'){
+      ctl=new AbortController();
+      if(o.signal&&typeof o.signal.addEventListener==='function'&&!o.signal.aborted)o.signal.addEventListener('abort',()=>ctl.abort(),{once:true});
+      o.signal=ctl.signal;timer=setTimeout(()=>ctl.abort(),SB_TIMEOUT_MS);
+    }
+    const res=await fetch(SUPABASE_URL+path,o);
+    const t=await res.text();
+    if(t.length>SB_MAX_RESPONSE){console.warn('SEC: Supabase response too large:',t.length);return{ok:false,err:'response too large',status:res.status};}
+    if(res.ok){netDenied=false;netOffline=false;return{ok:true,data:t?JSON.parse(t):null};}
+    if(t.indexOf('42501')>=0||t.indexOf('permission denied')>=0)netDenied=true;
+    console.warn('Supabase:',res.status,t);return{ok:false,err:t,status:res.status};
+  }catch(err){if(err&&err.name==='AbortError'){return{ok:false,err:'aborted'};}netOffline=true;console.warn('Нет сети:',err);return{ok:false,err:String(err)};}
+  finally{if(timer)clearTimeout(timer);}
 }
 
-let pinging=false;
+let pinging=false,lastPingAt=0;
 async function pingOnline(){
+  // SEC: троттлинг — не чаще раза в 30с, чтобы не долбить сервер
+  if(Date.now()-lastPingAt<30000)return;
   if(isRatingBlocked()||document.hidden||navigator.onLine===false||pinging)return;
-  pinging=true;
+  pinging=true;lastPingAt=Date.now();
   try{await sbRequest('/rest/v1/rpc/ping_online',{
     method:'POST',
     headers:SB_HEADERS,
@@ -258,9 +299,11 @@ async function sendOnlineScore(o){
     p_loadout:Array.isArray(o.loadout)?o.loadout.slice(0,3):[...S.loadout],
     p_time:tm,
     p_shots:sh,
-    p_sig:md5(pKey+':'+sc+':'+wv+':'+kl+':'+diff+':'+tm+':dl_salt_94x')
+    p_sig:md5(pKey+':'+sc+':'+wv+':'+kl+':'+diff+':'+tm+':'+CLIENT_SIG_SALT)
   };
 
+  // SEC: сервер требует наличия профиля перед submit_score — принудительно синхронизируем профиль
+  await syncFriendProfile();
   setStat('⏳ Обновление рекорда в мировом топе…','#3fd6ff');
   const r=await sbRequest('/rest/v1/rpc/submit_score',{
     method:'POST',
@@ -275,12 +318,13 @@ async function sendOnlineScore(o){
   }
 }
 
-async function fetchOnlineLeaderboard(difficulty,country=''){
+async function fetchOnlineLeaderboard(difficulty,country='',signal){
   difficulty=difficulty||'all';
   const r=await sbRequest('/rest/v1/rpc/get_leaderboard',{
     method:'POST',
     headers:SB_HEADERS,
-    body:JSON.stringify({p_difficulty:difficulty,p_caller_id:currentPlayerKey(),p_country:country})
+    body:JSON.stringify({p_difficulty:difficulty,p_caller_id:currentPlayerKey(),p_country:country}),
+    signal
   });
   return r.ok&&Array.isArray(r.data)?r.data:null;
 }
@@ -290,12 +334,13 @@ function buildStatsSnapshot(){
   return {kills:a.kills||0,bosses:a.bosses||0,games:a.games||0,bestScore:a.bestScore||0,bestWave:a.bestWave||0,bestTime:a.bestTime||0,totalTime:Math.round(a.totalTime||0),shots:a.shots||0,hits:a.hits||0,maxCombo:a.maxCombo||0,level:a.level||1,byWeapon:Object.assign({},a.byWeapon||{}),byEnemy:Object.assign({},a.byEnemy||{})};
 }
 
-async function friendRequest(proc,body){
+async function friendRequest(proc,body,signal){
   if(isRatingBlocked())return null;
   return sbRequest('/rest/v1/rpc/'+proc,{
     method:'POST',
     headers:SB_HEADERS,
-    body:JSON.stringify(body)
+    body:JSON.stringify(body),
+    signal
   });
 }
 function normalizeFriendResult(data,fallback){
@@ -335,19 +380,21 @@ async function removeFriendById(friendId){
   const r=await friendRequest('remove_friend',{p_player_id:currentPlayerKey(),p_friend_id:id});
   return !!(r&&r.ok);
 }
-async function fetchFriends(){
-  const r=await friendRequest('get_friends',{p_player_id:currentPlayerKey()});
+async function fetchFriends(signal){
+  const r=await friendRequest('get_friends',{p_player_id:currentPlayerKey()},signal);
   return r&&r.ok&&Array.isArray(r.data)?r.data:null;
 }
-async function fetchFriendsLeaderboard(difficulty){
-  const r=await friendRequest('get_friends_leaderboard',{p_player_id:currentPlayerKey(),p_difficulty:difficulty||'all'});
+async function fetchFriendsLeaderboard(difficulty,signal){
+  const r=await friendRequest('get_friends_leaderboard',{p_player_id:currentPlayerKey(),p_difficulty:difficulty||'all'},signal);
   return r&&r.ok&&Array.isArray(r.data)?r.data:null;
 }
 
 async function flushOutbox(){
   if(isRatingBlocked()||flushing||!S.outbox.length)return;flushing=true;
-  let sent=0;
+  let sent=0,iter=0;const t0=Date.now();
   while(S.outbox.length){
+    // SEC: ограничение — максимум 50 записей или 15с за один проход (защита от вечного цикла/зависания)
+    if(++iter>50||Date.now()-t0>15000){console.warn('SEC: flushOutbox — достигнут лимит итераций/времени');break;}
     const item=S.outbox[0];
     const loadout=Array.isArray(item.p_loadout)?item.p_loadout:[];
     const payload=item.p_player_id?Object.assign({p_country:getCountryCode()},item,{p_loadout:loadout}):{
@@ -384,3 +431,14 @@ let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],flo
 let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false,raidFloor=null,raidCutscene=null;
 let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
 let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;
+
+// SEC-SERVER: ОБЯЗАТЕЛЬНЫЕ серверные проверки (клиент не может их гарантировать):
+// SEC-SERVER: 1) score/top: принимать только целые score в [0,MAX_SCORE], wave/kills/bosses — целые в разумных пределах.
+// SEC-SERVER: 2) p_sig онлайн-рекорда: сервер пересчитывает подпись (CLIENT_SIG_SALT + канонические поля) и сверяет;
+// SEC-SERVER:    клиентскую соль считать публичной, не доверять ей как секрету.
+// SEC-SERVER: 3) player_id/name: валидировать длину/набор символов, trim; не полагаться на клиентский esc.
+// SEC-SERVER: 4) admin: isAdmin/activateAdmin — только серверная проверка роли; localStorage/sessionStorage не доверять.
+// SEC-SERVER: 5) friends/invites: проверять, что приглашение адресовано текущему игроку и не дублируется.
+// SEC-SERVER: 6) save/run snapshot: сервер не должен принимать клиентский забег как источник истины (только для UX).
+// SEC-SERVER: 7) rate-limit submit/ping/friends (например ping не чаще 1/30с с одного player_id).
+// SEC-SERVER: 8) RLS Supabase: записи score/friend только для authenticated/owner, анонимный доступ — read-only.
