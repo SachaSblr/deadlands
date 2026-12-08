@@ -418,7 +418,7 @@ if(isRaidRun()&&!piercesRaidWalls(b)&&pointInWall(b.x,b.y,b.r)){
   if(b.dead)break;
 }
 if(b.kind!=='flame')eachSolid(b.x,b.y,b.r+4,o=>{if(solidCircleHit(o,b.x,b.y,b.r)){
-if(o.kind==='barrel')damageBarrel(o,b.dmg);
+if(o.kind==='barrel'||o.kind==='crate')damageBarrel(o,b.dmg);
 else if(o.kind==='lamp')damageProp(o,b.dmg,'bullet');
 const wall=isSolidRect(o),q=solidClosest(o,b.x,b.y),n=solidNormal(o,b.x,b.y,-b.vx,-b.vy),ux=n.x,uy=n.y,dot=b.vx*ux+b.vy*uy;
 if(sawBounce){

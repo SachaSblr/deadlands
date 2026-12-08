@@ -363,8 +363,8 @@ function finishRel(){const w=loadoutW()[curW],s=ws[curW],need=magSize(w)-s.ammo;
 if(s.res===null)s.ammo=magSize(w);else{const t=Math.min(need,s.res);s.ammo+=t;s.res-=t;}A.play('ready');}
 function effSpread(){const w=loadoutW()[curW];return w.spread+(w.id==='ak'||w.id==='lmg'?bloom:0);}
 function damageBarrel(o,dmg){if(o.dead)return;o.hp-=dmg;o.flash=.12;
-if(o.kind==='crate'){burst(o.x,o.y,'dirt',3,110,.28,2.5,'#9c7342');
-if(o.hp<=0){o.dead=true;const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;burst(o.x,o.y,'dirt',10,150,.6,4,'#8a6238');if(Math.random()<.35)drop('ammo',o.x,o.y);}return;}
+if(o.kind==='crate'){o.shake=.2;A.play('chopWood');burst(o.x,o.y,'dirt',3,110,.28,2.5,'#9c7342');
+if(o.hp<=0){o.dead=true;const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;A.play('break');burst(o.x,o.y,'dirt',10,150,.6,4,'#8a6238');if(Math.random()<.4)drop(Math.random()<.7?'ammo':'medkit',o.x,o.y);}return;}
 burst(o.x,o.y,'spark',3,120,.25,2,'#ffb020');
 if(o.hp<=0){o.dead=true;const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;explode(o.x,o.y,110,95,'Баррель',{hurt:32,col:'#ff9a3c'});
 if(!isWater(o.x,o.y)){pool(o.x,o.y,68,2.8,'fire');for(const e of enemies){if(!e.dead&&dist2(o.x,o.y,e.x,e.y)<90*90){e.burn=2.5;e.burnDmg=10*st.dmg*(S.skin==='inferno'?1.15:1);}}}}}
@@ -515,14 +515,16 @@ const a=best?Math.atan2(best.y-s2.y,best.x-s2.x):dir+Math.PI,sp=Math.hypot(s2.vx
 s2.vx=Math.cos(a)*sp*1.1;s2.vy=Math.sin(a)*sp*1.1;s2.friendly=true;s2.dmg=Math.max(24,(s2.dmg||12)*2);s2.life=2.5;
 burst(s2.x,s2.y,'frost',7,150,.35,2.5,'#9be7ff');def++;}
 if(def){A.play('deflect');hits+=def;LT(player.x,player.y,90,.7,.12);}}
-for(const o of nearObjs(player.x,player.y,w.range+40)){if(o.dead||o.hp===undefined)continue;
-if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))continue;
-if(o.kind==='barrel'&&(w.id==='bat'||w.id==='shield')){
-o.vx=nx*420;o.vy=ny*420;o.pushed=true;damageBarrel(o,10);
-burst(o.x,o.y,'spark',5,140,.25,2,'#ffb020');hits++;continue;}
-if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
-else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,chain?'saw':'chop'))hits++;
-  else if(o.kind==='lamp'&&damageProp(o,w.dmg,'melee'))hits++;}
+  for(const o of nearObjs(player.x,player.y,w.range+40)){if(o.dead||o.hp===undefined)continue;
+  if(!inSector(player.x,player.y,dir,w.range,w.arc,o.x,o.y,o.hitR||o.size*.5))continue;
+  if(o.kind==='barrel'){
+  if(w.id==='bat'||w.id==='shield'){o.vx=nx*420;o.vy=ny*420;o.pushed=true;damageBarrel(o,10);burst(o.x,o.y,'spark',5,140,.25,2,'#ffb020');}
+  else{damageBarrel(o,w.dmg);}
+  hits++;continue;}
+  if(o.kind==='crate'){damageBarrel(o,w.dmg);hits++;continue;}
+  if(o.kind==='boulder'&&w.mine&&damageProp(o,w.dmg,'mine'))hits++;
+  else if((o.kind==='tree'||o.kind==='cactus')&&w.chop&&damageProp(o,w.dmg,chain?'saw':'chop'))hits++;
+    else if(o.kind==='lamp'&&damageProp(o,w.dmg,'melee'))hits++;}
   if(isRaidRun()&&raidFloor&&raidFloor.easterTerminal&&!raidFloor.easterTerminal.used){
     const t=raidFloor.easterTerminal;
     if(inSector(player.x,player.y,dir,w.range,w.arc,t.x,t.y,t.r)){activateRaidTerminal();hits++;}

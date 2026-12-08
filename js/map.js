@@ -252,7 +252,7 @@ function nearObjs(x,y,r,out=[]){out.length=0;const x1=Math.floor((x-r)/CH),x2=Ma
 for(let cx=x1;cx<=x2;cx++)for(let cy=y1;cy<=y2;cy++){const c=chunks.get(cx+','+cy);if(c)for(const o of c.objs)out.push(o);}return out;}
 function moveEnt(e,dx,dy){const pad=Math.max(Math.abs(dx),Math.abs(dy))+70;
 e.x+=dx;e.y+=dy;
-for(let pass=0;pass<2;pass++){
+for(let pass=0;pass<4;pass++){
 eachSolid(e.x,e.y,e.r+pad,o=>{
 const wall=isSolidRect(o),q=solidClosest(o,e.x,e.y),hr=(wall?0:o.hitR)+e.r;
 const vx=e.x-q.x,vy=e.y-q.y,d2=vx*vx+vy*vy;

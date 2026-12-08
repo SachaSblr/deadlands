@@ -32,9 +32,9 @@ function tryChunkAt(cx,cy){
   return made;
 }
 const POI_CELL = 1280;
-const POI_SPAWN_CLEAR_RADIUS = 125;
-const POI_FOOT_W = 140, POI_FOOT_H = 110;
-const POI_MAX_R = 120;
+const POI_SPAWN_CLEAR_RADIUS = 155;
+const POI_FOOT_W = 220, POI_FOOT_H = 170;
+const POI_MAX_R = 145;
 const poiCells = new Map();
 function recycleAllChunks(){
   for(const v of chunks.values())recycleChunkCanvas(v);
@@ -112,7 +112,7 @@ function poiLayout(p){
   const ang=0;
   const walls=[],props=[],q=(dx,dy)=>({x:p.x+dx,y:p.y+dy});
   const W=(dx,dy,w,h,mat,kind)=>{if(walls.length+props.length>=MAX_CHUNK_OBJS)return;const z=q(dx,dy);walls.push({kind:kind||'wall',x:z.x,y:z.y,w,h,ang:0,mat});};
-  const P=(kind,dx,dy,size,extra)=>{if(walls.length+props.length>=MAX_CHUNK_OBJS)return;const z=q(dx,dy);props.push(Object.assign({},extra||{},{kind,x:z.x,y:z.y,size,ph:rng()*TAU,ang:0}));};
+  const P=(kind,dx,dy,size,extra)=>{if(walls.length+props.length>=MAX_CHUNK_OBJS)return;const z=q(dx,dy);props.push(Object.assign({},extra||{},{kind,x:z.x,y:z.y,size,ph:rng()*TAU,ang:extra&&extra.ang!==undefined?extra.ang:0}));};
   const barrel=(dx,dy,extra)=>P('barrel',dx,dy,12,Object.assign({hitR:10,solid:true,hp:34,dead:false},extra||{}));
   const crate=(dx,dy)=>P('crate',dx,dy,13,{hitR:9,solid:true,hp:26,dead:false});
   const lamp=(dx,dy,h,bright)=>P('lamp',dx,dy,8,{hitR:6.5,solid:true,h:h||36,hp:20,maxhp:20,dead:false,broken:false,bright:!!bright});
@@ -136,19 +136,19 @@ function poiLayout(p){
     lamp(-94,-76,34,false);
     P('woodpile',-82,52,22,{w:28,h:12,hitR:16,solid:true,hp:40,maxhp:40,dead:false});
   }else if(p.type==='ruins'){
-    W(-72,-32,30,62,'stone','ruin_pillar');
-    W(72,-32,30,62,'stone','ruin_pillar');
-    W(-72,-66,56,22,'stone','ruin_wall');
-    W(72,-66,56,22,'stone','ruin_wall');
-    W(-72,46,56,22,'stone','ruin_wall');
-    W(44,46,30,22,'stone','ruin_wall');
-    P('ruin_fallen',70,52,.2,{w:44,h:14,solid:false,hitR:0});
-    P('ruin_rubble',-44,-2,0,{w:24,h:16,solid:false,hitR:0});
-    P('ruin_rubble',44,0,0,{w:22,h:14,solid:false,hitR:0});
-    P('ruin_rubble',-78,66,0,{w:20,h:14,solid:false,hitR:0});
-    barrel(-18,12,{dropLoot:true});
-    crate(20,10);
-    if(rng()<.6)crate(-8,-22);
+    W(-72,-32,30,30,'stone','ruin_pillar');
+    W(72,-32,30,30,'stone','ruin_pillar');
+    W(-38,-66,48,20,'stone','ruin_wall');
+    W(42,-66,42,20,'stone','ruin_wall');
+    W(-94,16,22,46,'stone','ruin_wall');
+    W(94,10,22,42,'stone','ruin_wall');
+    W(-56,62,54,20,'stone','ruin_wall');
+    P('ruin_fallen',56,60,.2,{w:44,h:14,solid:false,hitR:0,ang:-0.22});
+    P('ruin_rubble',-66,-34,0,{w:24,h:16,solid:false,hitR:0});
+    P('ruin_rubble',64,-30,0,{w:22,h:14,solid:false,hitR:0});
+    P('ruin_rubble',-72,42,0,{w:20,h:14,solid:false,hitR:0});
+    barrel(-18,-4,{dropLoot:true});
+    crate(24,6);
   }else if(p.type==='well'){
     P('well',0,0,22,{hitR:22,solid:true,hp:120,dead:false});
     W(-74,18,42,13,'stone','parapet');W(74,18,42,13,'stone','parapet');
@@ -157,39 +157,25 @@ function poiLayout(p){
     crate(-16,70);
     if(rng()<.5)crate(28,72);
   }else if(p.type==='outpost'){
-    W(-72,-32,30,62,'sandstone','outpost_pillar');
-    W(72,-32,30,62,'sandstone','outpost_pillar');
-    W(-72,-66,56,22,'sandstone','outpost_wall');
-    W(72,-66,56,22,'sandstone','outpost_wall');
-    W(-72,46,56,22,'sandstone','outpost_wall');
-    W(44,46,30,22,'sandstone','outpost_wall');
-    P('outpost_fallen',70,52,.2,{w:44,h:14,solid:false,hitR:0});
-    P('outpost_rubble',-44,-2,0,{w:24,h:16,solid:false,hitR:0});
-    P('outpost_rubble',44,0,0,{w:22,h:14,solid:false,hitR:0});
-    P('outpost_rubble',-78,66,0,{w:20,h:14,solid:false,hitR:0});
-    barrel(-18,12,{dropLoot:true});
-    crate(20,10);
-    if(rng()<.7)crate(-8,-24);
+    W(-72,-32,30,30,'sandstone','outpost_pillar');
+    W(72,-32,30,30,'sandstone','outpost_pillar');
+    W(-38,-66,48,20,'sandstone','outpost_wall');
+    W(42,-66,42,20,'sandstone','outpost_wall');
+    W(-94,16,22,46,'sandstone','outpost_wall');
+    W(94,10,22,42,'sandstone','outpost_wall');
+    W(-56,62,54,20,'sandstone','outpost_wall');
+    P('outpost_fallen',56,60,.2,{w:44,h:14,solid:false,hitR:0,ang:-0.22});
+    P('outpost_rubble',-66,-34,0,{w:24,h:16,solid:false,hitR:0});
+    P('outpost_rubble',64,-30,0,{w:22,h:14,solid:false,hitR:0});
+    P('outpost_rubble',-72,42,0,{w:20,h:14,solid:false,hitR:0});
+    barrel(-18,-4,{dropLoot:true});
+    crate(24,6);
   }else{
     W(-72,-70,52,20,'steel');W(72,-70,52,20,'steel');
     W(-96,0,20,60,'steel');
     W(96,-52,18,36,'steel');W(96,52,18,36,'steel');
     W(-58,70,52,18,'steel');W(58,70,52,18,'steel');
     lamp(0,-30,44,true);barrel(-48,22);crate(38,24);
-  }
-  if(p.type==='ruins'||p.type==='outpost'){
-    const HX=POI_FOOT_W*.5,HY=POI_FOOT_H*.5;
-    const fit=o=>{
-      const hw=(o.w!==undefined?o.w:(o.size||0))*.5,hh=(o.h!==undefined?o.h:(o.size||0))*.5;
-      let dx=o.x-p.x,dy=o.y-p.y;
-      const d=Math.hypot(dx,dy);
-      if(d>POI_MAX_R){const k=POI_MAX_R/d;dx*=k;dy*=k;}
-      dx=Math.max(-(HX-hw),Math.min(HX-hw,dx));
-      dy=Math.max(-(HY-hh),Math.min(HY-hh,dy));
-      o.x=p.x+dx;o.y=p.y+dy;
-    };
-    for(const o of walls)fit(o);
-    for(const o of props)fit(o);
   }
   return{ang,walls,props};
 }
@@ -201,7 +187,7 @@ function poiObjects(p){
   return out;
 }
 function poisInBox(x1,y1,x2,y2){
-  const out=[],r=120,gx1=Math.floor((x1-r)/POI_CELL),gx2=Math.floor((x2+r)/POI_CELL),gy1=Math.floor((y1-r)/POI_CELL),gy2=Math.floor((y2+r)/POI_CELL);
+  const out=[],r=155,gx1=Math.floor((x1-r)/POI_CELL),gx2=Math.floor((x2+r)/POI_CELL),gy1=Math.floor((y1-r)/POI_CELL),gy2=Math.floor((y2+r)/POI_CELL);
   for(let gx=gx1;gx<=gx2;gx++)for(let gy=gy1;gy<=gy2;gy++){
     const p=getPoi(gx,gy);
     if(p&&p.x+r>=x1&&p.x-r<=x2&&p.y+r>=y1&&p.y-r<=y2)out.push(p);
@@ -749,7 +735,7 @@ function raidSpawnPoint(pad=0){
 function prewarmChunk(){
   if(chunkBudgetMs<=0||!player||!chunks||typeof isRaidRun==='function'&&isRaidRun())return;
   const pcx=Math.floor(player.x/CH),pcy=Math.floor(player.y/CH),vx=player.vx||0,vy=player.vy||0,sp=Math.hypot(vx,vy);
-  // PERF: ��?�?�?�� �?�'�?��' �?" �?�� �?�?�?����? �?�?�?��?�?��� �ؐ��?��� �?���?�?�'�?�? (�?��?�?�?�?��? �+�?�?���'�� ����?�?��).
+  // PERF: chunk prewarm ahead of movement direction (avoid streaming hitches).
   if(sp<10)return;
   const ux=sp>30?vx/sp:0,uy=sp>30?vy/sp:0,cand=[];
   if(sp>30){

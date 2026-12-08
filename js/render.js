@@ -1687,7 +1687,7 @@ function paintStoneBlock(x,y,w,h,top,col,edge){
 function paintMoss(x,y,w,h,a){
   ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#6f9850';
   for(let i=0;i<4;i++){const mx=x+2+i*(w-4)/4,my=y+1+Math.sin(i*1.7+x*.1)*1.5;ctx.beginPath();ctx.ellipse(mx+2,my,3.2,1.8,0,0,TAU);ctx.fill();}
-  ctx.fillStyle='#8db864';for(let i=0;i<3;i++){const mx=x+4+i*(w-8)/3;ctx.beginPath();ctx.ellipse(mx,my+1,2.2,1.2,0,0,TAU);ctx.fill();}
+  ctx.fillStyle='#8db864';for(let i=0;i<3;i++){const mx=x+4+i*(w-8)/3,my=y+1+Math.sin(i*1.7+x*.1)*1.5;ctx.beginPath();ctx.ellipse(mx,my+1,2.2,1.2,0,0,TAU);ctx.fill();}
   ctx.restore();
 }
 function paintVine(x,y,len,sway){
@@ -1711,7 +1711,7 @@ function paintStoneBlock25(x,y,w,h,top,face,dark,edge){
 function paintMossCap(x,y,w,h,a,col){
   ctx.save();ctx.globalAlpha=a;ctx.fillStyle=col||'#6f9850';
   for(let i=0;i<5;i++){const mx=x+2+i*(w-4)/5,my=y+1+Math.sin(i*1.7+x*.1)*1.2;ctx.beginPath();ctx.ellipse(mx+2,my,3.4,1.9,0,0,TAU);ctx.fill();}
-  ctx.fillStyle='rgba(170,210,120,.55)';for(let i=0;i<3;i++){const mx=x+4+i*(w-8)/3;ctx.beginPath();ctx.ellipse(mx,my+1,2.1,1.1,0,0,TAU);ctx.fill();}
+  ctx.fillStyle='rgba(170,210,120,.55)';for(let i=0;i<3;i++){const mx=x+4+i*(w-8)/3,my=y+1+Math.sin(i*1.7+x*.1)*1.2;ctx.beginPath();ctx.ellipse(mx,my+1,2.1,1.1,0,0,TAU);ctx.fill();}
   ctx.restore();
 }
 function paintVine25(x,y,len,sway,col,leaf){
@@ -1725,13 +1725,13 @@ function drawOutpostPillar(o){drawRuinColumn(o,true);}
 function drawRuinColumn(o,outpost){
   const w=o.w||30,h=o.h||62,rad=110,pal=ruinPal(outpost?'outpost':o.mat);
   const key=(outpost?'poi_outpost_pillar_':'poi_ruin_pillar_')+w+'x'+h;
-  sprPut(o,'_poiSpr',key,sprBounds(-rad,-rad-90,rad*2,rad*2+90),()=>paintRuinColumn(stillObj(o,{x:0,y:0,flash:0}),w,h,pal,outpost));
+  sprPut(o,'_poiSpr',key,sprBounds(-rad,-80,rad*2,160),()=>paintRuinColumn(stillObj(o,{x:0,y:0,flash:0}),w,h,pal,outpost));
   ctx.save();ctx.translate(o.x,o.y);sprDraw(o,'_poiSpr',0,0);
   if(o.flash>0){ctx.globalAlpha=Math.min(.7,o.flash*4);ctx.fillStyle='#fff';rr(ctx,-w*.5,-h*.5,w,h,2);ctx.fill();ctx.globalAlpha=1;}
   ctx.restore();o.flash=Math.max(0,o.flash-.016);
 }
 function paintRuinColumn(o,w,h,pal,outpost){
-  const hw=w*.5,hh=h*.5,baseY=hh,rows=4,bh=11,topY=baseY-rows*bh;
+  const hw=w*.5,hh=h*.5,baseY=hh,rows=5,bh=11,topY=baseY-rows*bh;
   ctx.save();
   ctx.fillStyle=pal.shadow;ctx.beginPath();ctx.ellipse(7,baseY+4,hw*1.15,10,0,0,TAU);ctx.fill();
   for(let r=0;r<rows;r++){
