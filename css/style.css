@@ -440,3 +440,27 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   #ovUpgrade .urow .btn { padding: 8px 10px !important; font-size: 11.5px !important; }
 }
 
+#coopPanel{margin-top:10px}
+.coop-join{display:flex;gap:8px;margin-top:9px}
+.coop-join input{flex:1;min-width:0;font-family:var(--disp);letter-spacing:2px;text-transform:uppercase;text-align:center}
+#coopHint{margin-top:8px}
+.coop-codebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--s1);border:1px solid var(--ln2);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.coop-code-label{font-size:9px;letter-spacing:2px;color:var(--dim);font-weight:800}
+#coopRoomCode{flex:1;min-width:100px;font-family:var(--disp);font-size:20px;letter-spacing:4px;color:var(--acid);text-shadow:0 0 14px rgba(141,255,58,.45)}
+.coop-slots{display:flex;flex-direction:column;gap:7px;margin:10px 0}
+.coop-slot{display:flex;align-items:center;gap:10px;min-height:56px;padding:7px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--s1);transition:.15s}
+.coop-slot.self{border-color:var(--acidD);box-shadow:inset 0 0 0 1px rgba(141,255,58,.12)}
+.coop-slot.ready{border-color:rgba(70,224,138,.45)}
+.coop-slot.empty{justify-content:center;min-height:46px;border-style:dashed;background:rgba(14,25,16,.45);color:var(--dim);font-size:11.5px;font-weight:700}
+.coop-av{display:block;flex-shrink:0;width:40px;height:40px;border:1px solid var(--ln);border-radius:10px;background:var(--s2)}
+.coop-info{flex:1;min-width:0}
+.coop-name{font-size:13px;font-weight:800;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coop-crown{font-size:12px}
+.coop-you{font-size:9px;letter-spacing:1px;color:var(--cyan);border:1px solid #14435a;border-radius:5px;padding:1px 4px;vertical-align:middle}
+.coop-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:3px;font-size:10.5px;font-weight:700}
+.coop-skill{color:var(--cyan)}
+.coop-ready{color:var(--ok)}
+.coop-wait{color:var(--amber)}
+.coop-ping{color:var(--mut);font-variant-numeric:tabular-nums}
+#btnStartCoop{margin-top:4px}
+

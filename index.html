@@ -54,6 +54,28 @@
 <button class="btn pri" id="btnNew">▶ В БОЙ</button>
 <button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
 <div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания</button></div>
+<div class="seg" id="coopSeg"><button class="on" data-coop="solo">👤 Одиночная</button><button data-coop="coop">👥 Кооператив</button></div>
+<div id="coopPanel" style="display:none">
+  <div id="coopSetup">
+    <button class="btn" id="btnCreateRoom">➕ Создать комнату</button>
+    <div class="coop-join">
+      <input type="text" id="roomCodeInput" maxlength="6" placeholder="КОД КОМНАТЫ" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn sm" id="btnJoinRoom">Войти</button>
+    </div>
+    <div class="sh" id="coopHint">Создайте комнату или введите код приглашения (2–4 игрока)</div>
+  </div>
+  <div id="coopLobby" style="display:none">
+    <div class="coop-codebar">
+      <span class="coop-code-label">КОД КОМНАТЫ</span>
+      <b id="coopRoomCode">------</b>
+      <button class="btn sm" id="btnCopyRoomCode">📋 Скопировать</button>
+    </div>
+    <div class="coop-slots" id="coopSlots"></div>
+    <button class="btn" id="btnToggleReady" style="display:none">✅ Готов</button>
+    <button class="btn pri" id="btnStartCoop" style="display:none">▶ НАЧАТЬ КООП-БОЙ</button>
+    <button class="btn warn" id="btnLeaveRoom" style="display:none">✖ Выйти из комнаты</button>
+  </div>
+</div>
 <div class="seg" id="diffSeg"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
 <div class="sh" id="diffHint"></div>
 <div class="sect">Снаряжение забега</div>
@@ -282,7 +304,9 @@
 </div>
 <script src="js/utils.js"></script>
 <script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/state.js"></script>
+<script src="js/net.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/map.js"></script>
 <script src="js/world.js"></script>

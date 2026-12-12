@@ -757,7 +757,7 @@ $safe('kDesk').innerHTML=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyL
 $safe('kDesk').style.display=t?'none':'flex';$safe('kTouch').style.display=t?'flex':'none';$safe('btnPause').title='Пауза ('+keyLabel(B.pause)+')';}
 function setLoadout(slot,id){const w=WMAP[id];if(!w||!wUnlocked(w))return;if((slot===2)!==isSlot3Weapon(w))return;
 for(let i=0;i<S.loadout.length;i++)if(i!==slot&&S.loadout[i]===id)S.loadout[i]=S.loadout[slot];
-  S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast((hasRun?'Экипировано для следующего забега: ':'Экипировано: ')+WMAP[id].name,1.5);syncHUD();}
+  S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast((hasRun?'Экипировано для следующего забега: ':'Экипировано: ')+WMAP[id].name,1.5);syncHUD();if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();}
 function setArsenalFilter(f){arsF=f;for(const x of $safe('arsFilter').children)x.classList.toggle('on',x.dataset.f===f);
 for(const [id,ff] of [['arsASlot','slot1'],['arsBSlot','slot2'],['arsCSlot','slot3']])$safe(id).classList.toggle('on',arsF===ff);renderArsenal();}
 const wIconCv=document.createElement('canvas');wIconCv.width=240;wIconCv.height=52;
@@ -803,7 +803,7 @@ function renderSkins(){$safe('skinGrid').innerHTML=SKINS.map(s=>{const un=skUnlo
     return '<div class="skcard'+(sel?' sel':'')+(un?'':' locked')+'" data-s="'+s.id+'">'+(sel?'<span class="sbadge">ВЫБРАН</span>':'')+'<img class="skimg" alt="" src="'+skinPrevURL(s)+'"><div class="sn">'+s.name+'</div><div class="su">'+s.uni+'</div>'+(s.perk?'<div class="sk-perk">'+esc(s.perk)+'</div>':'')+rq+'</div>';}).join('');
 for(const el of $safe('skinGrid').children)el.onclick=()=>{const s=SMAP[el.dataset.s];
 if(!skUnlocked(s)){toast('🔒 Нужно: '+reqText(s));A.play('dry');return;}
-S.skin=s.id;save();A.play('up');toast('Персонаж: '+s.name);renderSkins();renderHub();};}
+S.skin=s.id;save();A.play('up');toast('Персонаж: '+s.name);renderSkins();renderHub();if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();};}
 function lbDiff(d){return DIFFS[d]?d:'normal';}
 function lbDate(v){if(!v)return '';const d=new Date(v);return isNaN(d.getTime())?String(v).slice(0,10):d.toLocaleDateString('ru-RU');}
 function flagHTML(cc){cc=String(cc||'').toUpperCase();if(!/^[A-Z]{2}$/.test(cc))return '';
@@ -1253,12 +1253,13 @@ if(S.skill==='anchor'){
   btn.classList.remove('spent');btn.style.setProperty('--p',String(1-clamp(player.dashCd/(st.dashCd||1),0,1)));btn.title=sk.name+' — '+sk.desc;
 }}
 function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)initDemo();showScreen('hub');showTab(menuTab);}
-function startGame(){clearRun();initRun();hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
+function startGame(forceSeed){clearRun();initRun(forceSeed);hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
 if(!S.tutDone)beginCombatTutorial();saveRun();syncFriendProfile();
 // MOBILE: на телефоне при старте боя разворачиваем на весь экран и фиксируем landscape (только secure context, только по жесту).
 if(isTouch&&window.isSecureContext&&!document.fullscreenElement&&document.documentElement.requestFullscreen){try{document.documentElement.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}catch(e){}}}
+function startCoopRun(matchSeed){startGame(matchSeed);}
 function pauseGame(){if(mode!=='play')return;mode='pause';flashFx=0;trauma=0;shX=0;shY=0;keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';applyTouchLayout();mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
 if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
@@ -1325,6 +1326,27 @@ $safe('loSkin').onclick=()=>{A.play('click');showTab('skins');};
 for(const seg of[$safe('diffSeg'),$safe('diffSeg2')])if(seg)seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 S.settings.difficulty=b.dataset.d;save();A.play('click');renderHub();syncSettings();});
 $safe('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||menuTour!==null)return;S.gameMode=b.dataset.m==='raid'?'raid':'survival';save();A.play('click');syncModeUI();});
+let coopMode=false;
+function setCoopMode(on){
+  coopMode=!!on;
+  const panel=$safe('coopPanel');if(panel)panel.style.display=coopMode?'':'none';
+  const seg=$safe('coopSeg');
+  if(seg)for(const b of seg.querySelectorAll('button'))b.classList.toggle('on',(b.dataset.coop==='coop')===coopMode);
+  if(coopMode&&window.NET&&typeof NET.renderLobby==='function')NET.renderLobby();
+}
+function doJoinRoom(code){
+  if(!window.NET)return false;
+  if(NET.joinRoom(code)){setCoopMode(true);return true;}
+  return false;
+}
+$safe('coopSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||menuTour!==null)return;A.play('click');setCoopMode(b.dataset.coop==='coop');});
+$safe('btnCreateRoom').onclick=()=>{A.play('click');if(window.NET)NET.createRoom();setCoopMode(true);};
+$safe('btnJoinRoom').onclick=()=>{A.play('click');doJoinRoom($safe('roomCodeInput').value);};
+$safe('roomCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doJoinRoom(e.target.value);}});
+$safe('btnCopyRoomCode').onclick=()=>{if(window.NET)copyFriendText(NET.roomCode||'','📋 Код комнаты скопирован');};
+$safe('btnToggleReady').onclick=()=>{A.play('click');if(window.NET)NET.toggleReady();};
+$safe('btnStartCoop').onclick=()=>{A.play('click');if(window.NET)NET.startCoopMatch();};
+$safe('btnLeaveRoom').onclick=()=>{A.play('click');if(window.NET)NET.leaveRoom();};
 const raidModeBtn=$safe('modeSeg').querySelector('button[data-m="raid"]');
 if(raidModeBtn){
   raidModeBtn.addEventListener('mouseenter',()=>{$safe('diffHint').textContent=RAID_HINT;});
@@ -1334,7 +1356,7 @@ $safe('skillSeg').addEventListener('click',e=>{const b=e.target.closest('button'
 const picked=SKILL_MAP[b.dataset.skill];
 if(!skillUnlocked(picked)){$safe('skillHint').textContent=skillHintText(picked);A.play('dry');return;}
 if(S.skill===picked.id)return;
-S.skill=picked.id;save();recalc();if(player&&S.skill!=='anchor')player.dashCd=Math.min(player.dashCd,st.dashCd);renderSkillUI();syncHUD();A.play('click');toast('Навык: '+curSkill().name,1.4);});
+S.skill=picked.id;save();recalc();if(player&&S.skill!=='anchor')player.dashCd=Math.min(player.dashCd,st.dashCd);renderSkillUI();syncHUD();A.play('click');toast('Навык: '+curSkill().name,1.4);if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();});
 $safe('arsFilter').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;A.play('click');setArsenalFilter(b.dataset.f);});
 $safe('arsSearch').oninput=e=>{arsQuery=e.target.value.toLowerCase();$safe('btnArsClear').style.display=arsQuery.length>0?'':'none';renderArsenal();};
 $safe('btnArsClear').onclick=()=>{const input=$safe('arsSearch');input.value='';arsQuery='';$safe('btnArsClear').style.display='none';input.focus();A.play('click');renderArsenal();};
@@ -1504,6 +1526,16 @@ addEventListener('beforeunload',()=>{save();saveRun();});
 for(let i=0;i<im.data.length;i+=4){const v=(Math.random()*255)|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
 c.putImageData(im,0,0);$safe('grain').style.backgroundImage='url('+g.toDataURL()+')';})();
 soundBtn();syncSettings();applyQuality();applyTouchLayout();renderBinds();const resumed=loadRun();if(!resumed){initDemo();buildSlots();}else if(player)spawnFxPlayer();syncAdminUI();resize();showScreen('hub');showTab('play');updatePending();
+(function roomInvite(){
+  try{
+    const room=new URLSearchParams(location.search).get('room');
+    if(room&&/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/i.test(room.trim())){
+      setCoopMode(true);
+      const input=$safe('roomCodeInput');if(input)input.value=room.trim().toUpperCase();
+      setTimeout(()=>{doJoinRoom(room);},350);
+    }
+  }catch(e){}
+})();
 resolveCountry().then(()=>initUniqueStarterName()).then(()=>syncFriendProfile()).then(handleFriendInvite);
 setTimeout(()=>{flushOutbox();},1500);
 setTimeout(()=>{pingOnline();},2000);
