@@ -110,7 +110,7 @@ function removeRunKeys(pid){try{localStorage.removeItem(runKeyFor(pid));
   const raw=localStorage.getItem(RUN_KEY)||'';if(raw){const d=JSON.parse(raw);if(!d||!d.pid||d.pid===pid)localStorage.removeItem(RUN_KEY);}}catch(e){}}
 function markRunDead(id){if(!id)return;try{const u=JSON.parse(localStorage.getItem(USED_KEY)||'[]');if(!u.includes(id)){u.push(id);if(u.length>60)u.shift();localStorage.setItem(USED_KEY,JSON.stringify(u));}}catch(e){}}
 function isRunDead(id){if(!id)return true;try{const u=JSON.parse(localStorage.getItem(USED_KEY)||'[]');return u.includes(id);}catch(e){return false;}}
-function saveRun(){if(!hasRun||!run||!player||mode==='dying'||mode==='over')return;
+function saveRun(){if(typeof NET!=='undefined'&&NET.active)return;if(!hasRun||!run||!player||mode==='dying'||mode==='over')return;
 try{if(!activeRunId)activeRunId=uid();let prevRes=0,wScore=run.score;
 try{const old=JSON.parse(activeRunRaw()||'null');if(old&&old.rid===activeRunId&&old.run&&old.run.wave===run.wave){prevRes=old.resumes||0;if(run.phase==='active'&&typeof old.waveStartScore==='number')wScore=old.waveStartScore;}}catch(e){}
 const snap={v:4,rid:activeRunId,pid:S.pid,seed,resumes:prevRes,waveStartScore:wScore,run:Object.assign({},run,{boss:null}),raidFloor:raidFloor?{floor:raidFloor.floor,cleared:!!raidFloor.cleared,lift:{x:raidFloor.lift.x,y:raidFloor.lift.y,r:raidFloor.lift.r,open:!!raidFloor.lift.open},hostage:raidFloor.hostage?{x:raidFloor.hostage.x,y:raidFloor.hostage.y,rescued:!!raidFloor.hostage.rescued}:null}:null,build:Object.assign({},build),
@@ -427,7 +427,7 @@ function updatePending(){const n=S.outbox.length,p=$('lbPending');if(!p)return;
 let W=0,H=0,DPR=1,ZOOM=1,uiS=1,mode='menu',scr=null,menuTab='play',hasRun=false,lbF='all',arsF='all';
 let seed=1,chunks=new Map(),cam={x:0,y:0},trauma=0,shX=0,shY=0,flashFx=0,flashCol='#fff';
 let wTime=rand(0,200),tScale=1,hitStop=0,slowT=0,deathT=0;
-let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],dieFx=[],iceHoles=[],icePatches=[],domes=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[];
+let player=null,enemies=[],bullets=[],grens=[],eshots=[],pickups=[],parts=[],floats=[],ripples=[],lights=[],pools=[],scorches=[],drones=[],vorts=[],beams=[],zaps=[],meleeFx=[],dieFx=[],iceHoles=[],icePatches=[],domes=[],banner=null,decoy=null,nukes=[],ovenQueue=[],ovenTimes=[],pings=[];
 let run=null,build={},st={},ws=[],curW=0,swapCd=0,bloom=0,firePressed=false,raidFloor=null,raidCutscene=null;
 let hurtFx=0,hitT=0,killT=0,groanT=3,stepT=0,ripT=0,leafT=0,flyT=0,emberT=0,trailT=0;
 let partCap=760,cardSet=[],rerolls=2,upBoss=false,beamOn=false;

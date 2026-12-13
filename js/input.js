@@ -22,24 +22,26 @@ addEventListener('keydown',e=>{if(!e.isTrusted)return;const c=e.code;if(c!=='Esc
 // SEC: блокируем синтетические (не isTrusted) нажатия на боевых кнопках
 $('btnDash').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();tryDash();});
 $('btnReload').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();if(mode==='play')startRel();});
+const btnPingEl=$('btnPing');if(btnPingEl)btnPingEl.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();pingAtCursor();});
 addEventListener('keydown',e=>{if(!e.isTrusted)return;if(typeof rebinding!=='undefined'&&rebinding)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
 const c=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].indexOf(c)>=0)e.preventDefault();
 keys.add(c);if(e.repeat)return;
 if(c==='KeyM'){setSound(!S.settings.sound);return;}
 if(c==='KeyF'){$('btnFull').click();return;}
+if(scr==='upgrade'&&mode!=='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet&&cardSet[si])takeCard(si);return;}
 if(mode==='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet[si])takeCard(si);else if(c===bindOf('reload'))$('btnReroll').click();return;}
 if(c===bindOf('pause')||c==='KeyP'){if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();else if(mode==='over')gotoMenu();
 else if(mode==='menu'){if($('importBox').classList.contains('show'))$('importBox').classList.remove('show');else if(menuTab!=='play')showTab('play');}return;}
 if(c===bindOf('reload')){if(mode==='over')startGame();else if(mode==='play')startRel();return;}
 if(c==='Enter'&&mode==='menu'&&menuTab==='play'){startGame();return;}
-if(mode==='play'){if(isDashCode(c))tryDash();
+if(mode==='play'){if(c==='KeyG'){pingAtCursor();return;}if(isDashCode(c))tryDash();
 if(c===bindOf('nextW'))selectW((curW+1)%ws.length);const si=slotIndex(c);if(si>=0)selectW(si);}});
 addEventListener('keyup',e=>keys.delete(e.code));
-addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play')pauseGame();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play')pauseGame();A.suspend();}else if(S.settings.sound&&!document.hidden)A.onForeground();});
+addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play'&&!(typeof NET!=='undefined'&&NET.active))pauseGame();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();mouse.down=false;if(mode==='play'&&!(typeof NET!=='undefined'&&NET.active))pauseGame();A.suspend();}else if(S.settings.sound&&!document.hidden)A.onForeground();});
 addEventListener('online',()=>{flushOutbox();if(scr==='hub'&&menuTab==='leaders')renderLeaders();});
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-cvEl&&cvEl.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.down=true;firePressed=true;}});
+cvEl&&cvEl.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.down=true;firePressed=true;}else if(e.button===1){e.preventDefault();pingAtCursor();}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
 cvEl&&cvEl.addEventListener('contextmenu',e=>e.preventDefault());
 cvEl&&cvEl.addEventListener('wheel',e=>{e.preventDefault();if(mode!=='play')return;selectW((curW+(e.deltaY>0?1:-1)+ws.length)%ws.length);},{passive:false});

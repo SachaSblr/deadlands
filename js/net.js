@@ -4,6 +4,8 @@ const NET_VER='2.3.0';
 const NET_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const NET_MAX_PLAYERS=4;
 const NET_PING_EVERY=4000;
+const NET_BULLET_KINDS=new Set(['bullet','bolt','rocket','launcher','plasma','cryo','flame','saw','acidblob','ricochet','boomerang','nova','grav','blackhole']);
+const ENEMY_TYPES=Object.keys(ET);
 
 let netClient=null,netJoinedAt=0,netSelfReady=false,netHostSeen=false,netJoinChecked=false;
 let netPingTimer=null,netJoinTimer=null;
@@ -110,7 +112,7 @@ function netValidateGuest(){
   return true;
 }
 
-function netOnPresence(){
+function netOnPresence(isLeave){
   if(!NET.active||!NET.channel)return;
   const metas=netReadMetas();
   const myId=netMyKey();
@@ -147,6 +149,14 @@ function netOnPresence(){
     });
   }
   NET.peers=next;
+  if(isLeave&&NET.remotePlayers&&NET.remotePlayers.size&&typeof hasRun!=='undefined'&&hasRun){
+    for(const id of Array.from(NET.remotePlayers.keys())){
+      if(next.has(id))continue;
+      const rp=NET.remotePlayers.get(id);
+      NET.remotePlayers.delete(id);
+      toast((rp&&rp.name?rp.name:'Игрок')+' покинул бой');
+    }
+  }
   NET.renderLobby();
 }
 
@@ -166,6 +176,78 @@ function netOnPingRes(p){
   NET.renderLobby();
 }
 
+function netOnPState(p){
+  if(!NET.active||!Array.isArray(p))return;
+  const id=String(p[0]||'');
+  if(!id||id===currentPlayerKey())return;
+  let rp=NET.remotePlayers.get(id);
+  if(!rp){
+    const peer=NET.peers.get(id)||{};
+    rp={
+      id,
+      name:peer.name||'Игрок',
+      skin:peer.skin||'survivor',
+      skill:peer.skill||'dash',
+      loadout:Array.isArray(peer.loadout)?peer.loadout.slice(0,3):[],
+      x:Number(p[1])||0,y:Number(p[2])||0,
+      tx:Number(p[1])||0,ty:Number(p[2])||0,
+      dir:(Number(p[3])||0)/100,tdir:(Number(p[3])||0)/100,
+      vx:0,vy:0,step:0,
+      hp:Number(p[6])||0,maxhp:Number(p[7])||100,
+      curW:Number(p[8])||0,muz:0,sw:null,
+      dashT:0,shieldT:0,inWater:false,onIce:false,flash:0,
+      downed:false,dead:false,lastUpdate:performance.now()
+    };
+    NET.remotePlayers.set(id,rp);
+  }
+  rp.tx=Number(p[1])||0;rp.ty=Number(p[2])||0;
+  rp.tdir=(Number(p[3])||0)/100;
+  rp.vx=Number(p[4])||0;rp.vy=Number(p[5])||0;
+  rp.hp=Number(p[6])||0;rp.maxhp=Number(p[7])||1;
+  rp.curW=Number(p[8])||0;
+  rp.dashT=p[9]?0.2:0;rp.shieldT=p[10]?0.55:0;
+  rp.inWater=!!p[11];rp.onIce=!!p[12];
+  rp.downed=!!p[13];rp.dead=!!p[14];
+  rp.downT=p[15]!==undefined?(Number(p[15])||0)/10:0;
+  rp.reviveProg=p[16]!==undefined?(Number(p[16])||0)/100:0;
+  rp.lastUpdate=performance.now();
+}
+
+function netOnPFire(p){
+  if(!NET.active||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const rp=NET.remotePlayers.get(id);
+  if(!rp)return;
+  const w=WMAP[p.wId];
+  if(!w)return;
+  const dir=Number(p.dir)||0;
+  rp.muz=0.05;
+  const nearCamera=typeof cam!=='undefined'&&dist2(rp.x,rp.y,cam.x,cam.y)<900*900;
+  if(nearCamera&&w.snd&&typeof A!=='undefined'&&A.play)A.play(w.snd);
+  if(w.kind==='melee'){
+    const arc=w.arc||1.2,range=w.range||70;
+    rp.sw={t:0,dur:0.25,dir,arc,side:1};
+    if(typeof meleeFx!=='undefined')meleeFx.push({x:rp.x,y:rp.y,dir,arc,range,t:0,dur:0.25,col:w.col,side:1});
+    return;
+  }
+  if(!NET_BULLET_KINDS.has(w.kind))return;
+  const mx=rp.x+Math.cos(dir)*20,my=rp.y+Math.sin(dir)*20;
+  const b={
+    x:mx,y:my,px:mx,py:my,
+    vx:Math.cos(dir)*w.spd,vy:Math.sin(dir)*w.spd,
+    life:w.life,dmg:w.dmg,kind:w.kind,
+    blast:w.blast||0,splash:w.splash||0,col:w.col,r:w.r,
+    weapon:w.name,pierce:w.pierce||0,hit:[],dead:false,t:0,
+    remote:true,ownerId:id
+  };
+  if(w.kind==='saw'){b.bounces=0;b.maxBounces=4;}
+  if(w.kind==='acidblob'){b.poolR=36;b.poolLife=4.5;}
+  if(w.kind==='ricochet')b.ric=0;
+  if(w.kind==='boomerang'){b.phase='out';b.originX=mx;b.originY=my;b.hover=.55;b.tickCd=0;}
+  bullets.push(b);
+}
+
 function netOnMatchStart(p){
   if(!NET.active||NET.isHost)return;
   if(!p||typeof p.seed!=='number'||!isFinite(p.seed))return;
@@ -178,6 +260,92 @@ function netOnMatchStart(p){
   if(typeof startCoopRun==='function')startCoopRun(p.seed);
 }
 
+function netOnESnap(p){
+  if(!NET.active||NET.isHost||!p||!Array.isArray(p.list))return;
+  if(typeof run==='undefined'||!run||typeof enemies==='undefined')return;
+  const wasPhase=run.phase;
+  if(typeof p.w==='number')run.wave=p.w;
+  if(typeof p.ph==='string')run.phase=p.ph;
+  if(typeof p.pt==='number')run.phaseT=p.pt;
+  if(typeof p.sc==='number')run.score=p.sc;
+  if(typeof p.kl==='number')run.kills=p.kl;
+  const byId=new Map();
+  for(const e of enemies)if(e&&e.netId!==undefined)byId.set(e.netId,e);
+  const seen=new Set();
+  for(const rec of p.list){
+    if(!Array.isArray(rec))continue;
+    const id=rec[0];
+    if(id===undefined||id===null)continue;
+    seen.add(id);
+    const typeIdx=rec[1],x=Number(rec[2])||0,y=Number(rec[3])||0,hp=Number(rec[4])||0,maxhp=Number(rec[5])||1,status=Number(rec[6])||0,bossIdx=Number(rec[7]);
+    let e=byId.get(id);
+    if(!e){
+      if(typeIdx===-1){if(typeof makeBoss!=='function')continue;e=makeBoss(bossIdx<0?0:bossIdx,x,y,run.wave||1);}
+      else{if(typeof makeEnemy!=='function')continue;const type=ENEMY_TYPES[typeIdx]||'walker';e=makeEnemy(type,x,y,run.wave||1);}
+      if(!e)continue;
+      e.netId=id;e.x=x;e.y=y;e.tx=x;e.ty=y;e.spawnT=0;e.step=rand(6);
+      enemies.push(e);
+    }
+    e.tx=x;e.ty=y;e.hp=hp;e.maxhp=maxhp;
+    e.elite=!!(status&1);
+    e.freeze=(status&2)?Math.max(e.freeze||0,1):0;
+    e.burn=(status&4)?Math.max(e.burn||0,1):0;
+    e.shock=(status&8)?Math.max(e.shock||0,1):0;
+    e.acidT=(status&16)?Math.max(e.acidT||0,1):0;
+    if(status&32){e.wind=Math.max(e.wind||0,.1);e.chg=Math.max(e.chg||0,.1);}else{e.wind=0;e.chg=0;}
+  }
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];
+    if(e&&e.netId!==undefined&&seen.has(e.netId))continue;
+    if(e&&!e.dead&&typeof cam!=='undefined'&&dist2(e.x,e.y,cam.x,cam.y)<900*900){
+      if(typeof burst==='function')burst(e.x,e.y,e.freeze>0?'frost':'blood',e.isBoss?24:(e.type==='brute'?14:9),e.isBoss?300:180,.6,e.isBoss?7:5,e.freeze>0?'#9be7ff':'#a02428');
+      if(typeof A!=='undefined'&&A.play)A.play('kill');
+    }
+    if(e)e.dead=true;
+    enemies.splice(i,1);
+  }
+  run.boss=null;
+  for(const e of enemies){if(e&&e.isBoss&&!e.dead){run.boss=e;break;}}
+  const rem=Number(p.rem);
+  if(isFinite(rem))run.toSpawn=Math.max(0,rem-enemies.length);
+  if(p.ph==='active'&&wasPhase!=='active'&&typeof coopReviveDeadOnWaveStart==='function')coopReviveDeadOnWaveStart();
+}
+
+function netOnPHurt(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(String(p.targetId||'')!==currentPlayerKey())return;
+  if(typeof player==='undefined'||!player||player.dead)return;
+  if(typeof damagePlayer==='function')damagePlayer(Number(p.dmg)||0,p.src||'');
+}
+
+function netOnPDown(p){
+  if(!NET.active||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const rp=NET.remotePlayers.get(id);
+  if(rp){rp.downed=true;rp.dead=false;if(isFinite(Number(p.x)))rp.tx=Number(p.x);if(isFinite(Number(p.y)))rp.ty=Number(p.y);}
+  if(typeof toast==='function')toast('🆘 '+(rp&&rp.name?rp.name:'Союзник')+' ранен — поднимите его!',2.6);
+}
+
+function netOnCoopOver(){
+  if(!NET.active)return;
+  NET._coopOver=true;
+  if(typeof hasRun!=='undefined'&&hasRun&&typeof finishRun==='function')finishRun();
+}
+
+function netOnPingMark(p){
+  if(!NET.active||!p)return;
+  if(typeof pings==='undefined'||!Array.isArray(pings))return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,name=String(p.name||'Игрок').slice(0,20);
+  pings.push({x,y,name,col:'#3fd6ff',life:4.5,max:4.5});
+  if(typeof A!=='undefined'&&A.play)A.play('tab');
+}
+
+function netOnCoopUpg(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof openUpgrade==='function')openUpgrade(!!p.bw,Number(p.bonus)||0,false);
+}
+
 function netAttach(code){
   const sb=netSupabaseClient();
   if(!sb)return false;
@@ -186,11 +354,19 @@ function netAttach(code){
     ch=sb.channel('dl_room_'+code,{config:{broadcast:{self:false},presence:{key:netMyKey()}}});
   }catch(e){return false;}
   NET.channel=ch;
-  ch.on('presence',{event:'sync'},()=>netOnPresence());
-  ch.on('presence',{event:'join'},()=>netOnPresence());
-  ch.on('presence',{event:'leave'},()=>netOnPresence());
+  ch.on('presence',{event:'sync'},()=>netOnPresence(false));
+  ch.on('presence',{event:'join'},()=>netOnPresence(false));
+  ch.on('presence',{event:'leave'},()=>netOnPresence(true));
   ch.on('broadcast',{event:'ping_req'},({payload})=>netOnPingReq(payload));
   ch.on('broadcast',{event:'ping_res'},({payload})=>netOnPingRes(payload));
+  ch.on('broadcast',{event:'p_state'},({payload})=>netOnPState(payload));
+  ch.on('broadcast',{event:'p_fire'},({payload})=>netOnPFire(payload));
+  ch.on('broadcast',{event:'e_snap'},({payload})=>netOnESnap(payload));
+  ch.on('broadcast',{event:'p_hurt'},({payload})=>netOnPHurt(payload));
+  ch.on('broadcast',{event:'p_down'},({payload})=>netOnPDown(payload));
+  ch.on('broadcast',{event:'coop_over'},()=>netOnCoopOver());
+  ch.on('broadcast',{event:'ping_mark'},({payload})=>netOnPingMark(payload));
+  ch.on('broadcast',{event:'coop_upg'},({payload})=>netOnCoopUpg(payload));
   ch.on('broadcast',{event:'match_start'},({payload})=>netOnMatchStart(payload));
   try{
     ch.subscribe((status)=>{
@@ -238,7 +414,116 @@ const NET={
   isHost:false,
   channel:null,
   peers:new Map(),
+  remotePlayers:new Map(),
   pingMs:0,
+  _stateAcc:0,
+  _eSnapAcc:0,
+  _nextNetId:1,
+  _coopOver:false,
+
+  initRemotePlayers(){
+    NET.remotePlayers=new Map();
+    NET._stateAcc=0;
+    NET._eSnapAcc=0;
+    NET._nextNetId=1;
+    NET._coopOver=false;
+    if(!NET.active)return;
+    const my=currentPlayerKey();
+    const baseY=(typeof S!=='undefined'&&S.gameMode==='raid')?430:0;
+    const peers=Array.from(NET.peers.values()).filter(p=>p&&p.id&&p.id!==my);
+    const n=Math.max(1,peers.length+1);
+    peers.forEach((p,i)=>{
+      const a=-Math.PI/2+((i+1)/n)*TAU;
+      const rad=80;
+      const x=Math.cos(a)*rad,y=baseY+Math.sin(a)*rad;
+      NET.remotePlayers.set(p.id,{
+        id:p.id,
+        name:p.name||'Игрок',
+        skin:p.skin||'survivor',
+        skill:p.skill||'dash',
+        loadout:Array.isArray(p.loadout)?p.loadout.slice(0,3):[],
+        x,y,tx:x,ty:y,dir:0,tdir:0,vx:0,vy:0,step:0,
+        hp:100,maxhp:100,curW:0,muz:0,sw:null,
+        dashT:0,shieldT:0,inWater:false,onIce:false,flash:0,
+        downed:false,dead:false,lastUpdate:performance.now()
+      });
+    });
+  },
+
+  tick(dt){
+    if(!NET.active)return;
+    if(typeof hasRun==='undefined'||!hasRun||typeof player==='undefined'||!player)return;
+    NET._stateAcc+=dt;
+    if(NET._stateAcc>=0.05){
+      NET._stateAcc=Math.min(NET._stateAcc-0.05,0.05);
+      NET.send('p_state',[
+        currentPlayerKey(),
+        Math.round(player.x),Math.round(player.y),
+        Math.round(player.dir*100),
+        Math.round(player.vx),Math.round(player.vy),
+        Math.round(player.hp),Math.round(player.maxhp),
+        curW,
+        player.dashT>0?1:0,
+        player.shieldT>0?1:0,
+        player.inWater?1:0,
+        player.onIce?1:0,
+        player.downed?1:0,
+        (player.dead||mode==='dying'||mode==='over')?1:0,
+        Math.round((player.downT||0)*10),
+        Math.round((player.reviveProg||0)*100)
+      ]);
+    }
+    if(NET.isHost){
+      NET._eSnapAcc+=dt;
+      if(NET._eSnapAcc>=0.066){NET._eSnapAcc=0;NET.sendEnemySnapshot();}
+    }
+  },
+
+  sendEnemySnapshot(){
+    if(!NET.active||!NET.isHost)return;
+    if(typeof run==='undefined'||!run||typeof enemies==='undefined'||!Array.isArray(enemies))return;
+    const list=[];
+    for(const e of enemies){
+      if(!e||e.dead)continue;
+      const status=(e.elite?1:0)|(e.freeze>0?2:0)|(e.burn>0?4:0)|(e.shock>0?8:0)|(e.acidT>0?16:0)|((e.wind>0||e.chg>0)?32:0);
+      const bossIdx=e.isBoss&&typeof BOSSES!=='undefined'?BOSSES.findIndex(b=>b.id===e.boss):-1;
+      list.push([e.netId||0,e.isBoss?-1:ENEMY_TYPES.indexOf(e.type),Math.round(e.x),Math.round(e.y),Math.round(e.hp),Math.round(e.maxhp),status,bossIdx]);
+    }
+    NET.send('e_snap',{w:run.wave,ph:run.phase,pt:Math.ceil(run.phaseT||0),rem:enemies.length+(run.toSpawn||0),sc:run.score,kl:run.kills,list});
+  },
+
+  interpolate(dt){
+    if(!NET.active)return;
+    if(NET.remotePlayers.size){
+      const k=clamp(dt*16,0,1);
+      for(const rp of NET.remotePlayers.values()){
+        rp.x=lerp(rp.x,rp.tx,k);
+        rp.y=lerp(rp.y,rp.ty,k);
+        const dd=Math.atan2(Math.sin(rp.tdir-rp.dir),Math.cos(rp.tdir-rp.dir));
+        rp.dir+=dd*k;
+        if(Math.hypot(rp.vx,rp.vy)>20)rp.step+=dt*10;
+        rp.muz=Math.max(0,rp.muz-dt);
+        rp.flash=Math.max(0,rp.flash-dt);
+        rp.inv=Math.max(0,(rp.inv||0)-dt);
+        if(rp.sw){rp.sw.t+=dt;if(rp.sw.t>=rp.sw.dur)rp.sw=null;}
+      }
+    }
+    if(!NET.isHost&&typeof enemies!=='undefined'&&Array.isArray(enemies)){
+      const ek=clamp(dt*14,0,1);
+      for(const e of enemies){
+        if(!e||e.dead||e.tx===undefined||e.ty===undefined)continue;
+        e.x=lerp(e.x,e.tx,ek);
+        e.y=lerp(e.y,e.ty,ek);
+        e.step=(e.step||0)+dt*7;
+        if(e.flash>0)e.flash=Math.max(0,e.flash-dt);
+        if(e.hpShow>0)e.hpShow=Math.max(0,e.hpShow-dt);
+        if(e.freeze>0)e.freeze=Math.max(0,e.freeze-dt*.5);
+        if(e.burn>0)e.burn=Math.max(0,e.burn-dt*.5);
+        if(e.shock>0)e.shock=Math.max(0,e.shock-dt*.5);
+        if(e.acidT>0)e.acidT=Math.max(0,e.acidT-dt*.5);
+      }
+    }
+  },
 
   createRoom(){
     if(NET.active)NET.leaveRoom();
@@ -250,7 +535,12 @@ const NET={
     NET.isHost=true;
     NET.roomCode=netGenCode();
     NET.peers=new Map();
+    NET.remotePlayers=new Map();
     NET.pingMs=0;
+    NET._stateAcc=0;
+    NET._eSnapAcc=0;
+    NET._nextNetId=1;
+    NET._coopOver=false;
     netJoinedAt=Date.now();
     netSelfReady=true;
     netJoinChecked=true;
@@ -281,7 +571,12 @@ const NET={
     NET.isHost=false;
     NET.roomCode=normalized;
     NET.peers=new Map();
+    NET.remotePlayers=new Map();
     NET.pingMs=0;
+    NET._stateAcc=0;
+    NET._eSnapAcc=0;
+    NET._nextNetId=1;
+    NET._coopOver=false;
     netJoinChecked=false;
     netHostSeen=false;
     netSelfReady=false;
@@ -320,7 +615,12 @@ const NET={
     NET.roomCode='';
     NET.isHost=false;
     NET.peers=new Map();
+    NET.remotePlayers=new Map();
     NET.pingMs=0;
+    NET._stateAcc=0;
+    NET._eSnapAcc=0;
+    NET._nextNetId=1;
+    NET._coopOver=false;
     netJoinChecked=false;
     netHostSeen=false;
     netSelfReady=false;
