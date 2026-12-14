@@ -4,7 +4,7 @@ const NET_VER='2.3.0';
 const NET_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const NET_MAX_PLAYERS=4;
 const NET_PING_EVERY=4000;
-const NET_BULLET_KINDS=new Set(['bullet','bolt','rocket','launcher','plasma','cryo','flame','saw','acidblob','ricochet','boomerang','nova','grav','blackhole']);
+const NET_BULLET_KINDS=new Set(['bullet','bolt','rocket','launcher','plasma','cryo','flame','saw','acidblob','ricochet','boomerang','nova','grav','blackhole','harpoon']);
 const ENEMY_TYPES=Object.keys(ET);
 
 let netClient=null,netJoinedAt=0,netSelfReady=false,netHostSeen=false,netJoinChecked=false;
@@ -236,16 +236,73 @@ function netOnPFire(p){
   const b={
     x:mx,y:my,px:mx,py:my,
     vx:Math.cos(dir)*w.spd,vy:Math.sin(dir)*w.spd,
-    life:w.life,dmg:w.dmg,kind:w.kind,
+    life:w.life,dmg:w.dmg*netDmgMul(p),kind:w.kind,
     blast:w.blast||0,splash:w.splash||0,col:w.col,r:w.r,
     weapon:w.name,pierce:w.pierce||0,hit:[],dead:false,t:0,
-    remote:true,ownerId:id
+    remote:true,ownerId:id,owner:rp
   };
   if(w.kind==='saw'){b.bounces=0;b.maxBounces=4;}
+  if(w.kind==='harpoon'||w.id==='harpoon'){b.phase='fly';b.pullT=0;b.pullMax=.28;b.target=null;b.item=null;}
   if(w.kind==='acidblob'){b.poolR=36;b.poolLife=4.5;}
   if(w.kind==='ricochet')b.ric=0;
   if(w.kind==='boomerang'){b.phase='out';b.originX=mx;b.originY=my;b.hover=.55;b.tickCd=0;}
   bullets.push(b);
+}
+
+function netOnPBeam(p){
+  if(!NET.active||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const w=WMAP[p.wId];
+  if(!w)return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,dir=Number(p.dir)||0;
+  if(w.kind==='beam'){
+    const mx=x+Math.cos(dir)*20,my=y+Math.sin(dir)*20,len=w.range;
+    if(typeof beams!=='undefined')beams.push({x1:mx,y1:my,x2:mx+Math.cos(dir)*len,y2:my+Math.sin(dir)*len,life:.12,max:.12,col:w.col,w:6,kind:'rail'});
+  }else if(w.kind==='microwave'){
+    if(typeof meleeFx!=='undefined')meleeFx.push({x,y,dir,arc:1.1,range:w.range,t:0,dur:.18,col:w.col});
+  }else return;
+  if(!NET.isHost)return;
+  if(typeof mode!=='undefined'&&mode!=='play')return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof enemies==='undefined'||!Array.isArray(enemies))return;
+  const mul=(typeof p.dmgMul==='number'&&p.dmgMul>0)?p.dmgMul:((typeof st!=='undefined'&&st&&st.dmg)?st.dmg:1);
+  const dmg=w.dmg*mul*.1;
+  if(w.kind==='beam'){
+    const mx=x+Math.cos(dir)*20,my=y+Math.sin(dir)*20,cs=Math.cos(dir),sn=Math.sin(dir),len=w.range;
+    for(const e of enemies){
+      if(!e||e.dead)continue;
+      const t=(e.x-mx)*cs+(e.y-my)*sn;
+      if(t<0||t>len)continue;
+      const px=mx+cs*t,py=my+sn*t;
+      if(dist2(px,py,e.x,e.y)<Math.pow(e.r+8,2)&&typeof hurtEnemy==='function')hurtEnemy(e,dmg,w.name,cs,sn,true);
+    }
+    if(typeof eachSolid==='function'&&typeof solidCircleHit==='function'){
+      eachSolid(mx,my,len,o=>{const t=(o.x-mx)*cs+(o.y-my)*sn;if(t<0||t>len)return false;const px=mx+cs*t,py=my+sn*t;
+        if(solidCircleHit(o,px,py,8)){if(o.kind==='lamp'&&typeof damageProp==='function')damageProp(o,dmg,'beam');else if((o.kind==='barrel'||o.kind==='crate')&&typeof damageBarrel==='function')damageBarrel(o,dmg);}return false;});
+    }
+  }else{
+    for(const e of enemies){
+      if(!e||e.dead||e.spawnT>0)continue;
+      if(typeof inSector==='function'&&inSector(x,y,dir,w.range,1.1,e.x,e.y,e.r)&&typeof hurtEnemy==='function')hurtEnemy(e,dmg,w.name,Math.cos(dir),Math.sin(dir),true);
+    }
+  }
+}
+
+function netOnRaidFloor(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof hasRun!=='undefined'&&!hasRun)return;
+  if(typeof run==='undefined'||!run||typeof player==='undefined'||!player)return;
+  const n=Math.floor(Number(p.floor));
+  if(!isFinite(n))return;
+  if(typeof clearField==='function')clearField();
+  if(typeof setupRaidFloor==='function')setupRaidFloor(n);
+}
+
+function netOnRaidCs(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof startRaidCutscene==='function')startRaidCutscene(String(p.kind||''));
 }
 
 function netOnMatchStart(p){
@@ -278,15 +335,17 @@ function netOnESnap(p){
     if(id===undefined||id===null)continue;
     seen.add(id);
     const typeIdx=rec[1],x=Number(rec[2])||0,y=Number(rec[3])||0,hp=Number(rec[4])||0,maxhp=Number(rec[5])||1,status=Number(rec[6])||0,bossIdx=Number(rec[7]);
-    let e=byId.get(id);
+    let e=byId.get(id),isNew=false;
     if(!e){
       if(typeIdx===-1){if(typeof makeBoss!=='function')continue;e=makeBoss(bossIdx<0?0:bossIdx,x,y,run.wave||1);}
       else{if(typeof makeEnemy!=='function')continue;const type=ENEMY_TYPES[typeIdx]||'walker';e=makeEnemy(type,x,y,run.wave||1);}
       if(!e)continue;
       e.netId=id;e.x=x;e.y=y;e.tx=x;e.ty=y;e.spawnT=0;e.step=rand(6);
-      enemies.push(e);
+      enemies.push(e);isNew=true;
     }
+    const prevHp=e.hp;
     e.tx=x;e.ty=y;e.hp=hp;e.maxhp=maxhp;
+    if(!isNew&&prevHp!==undefined&&hp<prevHp){e.hpShow=1.4;e.flash=.08;}
     e.elite=!!(status&1);
     e.freeze=(status&2)?Math.max(e.freeze||0,1):0;
     e.burn=(status&4)?Math.max(e.burn||0,1):0;
@@ -308,6 +367,13 @@ function netOnESnap(p){
   for(const e of enemies){if(e&&e.isBoss&&!e.dead){run.boss=e;break;}}
   const rem=Number(p.rem);
   if(isFinite(rem))run.toSpawn=Math.max(0,rem-enemies.length);
+  if(p.rf&&typeof raidFloor!=='undefined'&&raidFloor){
+    raidFloor.cleared=!!p.rf.cleared;
+    if(raidFloor.lift)raidFloor.lift.open=!!p.rf.open;
+    if(raidFloor.hostage)raidFloor.hostage.rescued=!!p.rf.rescued;
+    raidFloor.heliAlone=!!p.rf.alone;
+    if(p.rf.omega){raidFloor.omegaDown=true;run.omegaDown=true;}
+  }
   if(p.ph==='active'&&wasPhase!=='active'&&typeof coopReviveDeadOnWaveStart==='function')coopReviveDeadOnWaveStart();
 }
 
@@ -346,6 +412,125 @@ function netOnCoopUpg(p){
   if(typeof openUpgrade==='function')openUpgrade(!!p.bw,Number(p.bonus)||0,false);
 }
 
+function netDmgMul(p){
+  if(p&&typeof p.dmgMul==='number'&&p.dmgMul>0)return p.dmgMul;
+  return (typeof st!=='undefined'&&st&&st.dmg)?st.dmg:1;
+}
+
+function netOnPMelee(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const rp=NET.remotePlayers.get(id);
+  if(!rp)return;
+  const w=WMAP[p.wId];
+  if(!w)return;
+  const dir=Number(p.dir)||0;
+  rp.muz=0.05;
+  rp.sw={t:0,dur:0.25,dir,arc:w.arc||1.2,side:1};
+  if(typeof meleeFx!=='undefined')meleeFx.push({x:rp.x,y:rp.y,dir,arc:w.arc||1.2,range:w.range||70,t:0,dur:0.25,col:w.col,side:1,saber:w.id==='lightsaber'});
+  if(typeof mode!=='undefined'&&mode!=='play')return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof executeMeleeHit==='function')executeMeleeHit(rp,dir,w,netDmgMul(p),Number(p.crit)||0,!!p.saberSuper);
+  NET.send('p_fire',{id,x:Math.round(rp.x),y:Math.round(rp.y),dir:+(dir.toFixed(3)),wId:p.wId});
+}
+
+function netOnPNade(p){
+  if(!NET.active||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const w=WMAP[p.wId];
+  if(!w||typeof grens==='undefined')return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,dir=Number(p.dir)||0;
+  const nt=w.nadeType||'frag';
+  const dmg=NET.isHost?w.dmg*netDmgMul(p):0;
+  grens.push({x,y,vx:Number(p.vx)||Math.cos(dir)*w.spd,vy:Number(p.vy)||Math.sin(dir)*w.spd,z:8,vz:Number(p.vz)||250,fuse:w.fuse,rot:0,weapon:w.name,dmg,blast:w.blast,nadeType:nt,mine:nt==='mine',armed:false,visual:!NET.isHost,ownerId:id});
+}
+
+function netOnPSpecial(p){
+  if(!NET.active||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const w=WMAP[p.wId];
+  if(!w)return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,dir=Number(p.dir)||0;
+  if(NET.isHost){
+    if(typeof mode!=='undefined'&&mode!=='play')return;
+    if(typeof run==='undefined'||!run)return;
+    const dmg=w.dmg*netDmgMul(p);
+    if(w.kind==='rail'&&typeof fireRail==='function')fireRail(x,y,dir,w,dmg);
+    else if(w.kind==='tesla'&&typeof fireTesla==='function')fireTesla(x,y,w,dmg);
+  }else if(typeof fxSpecialShot==='function')fxSpecialShot(w.id,w.kind,x,y,dir,w);
+}
+
+function netOnPAirstrike(p){
+  if(!NET.active||!p)return;
+  const id=String(p.id||'');
+  if(!id||id===currentPlayerKey())return;
+  const w=WMAP[p.wId];
+  if(!w)return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,dir=Number(p.dir)||0;
+  if(NET.isHost){
+    if(typeof mode!=='undefined'&&mode!=='play')return;
+    if(typeof run==='undefined'||!run)return;
+    const dmg=w.dmg*netDmgMul(p);
+    if(w.kind==='nuke'&&typeof dropNuke==='function')dropNuke(w,dmg,x,y,dir);
+    else if(w.kind==='orbital'&&typeof dropOrbital==='function')dropOrbital(w,dmg,x,y,dir);
+  }else if(typeof fxAirstrikeMarker==='function')fxAirstrikeMarker(w,x,y,dir);
+}
+
+function netOnFxExplode(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof explode!=='function')return;
+  const o={};
+  if(p.o&&typeof p.o==='object')for(const k in p.o){const v=p.o[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')o[k]=v;}
+  o.fxOnly=true;
+  explode(Number(p.x)||0,Number(p.y)||0,Number(p.r)||0,0,p.src||'',o);
+}
+
+function netOnFxVortex(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof vorts==='undefined')return;
+  vorts.push({kind:p.kind||'grav',x:Number(p.x)||0,y:Number(p.y)||0,r:Number(p.r)||120,life:Number(p.life)||1.2,max:Number(p.max)||Number(p.life)||1.2,dmg:0,visual:true});
+}
+
+function netOnPickupSpawn(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof pickups==='undefined')return;
+  const id=p.netId;
+  if(id===undefined||id===null)return;
+  for(const k of pickups)if(k&&k.netId===id)return;
+  pickups.push({kind:p.kind==='ammo'?'ammo':'medkit',x:Number(p.x)||0,y:Number(p.y)||0,ph:Math.random()*Math.PI*2,life:26,netId:id});
+}
+
+function netOnPickupTake(p){
+  if(!NET.active||!p)return;
+  const id=p.netId;
+  if(id===undefined||id===null)return;
+  if(typeof pickups!=='undefined')for(let i=pickups.length-1;i>=0;i--)if(pickups[i]&&pickups[i].netId===id)pickups.splice(i,1);
+  if(NET.isHost&&!p.relay&&typeof NET.send==='function')NET.send('pickup_take',{netId:id,relay:true});
+}
+
+function netOnPropBreak(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof chunks==='undefined'||typeof CH==='undefined')return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,kind=String(p.kind||'');
+  const cx=Math.floor(x/CH),cy=Math.floor(y/CH);
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    const c=chunks.get((cx+dx)+','+(cy+dy));
+    if(!c||!c.objs)continue;
+    let dirty=false;
+    for(const o of c.objs){
+      if(!o||o.dead||o.broken||o.kind!==kind)continue;
+      if(Math.hypot(o.x-x,o.y-y)>48)continue;
+      if(kind==='lamp'){o.broken=true;o.solid=false;o.hp=0;o.shake=0;}
+      else{o.dead=true;o.broken=true;o.hp=0;o.shake=0;}
+      dirty=true;
+    }
+    if(dirty)c.dirty=true;
+  }
+}
+
 function netAttach(code){
   const sb=netSupabaseClient();
   if(!sb)return false;
@@ -361,7 +546,19 @@ function netAttach(code){
   ch.on('broadcast',{event:'ping_res'},({payload})=>netOnPingRes(payload));
   ch.on('broadcast',{event:'p_state'},({payload})=>netOnPState(payload));
   ch.on('broadcast',{event:'p_fire'},({payload})=>netOnPFire(payload));
+  ch.on('broadcast',{event:'p_beam'},({payload})=>netOnPBeam(payload));
+  ch.on('broadcast',{event:'p_melee'},({payload})=>netOnPMelee(payload));
+  ch.on('broadcast',{event:'p_nade'},({payload})=>netOnPNade(payload));
+  ch.on('broadcast',{event:'p_special_shot'},({payload})=>netOnPSpecial(payload));
+  ch.on('broadcast',{event:'p_airstrike'},({payload})=>netOnPAirstrike(payload));
+  ch.on('broadcast',{event:'fx_explode'},({payload})=>netOnFxExplode(payload));
+  ch.on('broadcast',{event:'fx_vortex'},({payload})=>netOnFxVortex(payload));
+  ch.on('broadcast',{event:'pickup_spawn'},({payload})=>netOnPickupSpawn(payload));
+  ch.on('broadcast',{event:'pickup_take'},({payload})=>netOnPickupTake(payload));
+  ch.on('broadcast',{event:'prop_break'},({payload})=>netOnPropBreak(payload));
   ch.on('broadcast',{event:'e_snap'},({payload})=>netOnESnap(payload));
+  ch.on('broadcast',{event:'raid_floor'},({payload})=>netOnRaidFloor(payload));
+  ch.on('broadcast',{event:'raid_cs'},({payload})=>netOnRaidCs(payload));
   ch.on('broadcast',{event:'p_hurt'},({payload})=>netOnPHurt(payload));
   ch.on('broadcast',{event:'p_down'},({payload})=>netOnPDown(payload));
   ch.on('broadcast',{event:'coop_over'},()=>netOnCoopOver());
@@ -489,7 +686,17 @@ const NET={
       const bossIdx=e.isBoss&&typeof BOSSES!=='undefined'?BOSSES.findIndex(b=>b.id===e.boss):-1;
       list.push([e.netId||0,e.isBoss?-1:ENEMY_TYPES.indexOf(e.type),Math.round(e.x),Math.round(e.y),Math.round(e.hp),Math.round(e.maxhp),status,bossIdx]);
     }
-    NET.send('e_snap',{w:run.wave,ph:run.phase,pt:Math.ceil(run.phaseT||0),rem:enemies.length+(run.toSpawn||0),sc:run.score,kl:run.kills,list});
+    const payload={w:run.wave,ph:run.phase,pt:Math.ceil(run.phaseT||0),rem:enemies.length+(run.toSpawn||0),sc:run.score,kl:run.kills,list};
+    if(typeof isRaidRun==='function'&&isRaidRun()&&raidFloor){
+      payload.rf={
+        open:!!(raidFloor.lift&&raidFloor.lift.open),
+        cleared:!!raidFloor.cleared,
+        rescued:!!(raidFloor.hostage&&raidFloor.hostage.rescued),
+        omega:!!(raidFloor.omegaDown||run.omegaDown),
+        alone:!!raidFloor.heliAlone
+      };
+    }
+    NET.send('e_snap',payload);
   },
 
   interpolate(dt){
