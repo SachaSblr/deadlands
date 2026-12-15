@@ -247,7 +247,13 @@ return{x:dx/d,y:dy/d};
 }
 function eachSolid(x,y,r,fn){const x1=Math.floor((x-r)/CH),x2=Math.floor((x+r)/CH),y1=Math.floor((y-r)/CH),y2=Math.floor((y+r)/CH);
 for(let cx=x1;cx<=x2;cx++)for(let cy=y1;cy<=y2;cy++){const c=chunks.get(cx+','+cy);if(!c)continue;
-for(const o of c.objs){if(!o.solid||o.dead)continue;const ex=solidExtent(o,r);if(Math.abs(o.x-x)>ex.x||Math.abs(o.y-y)>ex.y)continue;if(solidCircleHit(o,x,y,r)&&fn(o))return;}}}
+for(const o of c.objs){if(!o.solid||o.dead)continue;const ex=solidExtent(o,r);if(Math.abs(o.x-x)>ex.x||Math.abs(o.y-y)>ex.y)continue;if(solidCircleHit(o,x,y,r)&&fn(o))return;}}
+if(typeof isBaseRun==='function'&&isBaseRun()&&typeof structures!=='undefined'&&structures.length){
+const byId=typeof STRUCT_BY_ID!=='undefined'?STRUCT_BY_ID:null;
+for(const s of structures){if(s.hp<=0)continue;const def=byId?byId[s.type]:null;if(!def||!def.solid)continue;
+const o={x:s.x,y:s.y,w:s.w,h:s.h,ang:s.rot};
+const ex=solidExtent(o,r);if(Math.abs(o.x-x)>ex.x||Math.abs(o.y-y)>ex.y)continue;
+if(solidCircleHit(o,x,y,r)&&fn(s))return;}}}
 function nearObjs(x,y,r,out=[]){out.length=0;const x1=Math.floor((x-r)/CH),x2=Math.floor((x+r)/CH),y1=Math.floor((y-r)/CH),y2=Math.floor((y+r)/CH);
 for(let cx=x1;cx<=x2;cx++)for(let cy=y1;cy<=y2;cy++){const c=chunks.get(cx+','+cy);if(c)for(const o of c.objs)out.push(o);}return out;}
 function moveEnt(e,dx,dy){const pad=Math.max(Math.abs(dx),Math.abs(dy))+70;

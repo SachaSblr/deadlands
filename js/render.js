@@ -966,7 +966,7 @@ function _giRestoreW(){if(_giDepth>0){_giDepth--;return _giRestore.apply(this,ar
 function safeRenderItem(it){
   const c=ctx;_giSave=c.save;_giRestore=c.restore;_giDepth=0;
   c.save();c.save=_giSaveW;c.restore=_giRestoreW;
-  try{const o=it.o;switch(it.t){case 0:drawObj(o);break;case 1:if(o.isBoss)drawBoss(o);else drawEnemySmart(o);break;case 2:drawHostage(o);break;case 3:drawPlayer();break;case 4:drawGren(o);break;case 5:drawAlly(o);break;}}
+  try{const o=it.o;switch(it.t){case 0:drawObj(o);break;case 1:if(o.isBoss)drawBoss(o);else drawEnemySmart(o);break;case 2:drawHostage(o);break;case 3:drawPlayer();break;case 4:drawGren(o);break;case 5:drawAlly(o);break;case 6:drawStructure(o,false);break;}}
   catch(err){console.warn('Render item skipped:',err);}
   finally{
     while(_giDepth>0){_giDepth--;_giRestore.call(c);}
@@ -2658,6 +2658,7 @@ for(const k of pickups)drawPickup(k);
  if(isRaidRun()&&raidFloor&&raidFloor.hostage&&inView(raidFloor.hostage.x,raidFloor.hostage.y,90))rlPush(raidFloor.hostage.y,2,raidFloor.hostage);
  if(mode!=='menu'&&player)rlPush(player.y,3,null);
  if(typeof NET!=='undefined'&&NET.active&&NET.remotePlayers)for(const rp of NET.remotePlayers.values()){if(rp.dead)continue;if(!inView(rp.x,rp.y,90))continue;rlPush(rp.y,5,rp);}
+ if(typeof structures!=='undefined'&&structures.length&&isBaseRun())for(const st of structures){if(st.hp<=0)continue;if(!inView(st.x,st.y,Math.max(st.w,st.h)*.6+40))continue;rlPush(st.y,6,st);}
  for(const g of grens){if(!inView(g.x,g.y,(g.r||20)+80))continue;rlPush(g.y,4,g);}
 rl.sort(_RL_CMP);for(let i=0;i<rl.length;i++)safeRenderItem(rl[i]);
 drawPings();
@@ -2748,6 +2749,7 @@ fxDraw('solid',c2,s.x-1,s.y-1,2);}
 drawDomes();
 if(raid){for(const o of objs)if(o.kind==='tree')drawCanopy(o);}
 else{const M=BAKE_MARGIN,S=CH+2*M;for(const c of vis)if(c._c)ctx.drawImage(c._c,c.cx*CH-M,c.cy*CH-M,S,S);}
+if(typeof buildMode!=='undefined'&&buildMode.active&&typeof drawBuildGhost==='function')drawBuildGhost();
 ctx.restore();
 const tt=(wTime/240+.18)%1,sun=Math.sin(tt*TAU);
 if(Math.abs(sun)<.3){ctx.fillStyle='rgba(255,110,40,'+(.3-Math.abs(sun))/.3*.09+')';ctx.fillRect(0,0,W,H);}
@@ -2801,6 +2803,7 @@ for(const e of enemies){if(e.isBoss)punchVisible(e.x,e.y,120,.45);else if(e.wind
 for(const c of vis)for(const o of c.objs){if(o.dead)continue;
 if(o.kind==='fire'&&dist2(o.x,o.y,cam.x,cam.y)<810000)punchVisible(o.x,o.y,170+Math.sin(wTime*8+o.ph)*10,.85);
 else if(o.kind==='lamp'&&!o.broken&&o.hp>0&&dist2(o.x,o.y,cam.x,cam.y)<810000)punchVisible(o.x,o.y-o.h,o.bright?220:150,o.bright?.85:.7);}
+if(typeof structures!=='undefined'&&isBaseRun())for(const st of structures){if(st.hp<=0||st.type!=='campfire')continue;punchVisible(st.x,st.y,150+Math.sin(wTime*7)*8,.85,true);}
 ctx.drawImage(lcv,0,0,W,H);}
 function drawHUD(){if(!ctx)return;const s=uiS;ctx.textAlign='left';ctx.textBaseline='alphabetic';const hw=210*s;
 ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,14,14,hw,70*s,12*s);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
@@ -2840,6 +2843,26 @@ ctx.fillStyle='rgba(9,16,10,.8)';rr(ctx,cxp,cyp,26*s,26*s,7*s);ctx.fill();ctx.st
 ctx.font=(14*s)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e9f3e2';ctx.fillText(u.i||'?',cxp+13*s,cyp+13.5*s);ctx.textBaseline='alphabetic';
 if(build[u.id]>1){ctx.textBaseline='middle';ctx.font='800 '+(8*s)+'px Rubik,sans-serif';ctx.fillStyle='rgba(6,12,7,.92)';rr(ctx,cxp+15*s,cyp+14*s,10*s,10*s,4*s);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle=col;ctx.fillText(String(build[u.id]),cxp+20*s,cyp+19.5*s);ctx.textBaseline='alphabetic';}
 ctx.textAlign='left';cxp+=30*s;if(cxp>maxX){cxp=startX;cyp+=30*s;}}}
+if(run&&isBaseRun()&&run.res){
+  const list=[['wood','🪵'],['stone','🪨'],['ore','⛏️'],['ingot','🔥'],['chip','🔌'],['cloth','🧬']];
+  const pad=10*s,cellW=Math.min(58*s,(W*.9-pad*2)/6),pw=cellW*6+pad*2,ph=30*s;
+  const px=W/2-pw/2,py=(run.boss&&!run.boss.dead)?66*s:14*s;
+  ctx.fillStyle='rgba(9,16,10,.78)';rr(ctx,px,py,pw,ph,10*s);ctx.fill();
+  ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.textBaseline='middle';
+  for(let i=0;i<list.length;i++){
+    const cx=px+pad+cellW*i+cellW/2;
+    ctx.textAlign='center';ctx.font=(14*s)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.fillStyle='#e9f3e2';ctx.fillText(list[i][1],cx-cellW*.2,py+ph/2);
+    ctx.textAlign='left';ctx.font='800 '+(12.5*s)+'px Rubik,sans-serif';ctx.fillStyle='#e9f3e2';ctx.fillText(String(run.res[list[i][0]]||0),cx+1*s,py+ph/2+1);
+  }
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='700 '+(9*s)+'px Rubik,sans-serif';
+  const label=run.phase==='night'?('🌙 НОЧЬ '+run.wave+' · '+Math.ceil(Math.max(0,run.phaseT))+' с'):('☀ ДЕНЬ · ПОДГОТОВКА ('+Math.ceil(Math.max(0,run.phaseT))+' с)');
+  const lw=ctx.measureText(label).width+20*s,ly=py+ph+5*s;
+  ctx.fillStyle='rgba(9,16,10,.72)';rr(ctx,W/2-lw/2,ly,lw,20*s,8*s);ctx.fill();
+  ctx.fillStyle=run.phase==='night'?'#ff9a6a':'#ffd23f';ctx.fillText(label,W/2,ly+14*s);
+  ctx.textAlign='left';
+}
+if(typeof buildMode!=='undefined'&&buildMode.active&&typeof drawBuildPanel==='function')drawBuildPanel(s);
 if(run&&isRaidRun()){
   const cw=Math.min(330*s,W*.72),cx=W/2,cy=14*s;
   ctx.fillStyle='rgba(9,16,10,.82)';rr(ctx,cx-cw/2,cy,cw,48*s,10*s);ctx.fill();ctx.strokeStyle='rgba(255,176,32,.8)';ctx.lineWidth=1.5;ctx.stroke();
@@ -2851,9 +2874,13 @@ if(run&&isRaidRun()){
 if(run){const rx=W-16;let ry=76;ctx.textAlign='right';
 const pw=Math.min(210*s,W*.46),ph=112*s+18;
 ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,W-8-pw,60,pw,ph,10*s);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
-ctx.font=(19*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle=isBossWave(run.wave)?'#ff5d40':'#ffb020';ctx.fillText((isRaidRun()?'ЭТАЖ ':'ВОЛНА ')+run.wave,rx,ry);ry+=17*s;
+ctx.font=(19*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle=isBossWave(run.wave)?'#ff5d40':'#ffb020';ctx.fillText((isRaidRun()?'ЭТАЖ ':(isBaseRun()?'НОЧЬ ':'ВОЛНА '))+run.wave,rx,ry);ry+=17*s;
 ctx.font='700 '+(11*s)+'px Rubik,sans-serif';
-if(run.phase==='inter'){ctx.fillStyle='#3fd6ff';ctx.fillText('следующая через '+Math.ceil(run.phaseT)+'с',rx,ry);}
+if(isBaseRun()){
+  if(run.phase==='night'){ctx.fillStyle='#ff5d40';ctx.fillText('врагов ночи: '+(enemies.filter(e=>!e.dead&&!e.demo).length+run.toSpawn)+' · '+Math.ceil(Math.max(0,run.phaseT))+'с',rx,ry);}
+  else{ctx.fillStyle='#ffd23f';ctx.fillText('до ночи: '+Math.ceil(Math.max(0,run.phaseT))+'с',rx,ry);}
+}
+else if(run.phase==='inter'){ctx.fillStyle='#3fd6ff';ctx.fillText('следующая через '+Math.ceil(run.phaseT)+'с',rx,ry);}
 else{ctx.fillStyle='#9db498';ctx.fillText((isRaidRun()?'Врагов на этаже: ':'осталось: ')+(enemies.filter(e=>!e.demo).length+run.toSpawn),rx,ry);}
 ry+=22*s;ctx.font='800 '+(16*s)+'px Rubik,sans-serif';ctx.fillStyle='#8dff3a';ctx.fillText(String(run.score),rx,ry);
 ctx.font='700 '+(9.5*s)+'px Rubik,sans-serif';ctx.fillStyle='#6c8167';ctx.fillText('СЧЁТ',rx,ry+11*s);ry+=28*s;

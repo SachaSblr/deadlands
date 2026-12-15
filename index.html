@@ -32,7 +32,7 @@
 <button class="tb" id="btnPause" title="Пауза (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
 </div>
 <div id="weaponbar"></div>
-<div id="touchUI"><button class="ab" id="btnReload"><span>⟳</span></button><button class="ab" id="btnDash"><span>⚡</span></button><button class="ab" id="btnPing"><span>📍</span></button></div>
+<div id="touchUI"><button class="ab" id="btnReload"><span>⟳</span></button><button class="ab" id="btnDash"><span>⚡</span></button><button class="ab" id="btnPing"><span>📍</span></button><button class="ab" id="btnBuild" style="display:none"><span>🔨</span></button><button class="ab" id="btnRepair" style="display:none"><span>🔧</span></button></div>
 <div id="tutTapHint" class="tut-tap-hint">👆 Нажмите в любом месте экрана, чтобы посмотреть следующий режим</div>
 <div id="tutBox" class="tutbox">
   <div class="tut-top"><span id="tutStep" class="tut-step">ШАГ 1/5</span><button id="btnTutSkip" class="tut-skip">Пропустить ×</button></div>
@@ -53,7 +53,7 @@
 <div class="tab on" id="tab-play">
 <button class="btn pri" id="btnNew">▶ В БОЙ</button>
 <button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
-<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания</button></div>
+<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания</button><button data-m="base">🏕 База</button></div>
 <div class="seg" id="coopSeg"><button class="on" data-coop="solo">👤 Одиночная</button><button data-coop="coop">👥 Кооператив</button></div>
 <div id="coopPanel" style="display:none">
   <div id="coopSetup">
@@ -289,6 +289,38 @@
     <button class="btn" id="btnSafeClose">Закрыть</button>
   </div>
 </div>
+<div id="furnaceModal" class="ov" style="z-index:96">
+  <div class="pn furnace-pn">
+    <button class="lbd-x" id="btnFurnaceClose" aria-label="Закрыть">×</button>
+    <div class="pt gold">🔥 ПЛАВИЛЬНАЯ ПЕЧЬ</div>
+    <div class="furnace-res">
+      <span>⛏️ Руда <b id="furnaceOre">0</b></span>
+      <span>🪵 Дерево <b id="furnaceWood">0</b></span>
+      <span>🔥 Слитки <b id="furnaceIngot">0</b></span>
+    </div>
+    <div class="furnace-bar"><div class="furnace-fill" id="furnaceProgBar"></div></div>
+    <div class="furnace-queue" id="furnaceQueueTxt">В очереди: 0 слитков · осталось 0 с</div>
+    <div class="furnace-btns">
+      <button class="btn sm" id="btnSmelt1">+1 слиток (2 ⛏️ + 1 🪵)</button>
+      <button class="btn sm" id="btnSmelt5">+5 слитков</button>
+      <button class="btn sm" id="btnSmeltAll">Загрузить всё</button>
+    </div>
+  </div>
+</div>
+<div id="workbenchModal" class="ov" style="z-index:96">
+  <div class="pn wide wb-pn">
+    <button class="lbd-x" id="btnWorkbenchClose" aria-label="Закрыть">×</button>
+    <div class="pt gold">🛠 ВЕРСТАК</div>
+    <div class="wb-res" id="wbResBar"></div>
+    <div class="fchips" id="wbTabs">
+      <button class="fchip on" data-cat="consumable">💊 Расходники</button>
+      <button class="fchip" data-cat="tier1">🔫 Оружие I</button>
+      <button class="fchip" data-cat="tier2">⚡ Оружие II</button>
+      <button class="fchip" data-cat="tier3">🌌 Оружие III</button>
+    </div>
+    <div class="wgrid" id="wbGrid"></div>
+  </div>
+</div>
 <div id="creatorLetterModal" class="ov" style="z-index:97">
   <div class="pn letter-pn">
     <button class="lbd-x" id="btnCreatorLetterX" aria-label="Закрыть">×</button>
@@ -309,6 +341,7 @@
 <script src="js/net.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/map.js"></script>
+<script src="js/build.js"></script>
 <script src="js/world.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/render.js"></script>

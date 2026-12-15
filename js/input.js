@@ -15,7 +15,7 @@ return String(code).replace(/^(Numpad|Browser|Media)/,'').toUpperCase().slice(0,
 function bindOf(a){return (S.settings&&S.settings.binds&&S.settings.binds[a])||defSave().settings.binds[a];}
 function slotIndex(c){return [bindOf('slot1'),bindOf('slot2'),bindOf('slot3')].indexOf(c);}
 function isDashCode(c){if(c===bindOf('dash'))return true;if(c==='ShiftRight'&&bindOf('dash')==='ShiftLeft')return true;if(c==='Space')return !Object.values(S.settings.binds||{}).includes('Space');return false;}
-function closeTopModal(){const order=[['touchEditor',()=>{if(typeof rebinding!=='undefined')rebinding=null;closeTouchEditor();}],['adminPassModal',()=>closeAdminPass(true)],['adminPanel',()=>{const el=$('adminPanel');if(el)el.classList.remove('show');}],['lbDetailModal',closeLbDetail]];
+function closeTopModal(){const order=[['furnaceModal',()=>{if(typeof closeFurnaceModal==='function'){A.play('click');closeFurnaceModal();}}],['workbenchModal',()=>{if(typeof closeWorkbenchModal==='function'){A.play('click');closeWorkbenchModal();}}],['touchEditor',()=>{if(typeof rebinding!=='undefined')rebinding=null;closeTouchEditor();}],['adminPassModal',()=>closeAdminPass(true)],['adminPanel',()=>{const el=$('adminPanel');if(el)el.classList.remove('show');}],['lbDetailModal',closeLbDetail]];
 for(const [id,fn] of order){const el=$(id);if(el&&el.classList.contains('show')){fn();return true;}}return false;}
 addEventListener('keydown',e=>{if(!e.isTrusted)return;const c=e.code;if(c!=='Escape'&&c!==bindOf('pause'))return;if(closeTopModal()){e.preventDefault();e.stopImmediatePropagation();}},true);
 
@@ -23,13 +23,32 @@ addEventListener('keydown',e=>{if(!e.isTrusted)return;const c=e.code;if(c!=='Esc
 $('btnDash').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();tryDash();});
 $('btnReload').addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();if(mode==='play')startRel();});
 const btnPingEl=$('btnPing');if(btnPingEl)btnPingEl.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();pingAtCursor();});
+const btnBuildEl=$('btnBuild');if(btnBuildEl)btnBuildEl.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();toggleBuildMode();});
+const btnRepairEl=$('btnRepair');if(btnRepairEl)btnRepairEl.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;e.preventDefault();repairOrInteractStructure();});
 addEventListener('keydown',e=>{if(!e.isTrusted)return;if(typeof rebinding!=='undefined'&&rebinding)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
 const c=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].indexOf(c)>=0)e.preventDefault();
+if(typeof isBaseModalOpen==='function'&&isBaseModalOpen()){
+  if(c==='KeyE'||c==='Escape'){if(typeof closeBaseModals==='function'){A.play('click');closeBaseModals();}e.preventDefault();}
+  return;
+}
 keys.add(c);if(e.repeat)return;
 if(c==='KeyM'){setSound(!S.settings.sound);return;}
 if(c==='KeyF'){$('btnFull').click();return;}
 if(scr==='upgrade'&&mode!=='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet&&cardSet[si])takeCard(si);return;}
 if(mode==='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet[si])takeCard(si);else if(c===bindOf('reload'))$('btnReroll').click();return;}
+if(mode==='play'&&typeof buildMode!=='undefined'&&buildMode.active){
+if(c==='Escape'){toggleBuildMode(false);e.preventDefault();return;}
+if(c==='KeyB'){toggleBuildMode(false);return;}
+if(c>='Digit1'&&c<='Digit7'){buildMode.idx=Number(c.slice(5))-1;A.play('click');updateBuildGhost();return;}
+if(c==='KeyR'){buildMode.rot=buildMode.rot?0:Math.PI/2;A.play('click');updateBuildGhost();return;}
+if(c==='KeyE'){repairOrInteractStructure();return;}
+if(c==='KeyX'){demolishNearestStructure();return;}
+}
+if(c==='KeyB'){toggleBuildMode();return;}
+if(mode==='play'&&isBaseRun()){
+if(c==='KeyE'){repairOrInteractStructure();return;}
+if(c==='KeyX'){demolishNearestStructure();return;}
+}
 if(c===bindOf('pause')||c==='KeyP'){if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();else if(mode==='over')gotoMenu();
 else if(mode==='menu'){if($('importBox').classList.contains('show'))$('importBox').classList.remove('show');else if(menuTab!=='play')showTab('play');}return;}
 if(c===bindOf('reload')){if(mode==='over')startGame();else if(mode==='play')startRel();return;}
@@ -41,11 +60,13 @@ addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play'&&!(t
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();mouse.down=false;if(mode==='play'&&!(typeof NET!=='undefined'&&NET.active))pauseGame();A.suspend();}else if(S.settings.sound&&!document.hidden)A.onForeground();});
 addEventListener('online',()=>{flushOutbox();if(scr==='hub'&&menuTab==='leaders')renderLeaders();});
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-cvEl&&cvEl.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.down=true;firePressed=true;}else if(e.button===1){e.preventDefault();pingAtCursor();}});
+cvEl&&cvEl.addEventListener('mousedown',e=>{if(mode!=='play')return;if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;if(typeof buildMode!=='undefined'&&buildMode.active){if(e.button===0){e.preventDefault();tryPlaceStructure();}else if(e.button===2){e.preventDefault();toggleBuildMode(false);}return;}if(e.button===0){mouse.down=true;firePressed=true;}else if(e.button===1){e.preventDefault();pingAtCursor();}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
 cvEl&&cvEl.addEventListener('contextmenu',e=>e.preventDefault());
-cvEl&&cvEl.addEventListener('wheel',e=>{e.preventDefault();if(mode!=='play')return;selectW((curW+(e.deltaY>0?1:-1)+ws.length)%ws.length);},{passive:false});
+cvEl&&cvEl.addEventListener('wheel',e=>{e.preventDefault();if(mode!=='play')return;if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;selectW((curW+(e.deltaY>0?1:-1)+ws.length)%ws.length);},{passive:false});
 cvEl&&cvEl.addEventListener('touchstart',e=>{e.preventDefault();isTouch=true;document.body.classList.add('touch');
+if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;
+if(typeof buildMode!=='undefined'&&buildMode.active&&typeof tryPlaceStructure==='function'){let placed=false;for(const t of e.changedTouches)if(t.clientX>=W*.45){tryPlaceStructure();placed=true;}if(placed)return;}
 for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
 if(x<W*.45&&!mStick)mStick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};else if(!aStick)aStick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};}},{passive:false});
 cvEl&&cvEl.addEventListener('touchmove',e=>{e.preventDefault();

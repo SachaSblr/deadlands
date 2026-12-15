@@ -8,6 +8,7 @@ const DYN_PART=[1,.65,.4],DYN_DPR=[1,.86,.72];
 const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Навык'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза']];
 const stubEl=()=>({style:{},dataset:{},children:[],value:'',textContent:'',innerHTML:'',checked:false,disabled:false,classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},removeEventListener(){},querySelector(){return null},querySelectorAll(){return []},getBoundingClientRect(){return{left:0,top:0,right:0,bottom:0,width:0,height:0}},appendChild(){},removeChild(){},insertBefore(){},focus(){},click(){},setPointerCapture(){},releasePointerCapture(){},scrollIntoView(){},closest(){return null}});
 const $safe=id=>$(id)||stubEl();
+const isBaseRun=()=>!!(typeof run!=='undefined'&&run&&run.mode==='base');
 function piercesRaidWalls(b){return b.kind==='rail'||b.kind==='beam'||b.kind==='saberwave'||b.kind==='microwave'||b.kind==='tesla';}
 function reflectAtWall(o,wr,restitution=1){const dot=o.vx*wr.nx+o.vy*wr.ny;if(dot<0){o.vx=(o.vx-2*dot*wr.nx)*restitution;o.vy=(o.vy-2*dot*wr.ny)*restitution;}}
 
@@ -66,6 +67,42 @@ function updateHoundLatch(e,wdt){
   e.latchT-=wdt;e.latchBiteT-=wdt;
   if(e.latchBiteT<=0){e.latchBiteT=.65;damagePlayer(4,'Гончая',target);burst(e.x,e.y-4,'blood',5,110,.35,2.2,'#a02428');}
   if(e.latchT<=0)releaseHound(e);
+}
+function startBaseNight(){
+  if(!run)return;
+  run.phase='night';run.phaseT=60;run.cleared=false;
+  const d=DIFFS[run.diff]||DIFFS.normal;
+  const nPlayers=(typeof NET!=='undefined'&&NET.active)?(1+NET.remotePlayers.size):1;
+  const coopMul=1+.55*(nPlayers-1);
+  run.toSpawn=Math.min(70,Math.round((7+3.5*run.wave)*d.budget*coopMul));
+  run.spawnT=.5;
+  if(run.wave%5===0)spawnBoss();
+  A.play('wave');
+  BAN('🌙 НОЧЬ '+run.wave,'Орда выходит на охоту!','#ff5d40');
+}
+function updateBaseCycle(wdt){
+  if(!run||!player)return;
+  if(run.phase==='night'){
+    run.phaseT-=wdt;
+    if(run.toSpawn>0){
+      run.spawnT-=wdt;
+      if(run.spawnT<=0&&enemies.length<52){
+        spawnEnemy(pickType(run.wave));run.toSpawn--;
+        run.spawnT=Math.max(.28,1.02-.035*run.wave);
+      }
+    }
+    const left=enemies.filter(e=>!e.dead&&!e.demo).length;
+    if(run.phaseT<=0&&run.toSpawn<=0&&left===0)waveDone();
+    else if(run.phaseT<=-20){enemies=[];run.boss=null;waveDone();}
+    return;
+  }
+  if(run.phase!=='day'){run.phase='day';run.phaseT=75;run.spawnT=2;}
+  run.phaseT-=wdt;run.spawnT-=wdt;
+  if(run.spawnT<=0&&enemies.filter(e=>!e.dead&&!e.demo).length<7){
+    run.spawnT=rand(6,10);
+    spawnEnemy(Math.random()<.8?'walker':'runner');
+  }
+  if(run.phaseT<=0)startBaseNight();
 }
 function step(dt){const spd=S.settings.speed||1;
 const netCoop=typeof NET!=='undefined'&&NET.active;
@@ -172,6 +209,7 @@ const tr=curSkin().trail;
 if(tr){trailT-=wdt;if(trailT<=0){trailT=.09;P({type:tr,x:p.x+rand(-6,6),y:p.y+rand(-2,10),vx:rand(-14,14),vy:tr==='ember'?rand(-40,-15):rand(-12,12),life:.6,size:3,col:curSkin().glow,ph:rand(TAU),rot:rand(TAU),vr:rand(-4,4),z:0,vz:0});}}}
 if(aStick&&Math.hypot(aStick.dx,aStick.dy)>.15)p.dir=Math.atan2(aStick.dy,aStick.dx);
 else if(!isTouch)p.dir=Math.atan2((mouse.y-H/2)/ZOOM+cam.y-p.y,(mouse.x-W/2)/ZOOM+cam.x-p.x);
+if(typeof buildMode!=='undefined'&&buildMode.active&&typeof updateBuildGhost==='function')updateBuildGhost();
 const inDome=domes.some(d=>dist2(p.x,p.y,d.x,d.y)<=d.r*d.r);
 for(let i=0;i<ws.length;i++){const ww=loadoutW()[i],ss=ws[i];if(ss.rel>0){ss.rel=Math.max(0,ss.rel-wdt);
 if(ss.rel===0){const need=magSize(ww)-ss.ammo;if(need>0){if(ss.res===null)ss.ammo=magSize(ww);else{const t=Math.min(need,ss.res);ss.ammo+=t;ss.res-=t;}A.play('ready');}}}
@@ -214,6 +252,7 @@ if(isRaidRun()&&raidFloor&&raidFloor.safe){
   else if(!sf.opened&&!safePromptCooldown&&mode==='play'){safePromptCooldown=true;openSafeModal();}
 }
 if(mode!=='play'&&!coopLive)return;
+if(typeof syncBuildTouchButtons==='function')syncBuildTouchButtons();
 if(isRaidRun()&&raidFloor&&raidFloor.hostage){
   const h=raidFloor.hostage;
   h.bob=(h.bob||0)+wdt;
@@ -230,6 +269,7 @@ if(isRaidRun()&&raidFloor&&raidFloor.hostage){
 }
 if(runTut)run.phaseT=999;
 else if(isRaidRun()){updateRaidFloor(wdt);if(mode==='cutscene')return;}
+else if(isBaseRun()){if(!netGuest)updateBaseCycle(wdt);if(play&&typeof updateStructures==='function')updateStructures(wdt);}
 else if(!netGuest){
   if(run.phase==='inter'){run.phaseT-=wdt;if(run.phaseT<=0)startWave();}
   else{if(run.toSpawn>0){run.spawnT-=wdt;if(run.spawnT<=0&&enemies.length<46){spawnEnemy(pickType(run.wave));run.toSpawn--;run.spawnT=Math.max(.32,1.05-.035*run.wave);}}
@@ -260,6 +300,7 @@ e.tz=Math.sin(clamp(1-e.thrown/e.thrownMax,0,1)*Math.PI)*52;
   continue;}
 if(adminFreeze){e.flash=Math.max(0,e.flash-wdt);e.hpShow=Math.max(0,e.hpShow-wdt);continue;}
 e.flash=Math.max(0,e.flash-wdt);e.hpShow=Math.max(0,e.hpShow-wdt);e.atkCd=Math.max(0,e.atkCd-wdt);e.lunge=Math.max(0,e.lunge-wdt);
+if(e.spikeT>0)e.spikeT=Math.max(0,e.spikeT-wdt);
 if(e.freeze>0)e.freeze-=wdt;
 if(e.shock>0){e.shock=Math.max(0,e.shock-wdt);
   if(Math.random()<wdt*5)P({type:'spark',x:e.x+rand(-10,10),y:e.y+rand(-14,4),vx:rand(-35,35),vy:rand(-45,15),life:.28,size:2.4,col:Math.random()<.5?'#7fe3ff':'#ffffff',ph:0,rot:0,vr:0,z:0,vz:0});
@@ -295,7 +336,7 @@ if(e.isBoss){updateBoss(e,wdt,night,domeSlow);continue;}
 const tgt=aimTarget(e);let tx=tgt.x,ty=tgt.y;
 const baseD=Math.hypot(tx-e.x,ty-e.y)||1,pSpd=Math.hypot(p.vx,p.vy);
 if(e.intercept&&tgt===player&&pSpd>45&&baseD>85&&baseD<460){const ahead=((e.x-p.x)*p.vx+(e.y-p.y)*p.vy)/(baseD*pSpd);if(ahead>.2){const leadK=clamp((baseD-85)/140,0,1)*clamp((ahead-.2)/.5,0,1);tx+=p.vx*e.leadT*leadK;ty+=p.vy*e.leadT*leadK;}}
-const sp=e.spd*(e.inWater?.55:(e.onIce?1.12:1))*night*(e.freeze>0?.42:1)*(e.shock>0?.75:1)*domeSlow,dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1,stopR=(tgt.r||p.r)+e.r+5;
+const sp=e.spd*(e.inWater?.55:(e.onIce?1.12:1))*night*(e.freeze>0?.42:1)*(e.shock>0?.75:1)*domeSlow*(e.spikeT>0?.55:1),dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1,stopR=(tgt.r||p.r)+e.r+5;
 let mx=dx/d,my=dy/d;
 if(e.shock>0){const jw=Math.sin(wTime*38+e.ph)*.25,ox=mx,oy=my;mx=ox-oy*jw;my=oy+ox*jw;}
 if(e.type!=='spitter'&&e.chg<=0&&baseD<=stopR){mx=0;my=0;}
@@ -793,8 +834,9 @@ const desk=$safe('kDashName');if(desk)desk.textContent=sk.name.toLowerCase();
 const ti=$safe('kTouchDashIcon');if(ti)ti.textContent=sk.icon;
 const tn=$safe('kTouchDashName');if(tn)tn.textContent=sk.name.toLowerCase();}
 const RAID_HINT='🏢 Покорите этажи закрытого комплекса, найдите главную цель на вершине и выберитесь живым... если хватит смелости.';
-const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':''));
-function syncModeUI(){const raid=S.gameMode==='raid';for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===(raid?'raid':'survival'));$safe('diffSeg').style.display=raid?'none':'';$safe('diffHint').textContent=diffHintText();return raid;}
+const BASE_HINT='🏕 Днём добывайте ресурсы, стройте укрепления и крафтите оружие; ночью отбивайте орды зомби.';
+const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(S.gameMode==='base'?BASE_HINT:(DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':'')));
+function syncModeUI(){const mode=S.gameMode==='raid'?'raid':(S.gameMode==='base'?'base':'survival');for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===mode);$safe('diffSeg').style.display=S.gameMode==='raid'?'none':'';$safe('diffHint').textContent=diffHintText();return S.gameMode==='raid';}
 function nextHubTip(){if(!TIPS.length)return;let i=hubTipIdx;
   if(TIPS.length>1)while(i===hubTipIdx)i=Math.floor(Math.random()*TIPS.length);else i=0;
   hubTipIdx=i;$safe('menuTip').innerHTML='Совет: '+TIPS[i];}
@@ -1317,13 +1359,13 @@ function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)
 function startGame(forceSeed){clearRun();initRun(forceSeed);hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
-if(!S.tutDone)beginCombatTutorial();saveRun();syncFriendProfile();
+if(!S.tutDone&&!isBaseRun())beginCombatTutorial();saveRun();syncFriendProfile();
 // MOBILE: на телефоне при старте боя разворачиваем на весь экран и фиксируем landscape (только secure context, только по жесту).
 if(isTouch&&window.isSecureContext&&!document.fullscreenElement&&document.documentElement.requestFullscreen){try{document.documentElement.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}catch(e){}}}
 function startCoopRun(matchSeed){if(typeof NET!=='undefined'&&NET.active&&typeof NET.initRemotePlayers==='function')NET.initRemotePlayers();startGame(matchSeed);}
 function pauseGame(){if(mode!=='play')return;mode='pause';flashFx=0;trauma=0;shX=0;shY=0;keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';applyTouchLayout();mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
-if(!S.tutDone&&run&&run.wave===1&&!runTut)beginCombatTutorial();}
+if(!S.tutDone&&run&&run.wave===1&&!runTut&&!isBaseRun())beginCombatTutorial();}
 function finishRun(){const finishCoop=typeof NET!=='undefined'&&NET.active;clearRun();hasRun=false;mode='over';tScale=1;hideTutBox();runTut=null;menuTour=null;const a=S.account,admin=isAdmin(),scoreDiff=run.mode==='raid'?'raid':run.diff;a.games++;
 const rec=!admin&&run.score>a.bestScore&&run.score>0;
 if(!admin){a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bestWave,run.wave);a.bestTime=Math.max(a.bestTime,run.time);}
@@ -1399,7 +1441,7 @@ $safe('arsCSlot').onclick=()=>{A.play('click');setArsenalFilter('slot3');};
 $safe('loSkin').onclick=()=>{A.play('click');showTab('skins');};
 for(const seg of[$safe('diffSeg'),$safe('diffSeg2')])if(seg)seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 S.settings.difficulty=b.dataset.d;save();A.play('click');renderHub();syncSettings();});
-$safe('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||menuTour!==null)return;S.gameMode=b.dataset.m==='raid'?'raid':'survival';save();A.play('click');syncModeUI();});
+$safe('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||menuTour!==null)return;S.gameMode=b.dataset.m==='raid'?'raid':(b.dataset.m==='base'?'base':'survival');save();A.play('click');syncModeUI();});
 let coopMode=false;
 function setCoopMode(on){
   coopMode=!!on;
@@ -1424,7 +1466,12 @@ $safe('btnLeaveRoom').onclick=()=>{A.play('click');if(window.NET)NET.leaveRoom()
 const raidModeBtn=$safe('modeSeg').querySelector('button[data-m="raid"]');
 if(raidModeBtn){
   raidModeBtn.addEventListener('mouseenter',()=>{$safe('diffHint').textContent=RAID_HINT;});
-  raidModeBtn.addEventListener('mouseleave',()=>{if(S.gameMode==='survival')$safe('diffHint').textContent=diffHintText();});
+  raidModeBtn.addEventListener('mouseleave',()=>{if(S.gameMode!=='raid')$safe('diffHint').textContent=diffHintText();});
+}
+const baseModeBtn=$safe('modeSeg').querySelector('button[data-m="base"]');
+if(baseModeBtn){
+  baseModeBtn.addEventListener('mouseenter',()=>{$safe('diffHint').textContent=BASE_HINT;});
+  baseModeBtn.addEventListener('mouseleave',()=>{if(S.gameMode!=='base')$safe('diffHint').textContent=diffHintText();});
 }
 $safe('skillSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!SKILL_MAP[b.dataset.skill])return;
 const picked=SKILL_MAP[b.dataset.skill];

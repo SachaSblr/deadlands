@@ -1,4 +1,4 @@
-﻿const CACHE = 'deadlands-arsenal-v2.3.0';
+﻿const CACHE = 'deadlands-arsenal-v2.3.1';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/net.js',
   './js/world.js',
   './js/map.js',
+  './js/build.js',
   './js/entities.js',
   './js/render.js',
   './js/input.js',

@@ -87,7 +87,7 @@ function loadSave(){try{
   for(const p of S.profiles){const g=S.profileGear[p.id];
     if(!g||typeof g!=='object')S.profileGear[p.id]=p.id===S.pid?{loadout:oldGear.loadout.slice(),skin:oldGear.skin,skill:oldGear.skill,favs:oldGear.favs.slice()}:defGear();
     else S.profileGear[p.id]={loadout:Array.isArray(g.loadout)?g.loadout.slice(0,3):defGear().loadout,skin:g.skin||'survivor',skill:g.skill||'dash',favs:Array.isArray(g.favs)?g.favs.slice():[]};}
-  S.loadout=normalizeLoadout(S.loadout);S.gameMode=S.gameMode==='raid'?'raid':'survival';
+  S.loadout=normalizeLoadout(S.loadout);S.gameMode=S.gameMode==='raid'?'raid':(S.gameMode==='base'?'base':'survival');
 }catch(e){}}
 loadSave();
 bindActiveProfileData();
@@ -142,8 +142,10 @@ player.anchorUsed=!!d.p.anchorUsed;player.anchorT=clamp(Number(d.p.anchorT)||0,0
 player.saberCharge=clamp(Math.floor(Number(d.p.saberCharge)||0),0,12);
 player.maxhp=st.maxHp;player.hp=clamp(Number(d.p.hp)||player.maxhp,1,player.maxhp);
 const resCnt=(d.resumes||0)+1,safeScore=typeof d.waveStartScore==='number'?Math.min(d.run.score||0,d.waveStartScore):(d.run.score||0);
-const runMode=d.run.mode==='raid'?'raid':'survival';S.gameMode=runMode;
-run=Object.assign({},d.run,{mode:runMode,diff:runMode==='raid'?'raid':d.run.diff,score:safeScore,boss:null,phase:runMode==='raid'?'active':'inter',phaseT:runMode==='raid'?0:(resCnt===1?2.0:0.2),toSpawn:0,spawnT:0,loadout:runLoadout});run.glassWaves=run.glassWaves||0;
+const runMode=d.run.mode==='raid'?'raid':(d.run.mode==='base'?'base':'survival');S.gameMode=runMode;
+const baseRun=runMode==='base';
+run=Object.assign({},d.run,{mode:runMode,diff:runMode==='raid'?'raid':d.run.diff,score:safeScore,boss:null,phase:runMode==='raid'?'active':(baseRun?(d.run.phase==='night'?'night':'day'):'inter'),phaseT:runMode==='raid'?0:(baseRun?(Number.isFinite(Number(d.run.phaseT))?Number(d.run.phaseT):(d.run.phase==='night'?60:75)):(resCnt===1?2.0:0.2)),toSpawn:baseRun?Math.max(0,Math.floor(Number(d.run.toSpawn)||0)):0,spawnT:baseRun?Math.max(0,Number(d.run.spawnT)||0):0,loadout:runLoadout});run.glassWaves=run.glassWaves||0;
+if(baseRun){run.res=Object.assign({wood:0,stone:0,ore:0,ingot:0,chip:0,cloth:0},d.run.res||{});run.loadout=['pistol','pickaxe','axe'];run.cleared=false;}
 if(runMode==='raid'){
   const floorNum=clamp(Math.floor(Number(d.raidFloor&&d.raidFloor.floor)||d.run.wave||1),1,50);
   setupRaidFloor(floorNum);

@@ -36,6 +36,8 @@ body.touch.playing #touchUI{display:contents}
 .ab span{position:relative;z-index:1}.ab:active{filter:brightness(1.15)}
 #btnReload{bottom:calc(174px + env(safe-area-inset-bottom));background:conic-gradient(var(--amber) 360deg,rgba(18,30,20,.85) 0)}
 #btnPing{bottom:calc(244px + env(safe-area-inset-bottom));font-size:20px}
+#btnBuild{right:84px;bottom:calc(244px + env(safe-area-inset-bottom));font-size:22px;border-color:rgba(141,255,58,.75);background:conic-gradient(var(--acid) 360deg,rgba(18,30,20,.85) 0)}
+#btnRepair{right:84px;bottom:calc(174px + env(safe-area-inset-bottom));font-size:22px;border-color:rgba(255,176,32,.75);background:conic-gradient(var(--amber) 360deg,rgba(18,30,20,.85) 0)}
 .ov.coop-upg{background:radial-gradient(ellipse at 50% 38%,rgba(6,12,7,.28),rgba(3,7,4,.5));backdrop-filter:blur(1.5px);pointer-events:none}
 .ov.coop-upg.show{pointer-events:none}
 .ov.coop-upg .pn{pointer-events:auto;box-shadow:0 18px 60px rgba(0,0,0,.5)}
@@ -468,3 +470,38 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .coop-ping{color:var(--mut);font-variant-numeric:tabular-nums}
 #btnStartCoop{margin-top:4px}
 
+
+/* ===== БАЗА: ПЛАВИЛЬНАЯ ПЕЧЬ И ВЕРСТАК ===== */
+#furnaceModal,#workbenchModal{background:radial-gradient(ellipse at 50% 38%,rgba(6,12,7,.58),rgba(3,7,4,.84));backdrop-filter:blur(2px)}
+.furnace-pn{position:relative;width:min(440px,94vw);border-color:rgba(255,176,32,.5);box-shadow:0 26px 90px rgba(0,0,0,.7),0 0 26px rgba(255,176,32,.12)}
+.furnace-res{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
+.furnace-res span{display:flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--ln2);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)}
+.furnace-res b{color:var(--tx);font-variant-numeric:tabular-nums}
+.furnace-bar{height:18px;border-radius:9px;background:var(--s1);border:1px solid var(--ln2);overflow:hidden;box-shadow:inset 0 1px 4px rgba(0,0,0,.5)}
+.furnace-fill{height:100%;width:0;background:linear-gradient(90deg,#ff7a2a,#ffd23f);box-shadow:0 0 14px rgba(255,176,32,.7);transition:width .1s linear}
+.furnace-queue{text-align:center;font-size:12px;font-weight:700;color:var(--mut);margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.furnace-btns{display:grid;grid-template-columns:1fr;gap:8px}
+.furnace-btns .btn{margin-top:0;font-size:13px;padding:10px}
+@media(min-width:380px){.furnace-btns{grid-template-columns:1fr 1fr}.furnace-btns #btnSmeltAll{grid-column:1/-1}}
+#workbenchModal .wb-pn{position:relative;width:min(760px,96vw);border-color:rgba(141,255,58,.4)}
+.wb-res{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 12px}
+.wb-res span{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:9px;background:var(--s1);border:1px solid var(--ln);font-size:12px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums}
+.wb-res i{font-style:normal;font-size:13px}
+#wbTabs{justify-content:center}
+.wb-pn .wgrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.wb-card{position:relative;display:flex;flex-direction:column;background:linear-gradient(170deg,var(--s2),var(--s1));border:1px solid var(--ln2);border-radius:14px;padding:11px 12px;overflow:hidden}
+.wb-card:hover{border-color:var(--acid2)}
+.wb-top{display:flex;align-items:center;gap:8px;min-height:20px}
+.wb-name{font-family:var(--disp);font-size:12.5px;letter-spacing:.3px;flex:1;min-width:0}
+.wb-card .wicon{display:block;width:100%;height:44px;object-fit:contain;margin:5px 0 3px}
+.wb-emoji{height:44px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:4px 0 3px;filter:drop-shadow(0 0 10px rgba(141,255,58,.2))}
+.wb-desc{font-size:10.5px;line-height:1.4;color:var(--mut);min-height:30px;margin-bottom:7px}
+.wb-cost{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.wb-cost b{font-size:10px;font-weight:800;padding:2px 7px;border-radius:7px;border:1px solid var(--ln2);background:var(--s1);color:var(--mut);white-space:nowrap}
+.wb-cost b.ok{color:var(--ok);border-color:rgba(70,224,138,.45);background:rgba(70,224,138,.08)}
+.wb-cost b.lack{color:var(--bad);border-color:rgba(255,71,87,.5);background:rgba(255,71,87,.08)}
+.wb-card .btn{margin-top:auto;width:100%;padding:8px;font-size:11.5px}
+.wb-slotrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:auto}
+.wb-slotrow .btn{width:100%;margin:0;padding:8px 6px;font-size:11px;border-color:var(--acid2);color:var(--acid)}
+.wb-slotrow .wb-cancel{width:34px;padding:0;border-color:var(--ln2);color:var(--dim)}
+.wb-slotrow .wb-cancel:hover{color:var(--bad);border-color:var(--bad)}
