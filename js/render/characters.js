@@ -1,5 +1,43 @@
 "use strict";
-function drawDude(c,sk,step,dir,o){const bob=Math.sin(step)*1.5,wy=o.water?3:0,sw=o.swing||0,side=o.swingSide||1;
+function isTwoHanded(w){
+  if(!w)return false;
+  const id=w.id;
+  if(id==='pistol'||id==='revolver'||id==='bat'||id==='machete'||id==='sword'||id==='lightsaber'||id==='axe'||id==='pickaxe'||id==='nade'||id==='nuke'||id==='orbital')return false;
+  if(w.kind==='nade'||w.kind==='nuke'||w.kind==='orbital')return false;
+  return true;
+}
+function drawDude(c,sk,step,dir,o){const sheet=(window.SPRITES&&sk)?SPRITES.getSkin(sk.id):null;
+if(sheet){const dirIdx=((Math.round(dir/(Math.PI/4))%8)+8)%8;let col;
+if((o.muz||0)>0||(o.swing||0)>0)col=6+(Math.floor(wTime*16)%2);
+else if(o.moving)col=2+(Math.floor(step*1.4)%4);
+else col=Math.floor(wTime*2.5)%2;
+const bob=0,wy=o.water?3:0,sw=o.swing||0,side=o.swingSide||1,swAng=sw>0?(-1.15+easeOut(sw)*2.3)*side:0;
+const armsSheet=SPRITES.getArms(sk.id);
+if(!o.water){c.fillStyle='rgba(12,26,12,.5)';c.beginPath();c.ellipse(0,13,11,5,0,0,TAU);c.fill();}
+const drawWeapon=()=>{c.save();c.translate(0,bob+wy-3);if(dirIdx>=5)c.translate(Math.cos(dir)*4,Math.sin(dir)*4);c.rotate(dir+swAng*.55);if(Math.cos(dir)<0)c.scale(1,-1);
+if(armsSheet){const twoH=isTwoHanded(o.w),shooting=(o.muz||0)>0||(o.swing||0)>0;const armCol=(twoH?2:0)+(shooting?1:0);
+const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;c.drawImage(armsSheet,armCol*64,0,64,64,-23,-23,46,46);c.imageSmoothingEnabled=smooth;
+if(o.w){const L=o.w.g&&o.w.g.len?o.w.g.len:14;c.save();c.translate(6,0);drawGun(c,o.w,o.rel||0,o.swing||0,side);c.restore();
+c.fillStyle=sk.skin;const gx=6-L*.1,gy=3;c.fillRect(gx-2,gy-2,4,4);
+if(twoH){const fx=6+L*.42,fy=1;c.fillRect(fx-2,fy-2,4,4);}}
+}else{const w=o.w,GL=w&&w.g&&w.g.len?w.g.len:12;
+c.strokeStyle=shade(sk.body,.8);c.lineWidth=3.4;c.lineCap='round';c.beginPath();c.moveTo(-2,3);c.lineTo(6,4);c.stroke();
+if(w)drawGun(c,w,o.rel||0,o.swing||0,side);
+c.beginPath();c.moveTo(2,-3);c.lineTo(GL*.55,-1);c.stroke();c.lineCap='butt';
+c.fillStyle=sk.skin;c.beginPath();c.arc(6,4,2.1,0,TAU);c.fill();c.beginPath();c.arc(GL*.55,-1,2.1,0,TAU);c.fill();
+if(o.muz>0&&w&&w.kind!=='nade'&&w.kind!=='melee'&&w.kind!=='beam'){const L=GL+4;c.globalCompositeOperation='lighter';c.fillStyle='#ffe9a0';c.beginPath();
+for(let i=0;i<10;i++){const a=i*TAU/10,r=i%2?3.5:10;c.lineTo(L+Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.globalCompositeOperation='source-over';}}
+c.restore();};
+if(dirIdx>=5)drawWeapon();
+const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/8;
+const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
+c.drawImage(sheet,col*fw,dirIdx*fh,fw,fh,-23,-23+wy,46,46);
+c.imageSmoothingEnabled=smooth;
+if(dirIdx<5)drawWeapon();
+if(o.water){c.strokeStyle='rgba(174,214,241,.8)';c.lineWidth=1.5;c.beginPath();c.arc(0,wy+5,9.5,0,Math.PI);c.stroke();}
+if(o.flash>0){c.globalAlpha=Math.min(.85,o.flash*3);c.fillStyle='#fff';c.beginPath();c.ellipse(0,-2,10,16,0,0,TAU);c.fill();c.globalAlpha=1;}
+return;}
+const bob=Math.sin(step)*1.5,wy=o.water?3:0,sw=o.swing||0,side=o.swingSide||1;
 const swAng=sw>0?(-1.15+easeOut(sw)*2.3)*side:0,lunge=sw>0?Math.sin(sw*Math.PI)*5:0;
 if(!o.water){c.fillStyle='rgba(12,26,12,.5)';c.beginPath();c.ellipse(0,13,11,5,0,0,TAU);c.fill();}
 if(sk.cape){c.fillStyle=sk.cape;c.globalAlpha=.8;const fl=Math.sin(wTime*4+step)*3;
@@ -220,7 +258,7 @@ for(let i=0;i<6;i++){const a=wTime*2.2+i*TAU/6;ctx.beginPath();ctx.arc(Math.cos(
 ctx.restore();}
 if(p.inv>0&&Math.sin(wTime*30)>0)ctx.globalAlpha=.55;
 if(p.dashT>0)ctx.rotate(Math.sin(wTime*40)*.05);
-drawDude(ctx,sk,p.step,p.dir,{w,rel:ws[curW].rel>0?1-ws[curW].rel/((w.rel*st.rel)||1):0,swing:p.sw?clamp(p.sw.t/p.sw.dur,0,1):0,swingSide:p.sw?p.sw.side||1:1,muz:p.muz,water:p.inWater,flash:p.flash});
+drawDude(ctx,sk,p.step,p.dir,{w,rel:ws[curW].rel>0?1-ws[curW].rel/((w.rel*st.rel)||1):0,swing:p.sw?clamp(p.sw.t/p.sw.dur,0,1):0,swingSide:p.sw?p.sw.side||1:1,muz:p.muz,water:p.inWater,flash:p.flash,moving:Math.hypot(p.vx||0,p.vy||0)>15});
 ctx.globalAlpha=1;
 if(isRaidRun()&&raidFloor&&raidFloor.hostage&&raidFloor.hostage.rescued){
   const side=Math.cos(p.dir)<0?-1:1;
@@ -238,7 +276,7 @@ function drawAlly(rp){
   const sw=rp.sw?clamp(rp.sw.t/(rp.sw.dur||0.25),0,1):0;
   ctx.save();ctx.translate(rp.x,rp.y);
   if(rp.downed)ctx.globalAlpha=.65;
-  drawDude(ctx,sk,rp.step,rp.dir,{w,rel:0,swing:sw,swingSide:rp.sw?rp.sw.side||1:1,muz:rp.muz,water:rp.inWater,flash:rp.flash});
+  drawDude(ctx,sk,rp.step,rp.dir,{w,rel:0,swing:sw,swingSide:rp.sw?rp.sw.side||1:1,muz:rp.muz,water:rp.inWater,flash:rp.flash,moving:Math.hypot(rp.vx||0,rp.vy||0)>15});
   ctx.globalAlpha=1;
   const name=String(rp.name||'Игрок').slice(0,20);
   const pct=clamp((rp.hp||0)/Math.max(1,rp.maxhp||1),0,1),bw=32;

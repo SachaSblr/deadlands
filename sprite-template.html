@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаблон спрайт-листа — Выживший</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #0d1418; color: #dff6ff; font-family: Rubik, system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { color: #8fa3ad; font-size: 13px; line-height: 1.5; max-width: 780px; margin: 0; }
+  .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-top: 18px; }
+  .grid { display: grid; grid-template-columns: 64px auto; grid-template-rows: 28px auto; gap: 4px; }
+  .col-labels { display: grid; grid-template-columns: repeat(8, 128px); height: 28px; }
+  .col-labels span { font-size: 11px; line-height: 1.15; text-align: center; color: #9fb3bd; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+  .row-labels { display: grid; grid-template-rows: repeat(8, 128px); width: 64px; }
+  .row-labels span { font-size: 14px; color: #9fb3bd; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+  #preview { width: 1024px; height: 1024px; image-rendering: pixelated; border: 1px solid #26343b; border-radius: 4px; background: #161f24; display: block; }
+  .panel { max-width: 360px; }
+  .btn { margin-top: 4px; padding: 10px 16px; border: 0; border-radius: 8px; background: #ffd23f; color: #1a1205; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .btn:hover { background: #ffe066; }
+  #armsCv { width: 512px; height: 128px; image-rendering: pixelated; border: 1px solid #26343b; border-radius: 4px; background: #161f24; display: block; margin-top: 14px; }
+  .legend { font-size: 12px; color: #8fa3ad; margin-top: 14px; line-height: 1.7; }
+  .legend b { color: #dff6ff; }
+  code { background: #1a2429; padding: 1px 5px; border-radius: 4px; color: #ffd23f; }
+</style>
+</head>
+<body>
+<h1>Спрайт-лист «Выживший»</h1>
+<p>Шаблон 512×512: 8 направлений (строки) × 8 кадров (столбцы) по 64×64 px. Сохраните готовый файл в <code>assets/skins/survivor.png</code>, и игра автоматически переключит скин на пиксельный спрайт.</p>
+<div class="wrap">
+  <div class="grid">
+    <div></div>
+    <div class="col-labels" id="colLabels"></div>
+    <div class="row-labels" id="rowLabels"></div>
+    <canvas id="preview" width="1024" height="1024"></canvas>
+  </div>
+  <div class="panel">
+    <button class="btn" id="btnDownload">Скачать survivor.png</button>
+    <div class="legend">
+      <b>Столбцы:</b> 0–1 стойка, 2–5 ходьба, 6–7 стрельба.<br>
+      <b>Строки:</b> 0 →, 1 ↘, 2 ↓, 3 ↙, 4 ←, 5 ↖, 6 ↑, 7 ↗.<br>
+      <b>Размер:</b> 512×512 px, кадр 64×64 px.
+    </div>
+    <h1 style="margin-top:18px">Руки «Выживший»</h1>
+    <p>Лист 256×64: 4 кадра 64×64 px. 0–1 — одноручный хват (покой/отдача), 2–3 — двуручный хват (покой/отдача).</p>
+    <canvas id="armsCv" width="256" height="64"></canvas>
+    <button class="btn" id="btnArmsDownload" style="margin-top:10px">Скачать survivor_arms.png</button>
+  </div>
+</div>
+<canvas id="sheet" width="512" height="512" style="display:none"></canvas>
+<script>
+"use strict";
+const sheet = document.getElementById('sheet');
+const sg = sheet.getContext('2d');
+sg.imageSmoothingEnabled = false;
+
+const PAL = {
+  body: '#2980b9',
+  bodyShade: '#216a99',
+  bodyLight: '#3da5e0',
+  armor: '#1f6391',
+  armorDark: '#143f5c',
+  armorLight: '#2f7cad',
+  accent: '#ffd23f',
+  accentDark: '#d4a017',
+  skin: '#f5cba7',
+  skinShade: '#d9a882',
+  hair: '#4a2311',
+  hairLight: '#6b3519',
+  dark: '#10161a',
+  boot: '#0f1418',
+  white: '#fff3c4'
+};
+const COLS = ['Стойка 0', 'Стойка 1', 'Шаг 1', 'Шаг 2', 'Шаг 3', 'Шаг 4', 'Выстрел 0', 'Выстрел 1'];
+const ROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+
+function px(g, x, y, w, h, col) {
+  g.fillStyle = col;
+  g.fillRect(x | 0, y | 0, w, h);
+}
+
+function drawChar(g, dirIdx, frame) {
+  const mirror = dirIdx === 3 || dirIdx === 4 || dirIdx === 5;
+  const base = mirror ? (dirIdx === 3 ? 1 : dirIdx === 4 ? 0 : 7) : dirIdx;
+  const walk = frame >= 2 && frame < 6;
+  const shoot = frame >= 6;
+  const idle = frame < 2;
+  const wf = walk ? frame - 2 : 0;
+  const side = base === 0 || base === 7;
+  const upSide = base === 7;
+  const back = base === 6;
+  const diag = base === 1;
+  const bob = idle ? (frame === 1 ? 1 : 0) : (walk ? (wf === 1 || wf === 3 ? 2 : 0) : 0);
+  const stride = walk ? [0, 1, 0, -1][wf] : 0;
+
+  g.save();
+  if (mirror) { g.translate(64, 0); g.scale(-1, 1); }
+
+  // Ноги
+  const legY = 44 + bob;
+  if (side) {
+    const a = stride > 0 ? 3 : 0;
+    const liftA = walk && wf === 1 ? 2 : 0;
+    const liftB = walk && wf === 3 ? 2 : 0;
+    px(g, 26 - a, legY - liftB, 8, 13, PAL.bodyShade);
+    px(g, 26 - a, legY - liftB + 9, 9, 5, PAL.boot);
+    px(g, 30 + a, legY - liftA, 8, 13, PAL.body);
+    px(g, 30 + a, legY - liftA + 9, 9, 5, PAL.boot);
+  } else {
+    const liftL = walk && (wf === 1 || wf === 2) ? 2 : 0;
+    const liftR = walk && (wf === 3 || wf === 0) ? 2 : 0;
+    px(g, 23, legY - liftL, 8, 13, PAL.body);
+    px(g, 23, legY - liftL + 5, 8, 2, PAL.armor);
+    px(g, 23, legY - liftL + 9, 8, 5, PAL.boot);
+    px(g, 33, legY - liftR, 8, 13, PAL.bodyShade);
+    px(g, 33, legY - liftR + 5, 8, 2, PAL.armor);
+    px(g, 33, legY - liftR + 9, 8, 5, PAL.boot);
+  }
+
+  // Торс
+  const ty = 26 + bob;
+  if (side) {
+    px(g, 23, ty, 18, 20, PAL.armor);
+    px(g, 26, ty + 2, 12, 15, PAL.body);
+    px(g, 23, ty + 16, 18, 4, PAL.accent);
+    px(g, 23, ty + 20, 18, 1, PAL.accentDark);
+  } else {
+    px(g, 22, ty, 20, 20, PAL.armor);
+    px(g, 26, ty + 2, 12, 15, PAL.body);
+    px(g, 22, ty + 16, 20, 4, PAL.accent);
+    px(g, 22, ty + 20, 20, 1, PAL.accentDark);
+    px(g, 27, ty + 3, 2, 10, PAL.bodyLight);
+  }
+
+  // Рюкзак (вид со спины)
+  if (back || upSide) {
+    px(g, 24, ty + 3, 16, 14, PAL.armorDark);
+    px(g, 27, ty + 5, 10, 10, PAL.armor);
+    px(g, 27, ty + 5, 10, 2, PAL.armorLight);
+    px(g, 25, ty + 2, 2, 4, PAL.accentDark);
+    px(g, 37, ty + 2, 2, 4, PAL.accentDark);
+  }
+
+  // Наплечники
+  px(g, 18, ty + 2, 5, 8, PAL.armor);
+  px(g, 18, ty + 2, 5, 2, PAL.armorLight);
+  px(g, 41, ty + 2, 5, 8, PAL.armor);
+  px(g, 41, ty + 2, 5, 2, PAL.armorLight);
+
+  // Голова
+  const hy = 8 + bob;
+  if (back) {
+    px(g, 20, hy, 24, 19, PAL.hair);
+    px(g, 22, hy + 2, 20, 4, PAL.hairLight);
+    px(g, 26, hy + 17, 12, 3, PAL.skin);
+  } else if (upSide) {
+    px(g, 20, hy, 23, 19, PAL.hair);
+    px(g, 22, hy + 2, 18, 4, PAL.hairLight);
+    px(g, 41, hy + 10, 3, 8, PAL.skin);
+    px(g, 26, hy + 17, 12, 3, PAL.skin);
+  } else if (side) {
+    px(g, 24, hy + 2, 18, 17, PAL.skin);
+    px(g, 20, hy + 2, 8, 18, PAL.hair);
+    px(g, 20, hy, 24, 8, PAL.hair);
+    px(g, 22, hy + 2, 16, 3, PAL.hairLight);
+    px(g, 35, hy + 8, 3, 4, PAL.dark);
+    px(g, 35, hy + 8, 1, 1, PAL.white);
+    px(g, 42, hy + 10, 3, 5, PAL.skin);
+    px(g, 32, hy + 14, 4, 2, PAL.skinShade);
+  } else if (diag) {
+    px(g, 22, hy + 1, 22, 18, PAL.skin);
+    px(g, 20, hy, 22, 7, PAL.hair);
+    px(g, 20, hy + 4, 5, 13, PAL.hair);
+    px(g, 22, hy + 2, 18, 3, PAL.hairLight);
+    px(g, 29, hy + 9, 3, 4, PAL.dark);
+    px(g, 29, hy + 9, 1, 1, PAL.white);
+    px(g, 37, hy + 9, 3, 4, PAL.dark);
+    px(g, 37, hy + 9, 1, 1, PAL.white);
+    px(g, 30, hy + 15, 7, 2, PAL.skinShade);
+  } else {
+    px(g, 22, hy + 1, 20, 18, PAL.skin);
+    px(g, 20, hy, 24, 8, PAL.hair);
+    px(g, 20, hy + 5, 4, 14, PAL.hair);
+    px(g, 40, hy + 5, 4, 14, PAL.hair);
+    px(g, 22, hy + 2, 18, 3, PAL.hairLight);
+    px(g, 26, hy + 10, 3, 4, PAL.dark);
+    px(g, 26, hy + 10, 1, 1, PAL.white);
+    px(g, 35, hy + 10, 3, 4, PAL.dark);
+    px(g, 35, hy + 10, 1, 1, PAL.white);
+    px(g, 30, hy + 16, 4, 2, PAL.skinShade);
+  }
+
+  // Шарф
+  px(g, 24, ty - 2, 16, 3, PAL.accent);
+
+  g.restore();
+}
+
+for (let r = 0; r < 8; r++) {
+  for (let col = 0; col < 8; col++) {
+    sg.save();
+    sg.translate(col * 64, r * 64);
+    drawChar(sg, r, col);
+    sg.restore();
+  }
+}
+
+function drawArms(g, frame) {
+  const two = frame >= 2;
+  const recoil = frame % 2 === 1;
+  const k = recoil ? -3 : 0;
+  const sy = 32 + (recoil ? 1 : 0);
+  // Плечевой шарнир / наплечник
+  px(g, 23, sy - 7, 15, 14, PAL.armor);
+  px(g, 23, sy - 7, 15, 3, PAL.body);
+  px(g, 24, sy - 6, 4, 4, PAL.armorLight);
+  // Основной рукав
+  px(g, 32 + k, sy - 1, 9, 9, PAL.body);
+  px(g, 32 + k, sy - 1, 9, 2, PAL.armor);
+  px(g, 32 + k, sy + 6, 9, 2, PAL.bodyShade);
+  // Кисть на рукоятке
+  px(g, 38 + k, sy + 2, 5, 5, PAL.skin);
+  px(g, 38 + k, sy + 6, 5, 1, PAL.skinShade);
+  if (two) {
+    // Второй рукав и кисть на цевье
+    px(g, 34 + k, sy - 4, 17, 7, PAL.armor);
+    px(g, 34 + k, sy - 4, 17, 2, PAL.body);
+    px(g, 50 + k, sy - 5, 5, 5, PAL.skin);
+    px(g, 50 + k, sy - 1, 5, 1, PAL.skinShade);
+  }
+}
+
+const armsCv = document.getElementById('armsCv');
+const ag = armsCv.getContext('2d');
+ag.imageSmoothingEnabled = false;
+for (let col = 0; col < 4; col++) {
+  ag.save();
+  ag.translate(col * 64, 0);
+  drawArms(ag, col);
+  ag.restore();
+}
+
+const preview = document.getElementById('preview');
+const pg = preview.getContext('2d');
+pg.imageSmoothingEnabled = false;
+for (let y = 0; y < 1024; y += 16) {
+  for (let x = 0; x < 1024; x += 16) {
+    pg.fillStyle = ((x / 16 + y / 16) % 2) ? '#1a2429' : '#161f24';
+    pg.fillRect(x, y, 16, 16);
+  }
+}
+pg.drawImage(sheet, 0, 0, 512, 512, 0, 0, 1024, 1024);
+pg.strokeStyle = 'rgba(255,210,63,.35)';
+pg.lineWidth = 1;
+for (let i = 0; i <= 8; i++) {
+  const p = i * 128 + 0.5;
+  pg.beginPath(); pg.moveTo(p, 0); pg.lineTo(p, 1024); pg.stroke();
+  pg.beginPath(); pg.moveTo(0, p); pg.lineTo(1024, p); pg.stroke();
+}
+
+const colLabels = document.getElementById('colLabels');
+const rowLabels = document.getElementById('rowLabels');
+COLS.forEach(t => { const s = document.createElement('span'); s.textContent = t; colLabels.appendChild(s); });
+ROWS.forEach(t => { const s = document.createElement('span'); s.textContent = t; rowLabels.appendChild(s); });
+
+document.getElementById('btnDownload').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'survivor.png';
+  a.href = sheet.toDataURL('image/png');
+  a.click();
+});
+document.getElementById('btnArmsDownload').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'survivor_arms.png';
+  a.href = armsCv.toDataURL('image/png');
+  a.click();
+});
+</script>
+</body>
+</html>
