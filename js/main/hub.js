@@ -304,7 +304,8 @@ $safe('volRange').value=Math.round(S.settings.volume*100);$safe('volVal').textCo
 $safe('tglShake').checked=S.settings.shake;$safe('tglDmg').checked=S.settings.dmg;$safe('tglVib').checked=S.settings.vibrate;
 for(const b of $safe('qualSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.q===S.settings.quality);
 for(const b of $safe('spdSeg').querySelectorAll('button'))b.classList.toggle('on',+b.dataset.s===S.settings.speed);
-for(const b of $safe('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);}
+for(const b of $safe('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
+for(const b of $safe('gripSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.g===S.settings.gripStyle);}
 function soundBtn(){$safe('btnSound').classList.toggle('muted',!S.settings.sound);$safe('btnSound').classList.toggle('off',!S.settings.sound);}
 function setSound(on){S.settings.sound=on;A.setMuted(!on);soundBtn();save();if($safe('tglSound').checked!==on)$safe('tglSound').checked=on;}
 function applyQuality(){dynLvl=0;perfAcc=perfN=perfBad=perfGood=perfCool=0;applyDynQuality();if(typeof invalidateBakedChunks==='function')invalidateBakedChunks();}

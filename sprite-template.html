@@ -216,19 +216,19 @@ function drawArms(g, frame) {
   px(g, 23, sy - 7, 15, 14, PAL.armor);
   px(g, 23, sy - 7, 15, 3, PAL.body);
   px(g, 24, sy - 6, 4, 4, PAL.armorLight);
-  // Основной рукав
-  px(g, 32 + k, sy - 1, 9, 9, PAL.body);
-  px(g, 32 + k, sy - 1, 9, 2, PAL.armor);
-  px(g, 32 + k, sy + 6, 9, 2, PAL.bodyShade);
+  // Основной рукав (дотянут до новой точки рукоятки, +4 px)
+  px(g, 32 + k, sy - 1, 13, 9, PAL.body);
+  px(g, 32 + k, sy - 1, 13, 2, PAL.armor);
+  px(g, 32 + k, sy + 6, 13, 2, PAL.bodyShade);
   // Кисть на рукоятке
-  px(g, 38 + k, sy + 2, 5, 5, PAL.skin);
-  px(g, 38 + k, sy + 6, 5, 1, PAL.skinShade);
+  px(g, 42 + k, sy + 2, 5, 5, PAL.skin);
+  px(g, 42 + k, sy + 6, 5, 1, PAL.skinShade);
   if (two) {
-    // Второй рукав и кисть на цевье
-    px(g, 34 + k, sy - 4, 17, 7, PAL.armor);
-    px(g, 34 + k, sy - 4, 17, 2, PAL.body);
-    px(g, 50 + k, sy - 5, 5, 5, PAL.skin);
-    px(g, 50 + k, sy - 1, 5, 1, PAL.skinShade);
+    // Второй рукав и кисть на цевье (дотянут на +4 px)
+    px(g, 34 + k, sy - 4, 21, 7, PAL.armor);
+    px(g, 34 + k, sy - 4, 21, 2, PAL.body);
+    px(g, 54 + k, sy - 5, 5, 5, PAL.skin);
+    px(g, 54 + k, sy - 1, 5, 1, PAL.skinShade);
   }
 }
 

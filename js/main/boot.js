@@ -135,6 +135,7 @@ const end=e=>{if(teDrag&&teDrag.id===e.pointerId){teDrag=null;el.classList.remov
 el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
 $safe('qualSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings.quality=b.dataset.q;save();syncSettings();applyQuality();A.play('click');});
 $safe('spdSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings.speed=+b.dataset.s;save();syncSettings();renderHub();A.play('click');});
+$safe('gripSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings.gripStyle=b.dataset.g;save();syncSettings();A.play('click');});
   // speedBtn handled by spdSeg
 let resetArm=false;
   $safe('btnReset').onclick=()=>{if(!resetArm){resetArm=true;$safe('btnReset').textContent='⚠ Точно сбросить?';

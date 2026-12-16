@@ -21,7 +21,7 @@ function adminSessionValid(){try{return sessionStorage.getItem('dl_admin_session
 function setAdminSession(on){try{if(on)sessionStorage.setItem('dl_admin_session','1');else sessionStorage.removeItem('dl_admin_session');}catch(e){}}
 function defAccount(){return{level:1,xp:0,kills:0,bosses:0,games:0,bestScore:0,bestWave:1,bestTime:0,totalTime:0,shots:0,hits:0,maxCombo:0,byWeapon:{},byEnemy:{},ach:{},skinsPlayed:{},unlockedSkills:{},nukeDeaths:{low:false,high:false}};}
 function defGear(){return{loadout:['pistol',null,'bat'],skin:'survivor',skill:'dash',favs:[]};}
-const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',adminAuth:false,account:defAccount(),accounts:{},profileGear:{},loadout:['pistol','smg','bat'],skin:'survivor',skill:'dash',gameMode:'survival',tutDone:false,settings:{sound:true,volume:.8,shake:false,dmg:true,vibrate:false,quality:'high',difficulty:'normal',speed:1,binds:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dash:'ShiftLeft',reload:'KeyR',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',nextW:'KeyQ',pause:'Escape'},touchLayout:{scale:1,alpha:.92,dash:null,reload:null,bar:null}},records:[],outbox:[],friendCodes:{},favWeapons:[]});
+const defSave=()=>({profiles:[{id:'p1',name:'Игрок#1'}],pid:'p1',adminAuth:false,account:defAccount(),accounts:{},profileGear:{},loadout:['pistol','smg','bat'],skin:'survivor',skill:'dash',gameMode:'survival',tutDone:false,settings:{sound:true,volume:.8,shake:false,dmg:true,vibrate:false,quality:'high',gripStyle:'tactical',difficulty:'normal',speed:1,binds:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dash:'ShiftLeft',reload:'KeyR',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',nextW:'KeyQ',pause:'Escape'},touchLayout:{scale:1,alpha:.92,dash:null,reload:null,bar:null}},records:[],outbox:[],friendCodes:{},favWeapons:[]});
 const SLOT3_DEFAULT='bat';
 const maxAmmoRes = w => w.kind === 'nade' ? 25 : magSize(w) * 18;
 function normalizeLoadout(a){const base=defSave().loadout;if(!Array.isArray(a))return base.slice();
@@ -69,6 +69,7 @@ function loadSave(){try{
   S=Object.assign(defSave(),d);
   S.account=normalizeAccount(d.account);
   const defS=defSave().settings;S.settings=Object.assign({},defS,d.settings||{});
+  if(!['tactical','arcade','sprite'].includes(S.settings.gripStyle))S.settings.gripStyle='tactical';
   S.settings.binds=Object.assign({},defS.binds,(d.settings&&d.settings.binds)||{});S.settings.touchLayout=Object.assign({},defS.touchLayout,(d.settings&&d.settings.touchLayout)||{});
   for(const k in defS.binds)if(typeof S.settings.binds[k]!=='string')S.settings.binds[k]=defS.binds[k];
   for(const k of ['dash','reload','bar']){const v=S.settings.touchLayout[k];if(v!==null&&(!v||typeof v.x!=='number'||typeof v.y!=='number'))S.settings.touchLayout[k]=null;}
