@@ -1,4 +1,4 @@
-﻿const CACHE = 'deadlands-arsenal-v2.3.1';
+﻿const CACHE = 'deadlands-arsenal-v2.3.4';
 const ASSETS = [
   './',
   './index.html',
@@ -15,10 +15,20 @@ const ASSETS = [
   './js/world.js',
   './js/map.js',
   './js/build.js',
-  './js/entities.js',
-  './js/render.js',
+  './js/entities/fx.js',
+  './js/entities/player.js',
+  './js/entities/combat.js',
+  './js/entities/waves.js',
+  './js/render/weapons.js',
+  './js/render/characters.js',
+  './js/render/world.js',
+  './js/render/raid.js',
+  './js/render/core.js',
   './js/input.js',
-  './js/main.js'
+  './js/main/loop.js',
+  './js/main/hub.js',
+  './js/main/social.js',
+  './js/main/boot.js'
 ];
 
 const API_HOST = /(^|\.)supabase\.co$|^country\.is$|^www\.country\.is$/i;
