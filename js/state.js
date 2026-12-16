@@ -69,7 +69,7 @@ function loadSave(){try{
   S=Object.assign(defSave(),d);
   S.account=normalizeAccount(d.account);
   const defS=defSave().settings;S.settings=Object.assign({},defS,d.settings||{});
-  if(!['tactical','arcade','sprite'].includes(S.settings.gripStyle))S.settings.gripStyle='tactical';
+  if(!['tactical','arcade'].includes(S.settings.gripStyle))S.settings.gripStyle='tactical';
   S.settings.binds=Object.assign({},defS.binds,(d.settings&&d.settings.binds)||{});S.settings.touchLayout=Object.assign({},defS.touchLayout,(d.settings&&d.settings.touchLayout)||{});
   for(const k in defS.binds)if(typeof S.settings.binds[k]!=='string')S.settings.binds[k]=defS.binds[k];
   for(const k of ['dash','reload','bar']){const v=S.settings.touchLayout[k];if(v!==null&&(!v||typeof v.x!=='number'||typeof v.y!=='number'))S.settings.touchLayout[k]=null;}
