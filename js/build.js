@@ -114,6 +114,32 @@ function syncBuildTouchButtons() {
   if (r) r.style.display = show ? 'flex' : 'none';
 }
 
+function placementBlocked(def, gx, gy, rot) {
+  const dims = buildDims(def, rot);
+  const hw = dims.w / 2, hh = dims.h / 2;
+  const pts = [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, -hh], [0, hh], [-hw, 0], [hw, 0]];
+  for (const p of pts) if (isWater(gx + p[0], gy + p[1])) return true;
+  for (const p of pts) {
+    let hit = false;
+    eachSolid(gx + p[0], gy + p[1], 3, () => { hit = true; return true; });
+    if (hit) return true;
+  }
+  for (const s of structures) {
+    if (s.hp <= 0) continue;
+    const sd = structDims(s);
+    if (Math.abs(s.x - gx) < (sd.w + dims.w) / 2 + 2 && Math.abs(s.y - gy) < (sd.h + dims.h) / 2 + 2) return true;
+  }
+  for (const lp of allLivingPlayers()) {
+    const lr = lp.r || 13;
+    if (Math.abs(lp.x - gx) < hw + lr && Math.abs(lp.y - gy) < hh + lr) return true;
+  }
+  for (const e of enemies) {
+    if (e.dead || e.spawnT > 0) continue;
+    if (Math.abs(e.x - gx) < hw + e.r && Math.abs(e.y - gy) < hh + e.r) return true;
+  }
+  return false;
+}
+
 function updateBuildGhost() {
   if (!buildMode.active || !player) return;
   const def = STRUCT_DEFS[buildMode.idx] || STRUCT_DEFS[0];
@@ -134,41 +160,43 @@ function updateBuildGhost() {
     valid = false; reason = 'Слишком далеко';
   } else if (!canAfford(def.cost)) {
     valid = false; reason = 'Не хватает ресурсов';
-  } else {
-    const hw = dims.w / 2, hh = dims.h / 2;
-    const pts = [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, -hh], [0, hh], [-hw, 0], [hw, 0]];
-    let occupied = false;
-    for (const p of pts) if (isWater(gx + p[0], gy + p[1])) { occupied = true; break; }
-    if (!occupied) {
-      for (const p of pts) {
-        let hit = false;
-        eachSolid(gx + p[0], gy + p[1], 3, () => { hit = true; return true; });
-        if (hit) { occupied = true; break; }
-      }
-    }
-    if (!occupied) {
-      for (const s of structures) {
-        if (s.hp <= 0) continue;
-        const sd = structDims(s);
-        if (Math.abs(s.x - gx) < (sd.w + dims.w) / 2 + 2 && Math.abs(s.y - gy) < (sd.h + dims.h) / 2 + 2) { occupied = true; break; }
-      }
-    }
-    if (!occupied) {
-      for (const lp of allLivingPlayers()) {
-        const lr = lp.r || 13;
-        if (Math.abs(lp.x - gx) < hw + lr && Math.abs(lp.y - gy) < hh + lr) { occupied = true; break; }
-      }
-    }
-    if (!occupied) {
-      for (const e of enemies) {
-        if (e.dead || e.spawnT > 0) continue;
-        if (Math.abs(e.x - gx) < hw + e.r && Math.abs(e.y - gy) < hh + e.r) { occupied = true; break; }
-      }
-    }
-    if (occupied) { valid = false; reason = 'Место занято'; }
+  } else if (placementBlocked(def, gx, gy, buildMode.rot)) {
+    valid = false; reason = 'Место занято';
   }
   buildMode.valid = valid;
   buildMode.reason = reason;
+}
+
+function makeStructureObject(def, gx, gy, rot) {
+  return {
+    id: uid(), type: def.id, x: gx, y: gy,
+    w: def.w, h: def.h, rot: rot || 0, hp: def.maxhp, maxhp: def.maxhp,
+    flash: 0, cd: 0, dir: 0, smelting: 0, oreQueue: 0, smeltT: 0
+  };
+}
+
+function hostTryPlaceStructure(type, gx, gy, rot) {
+  if (!isBaseRun() || !run || !run.res) return false;
+  const def = STRUCT_BY_ID[type];
+  if (!def) return false;
+  if (!canAfford(def.cost)) return false;
+  if (placementBlocked(def, gx, gy, rot)) return false;
+  const dims = buildDims(def, rot);
+  payCost(def.cost);
+  const s = makeStructureObject(def, gx, gy, rot);
+  structures.push(s);
+  const stony = !!def.cost.stone || !!def.cost.ingot;
+  A.play(stony ? 'mineRock' : 'chopWood');
+  burst(gx, gy + dims.h * 0.25, 'dirt', 10, 150, .55, 4, stony ? '#9aa7b0' : '#8a6238');
+  if (stony) burst(gx, gy, 'spark', 8, 190, .4, 2.6, '#ffd23f');
+  LT(gx, gy, 100, .7, .18);
+  flash(.1, '#8dff3a');
+  FL(gx, gy - dims.h / 2 - 12, def.icon + ' ' + def.name, '#8dff3a');
+  updateBuildGhost();
+  if (typeof NET !== 'undefined' && NET.active && NET.isHost && typeof NET.send === 'function') {
+    NET.send('b_struct_add', { s, res: run.res });
+  }
+  return true;
 }
 
 function tryPlaceStructure() {
@@ -180,21 +208,37 @@ function tryPlaceStructure() {
     FL(buildMode.gx, buildMode.gy - 20, buildMode.reason || 'Нельзя строить', '#ff4757');
     return;
   }
-  const dims = buildDims(def, buildMode.rot);
-  payCost(def.cost);
-  structures.push({
-    id: uid(), type: def.id, x: buildMode.gx, y: buildMode.gy,
-    w: def.w, h: def.h, rot: buildMode.rot, hp: def.maxhp, maxhp: def.maxhp,
-    flash: 0, cd: 0, dir: 0, smelting: 0, oreQueue: 0, smeltT: 0
-  });
-  const stony = !!def.cost.stone || !!def.cost.ingot;
-  A.play(stony ? 'mineRock' : 'chopWood');
-  burst(buildMode.gx, buildMode.gy + dims.h * 0.25, 'dirt', 10, 150, .55, 4, stony ? '#9aa7b0' : '#8a6238');
-  if (stony) burst(buildMode.gx, buildMode.gy, 'spark', 8, 190, .4, 2.6, '#ffd23f');
-  LT(buildMode.gx, buildMode.gy, 100, .7, .18);
-  flash(.1, '#8dff3a');
-  FL(buildMode.gx, buildMode.gy - dims.h / 2 - 12, def.icon + ' ' + def.name, '#8dff3a');
+  if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+    if (typeof NET.send === 'function') {
+      NET.send('b_place_req', { id: currentPlayerKey(), type: def.id, x: buildMode.gx, y: buildMode.gy, rot: buildMode.rot });
+    }
+    A.play('click');
+    return;
+  }
+  hostTryPlaceStructure(def.id, buildMode.gx, buildMode.gy, buildMode.rot);
+}
+
+function repairStructureOnHost(s, silent) {
+  if (!s) return false;
+  const def = STRUCT_BY_ID[s.type];
+  if (!def) return false;
+  if (s.hp >= s.maxhp) return false;
+  if (!def.repairCost || !canAfford(def.repairCost)) {
+    if (!silent) {
+      A.play('dry');
+      FL(s.x, s.y - 24, 'Не хватает ресурсов', '#ff4757');
+    }
+    return false;
+  }
+  payCost(def.repairCost);
+  s.hp = Math.min(s.maxhp, s.hp + 120);
+  FL(s.x, s.y - 24, '+120 HP 🔧', '#46e08a');
+  A.play('ready');
+  burst(s.x, s.y - 8, 'heal', 8, 80, .6, 4, '#46e08a');
+  LT(s.x, s.y, 70, .45, .12);
   updateBuildGhost();
+  if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
+  return true;
 }
 
 function repairOrInteractStructure() {
@@ -204,18 +248,17 @@ function repairOrInteractStructure() {
   const def = STRUCT_BY_ID[s.type];
   if (!def) return;
   if (s.hp < s.maxhp) {
-    if (def.repairCost && canAfford(def.repairCost)) {
-      payCost(def.repairCost);
-      s.hp = Math.min(s.maxhp, s.hp + 120);
-      FL(s.x, s.y - 24, '+120 HP 🔧', '#46e08a');
-      A.play('ready');
-      burst(s.x, s.y - 8, 'heal', 8, 80, .6, 4, '#46e08a');
-      LT(s.x, s.y, 70, .45, .12);
-      updateBuildGhost();
-    } else {
-      A.play('dry');
-      FL(s.x, s.y - 24, 'Не хватает ресурсов', '#ff4757');
+    if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+      if (!def.repairCost || !canAfford(def.repairCost)) {
+        A.play('dry');
+        FL(s.x, s.y - 24, 'Не хватает ресурсов', '#ff4757');
+        return;
+      }
+      if (typeof NET.send === 'function') NET.send('b_repair_req', { structId: s.id });
+      A.play('click');
+      return;
     }
+    repairStructureOnHost(s);
     return;
   }
   if (s.type === 'workbench' || s.type === 'furnace') {
@@ -253,6 +296,20 @@ function closeBaseModals() {
   closeFurnaceModal();
   closeWorkbenchModal();
 }
+function ensureBaseModalsValid() {
+  let closed = false;
+  if (activeFurnaceId && !structById(activeFurnaceId)) { closeFurnaceModal(); closed = true; }
+  if (activeWorkbenchId && !structById(activeWorkbenchId)) { closeWorkbenchModal(); closed = true; }
+  if (closed && typeof toast === 'function') toast('Постройка была разрушена!');
+  return closed;
+}
+function refreshBaseModals() {
+  if (activeFurnaceId && typeof structById === 'function') {
+    const s = structById(activeFurnaceId);
+    if (s) renderFurnaceModal(s);
+  }
+  if (isWorkbenchOpen()) renderWorkbench();
+}
 function enterBaseModalLockdown() {
   if (typeof buildMode !== 'undefined') {
     buildMode.active = false;
@@ -283,6 +340,30 @@ function renderFurnaceModal(s) {
   if (txt) txt.textContent = 'В очереди: ' + q + ' слитков · осталось ' + (q > 0 ? Math.ceil(SMELT_TIME - t) : 0) + ' с';
 }
 
+function doSmeltEnqueue(s, want) {
+  if (!s || want <= 0 || !run || !run.res) return false;
+  run.res.ore = Math.max(0, (run.res.ore || 0) - want * SMELT_ORE);
+  run.res.wood = Math.max(0, (run.res.wood || 0) - want * SMELT_WOOD);
+  s.oreQueue = (s.oreQueue || 0) + want;
+  if (!(s.smeltT >= 0)) s.smeltT = 0;
+  return true;
+}
+function hostEnqueueSmelt(structId, count) {
+  if (!isBaseRun() || !run || !run.res) return false;
+  const s = structById(structId);
+  if (!s) return false;
+  const maxN = Math.min(
+    Math.floor((run.res.ore || 0) / SMELT_ORE),
+    Math.floor((run.res.wood || 0) / SMELT_WOOD)
+  );
+  const want = Math.min(Math.max(0, Math.floor(Number(count)) || 0), maxN);
+  if (want <= 0) return false;
+  doSmeltEnqueue(s, want);
+  A.play('click');
+  FL(s.x, s.y - 26, '🔥 +' + want + ' в очередь', '#ffb020');
+  if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
+  return true;
+}
 function enqueueSmelt(times) {
   if (!isBaseRun() || !run || !run.res) return;
   const s = structById(activeFurnaceId);
@@ -291,20 +372,29 @@ function enqueueSmelt(times) {
     Math.floor((run.res.ore || 0) / SMELT_ORE),
     Math.floor((run.res.wood || 0) / SMELT_WOOD)
   );
-  const want = times === 'all' ? maxN : Math.min(Math.max(1, Math.floor(times) || 1), maxN);
+  const want = times === 'all' ? maxN : Math.min(Math.max(1, Math.floor(times) || 1), Math.max(0, maxN));
+  if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+    if (want <= 0) {
+      A.play('dry');
+      FL(s.x, s.y - 26, 'Нужно 2 ⛏️ + 1 🪵', '#ff4757');
+      renderFurnaceModal(s);
+      return;
+    }
+    if (typeof NET.send === 'function') NET.send('b_smelt_req', { structId: activeFurnaceId, count: want });
+    A.play('click');
+    return;
+  }
   if (want <= 0) {
     A.play('dry');
     FL(s.x, s.y - 26, 'Нужно 2 ⛏️ + 1 🪵', '#ff4757');
     renderFurnaceModal(s);
     return;
   }
-  run.res.ore = Math.max(0, (run.res.ore || 0) - want * SMELT_ORE);
-  run.res.wood = Math.max(0, (run.res.wood || 0) - want * SMELT_WOOD);
-  s.oreQueue = (s.oreQueue || 0) + want;
-  if (!(s.smeltT >= 0)) s.smeltT = 0;
+  doSmeltEnqueue(s, want);
   A.play('click');
   FL(s.x, s.y - 26, '🔥 +' + want + ' в очередь', '#ffb020');
   renderFurnaceModal(s);
+  if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
 }
 
 function openFurnace(s) {
@@ -440,12 +530,43 @@ function applyConsumableEffect(r) {
   }
   return 'ready';
 }
+function applyCraftedRecipe(r, slot) {
+  if (!r || !run) return;
+  if (r.kind === 'weapon') {
+    const w = wbWeapon(r);
+    if (!w) return;
+    if (!Number.isInteger(slot) || slot < 0 || slot > 2) return;
+    run.loadout[slot] = w.id;
+    ws[slot] = { ammo: magSize(w), res: w.res === null ? null : w.res, rel: 0, cd: 0 };
+    wbPending = null;
+    buildSlots();
+    selectW(slot);
+    A.play('unlock');
+    if (player) FL(player.x, player.y - 26, w.name + ' · слот ' + (slot + 1), '#8dff3a', true);
+    if (isWorkbenchOpen()) renderWorkbench();
+    return;
+  }
+  const snd = applyConsumableEffect(r);
+  A.play(snd);
+  if (isWorkbenchOpen()) renderWorkbench();
+}
 function craftStart(id) {
   const r = recipeById(id);
   if (!r) return;
   if (!canAfford(r.cost)) {
     A.play('dry');
     toast('Не хватает ресурсов');
+    return;
+  }
+  if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+    if (r.kind === 'weapon') {
+      wbPending = id;
+      A.play('click');
+      renderWorkbench();
+      return;
+    }
+    if (typeof NET.send === 'function') NET.send('b_craft_req', { playerId: currentPlayerKey(), recipeId: id, slot: -1 });
+    A.play('click');
     return;
   }
   if (r.kind === 'weapon') {
@@ -458,6 +579,7 @@ function craftStart(id) {
   const snd = applyConsumableEffect(r);
   A.play(snd);
   renderWorkbench();
+  if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
 }
 function craftWeapon(id, slot) {
   const r = recipeById(id);
@@ -470,6 +592,11 @@ function craftWeapon(id, slot) {
     toast('Не хватает ресурсов');
     return;
   }
+  if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+    if (typeof NET.send === 'function') NET.send('b_craft_req', { playerId: currentPlayerKey(), recipeId: id, slot });
+    A.play('click');
+    return;
+  }
   payCost(r.cost);
   run.loadout[slot] = w.id;
   ws[slot] = { ammo: magSize(w), res: w.res === null ? null : w.res, rel: 0, cd: 0 };
@@ -479,6 +606,7 @@ function craftWeapon(id, slot) {
   A.play('unlock');
   if (player) FL(player.x, player.y - 26, w.name + ' · слот ' + (slot + 1), '#8dff3a', true);
   renderWorkbench();
+  if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
 }
 function openWorkbench(s) {
   if (!s || !isBaseRun() || mode !== 'play') return;
@@ -530,9 +658,7 @@ function initBaseCraftUI() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBaseCraftUI);
 else initBaseCraftUI();
 
-function demolishNearestStructure() {
-  if (!isBaseRun() || mode !== 'play' || !player) return;
-  const s = nearestStructure(75);
+function hostDemolishStructure(s) {
   if (!s) return;
   const def = STRUCT_BY_ID[s.type];
   const i = structures.indexOf(s);
@@ -549,6 +675,21 @@ function demolishNearestStructure() {
   burst(s.x, s.y, 'rock', 8, 160, .55, 3.4, '#9aa7b0');
   FL(s.x, s.y - 24, got > 0 ? 'Разобрано · +' + got + ' ресурсов' : 'Разобрано', '#ffb020');
   updateBuildGhost();
+  if (typeof NET !== 'undefined' && NET.active && NET.isHost && typeof NET.send === 'function') {
+    NET.send('b_struct_del', { id: s.id, res: run ? run.res : null });
+  }
+}
+
+function demolishNearestStructure() {
+  if (!isBaseRun() || mode !== 'play' || !player) return;
+  const s = nearestStructure(75);
+  if (!s) return;
+  if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+    if (typeof NET.send === 'function') NET.send('b_demolish_req', { structId: s.id });
+    A.play('click');
+    return;
+  }
+  hostDemolishStructure(s);
 }
 
 function destroyStructure(s) {
@@ -560,6 +701,9 @@ function destroyStructure(s) {
   burst(s.x, s.y, 'spark', 8, 150, .45, 2.6, '#ffd23f');
   A.play('break');
   LT(s.x, s.y, 100, .5, .22);
+  if (typeof NET !== 'undefined' && NET.active && NET.isHost && typeof NET.send === 'function') {
+    NET.send('b_struct_del', { id: s.id, res: run ? run.res : null });
+  }
 }
 function structContact(s, x, y, r) {
   const d = structDims(s);
@@ -568,7 +712,8 @@ function structContact(s, x, y, r) {
 
 function updateStructures(wdt) {
   if (!isBaseRun() || !structures.length) return;
-  for (const e of enemies) if (e.structAtkCd > 0) e.structAtkCd = Math.max(0, e.structAtkCd - wdt);
+  const netGuest = typeof NET !== 'undefined' && NET.active && !NET.isHost;
+  if (!netGuest) for (const e of enemies) if (e.structAtkCd > 0) e.structAtkCd = Math.max(0, e.structAtkCd - wdt);
   let changed = false;
   for (const s of structures) {
     if (s.hp <= 0) continue;
@@ -576,6 +721,27 @@ function updateStructures(wdt) {
     if (s.cd > 0) s.cd = Math.max(0, s.cd - wdt);
     const def = STRUCT_BY_ID[s.type];
     if (!def) continue;
+    if (netGuest) {
+      if (def.id === 'furnace') {
+        if ((s.oreQueue || 0) > 0) {
+          s.smeltT = (Number(s.smeltT) || 0) + wdt;
+          if (Math.random() < wdt * 9) P({ type: 'ember', x: s.x + rand(-9, 9), y: s.y - 14 + rand(-5, 3), vx: rand(-14, 14), vy: rand(-58, -24), life: rand(.35, .75), size: rand(1.6, 3.2), col: '#ffb020', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
+          if (Math.random() < wdt * 3.5) P({ type: 'smoke', x: s.x + rand(-8, 8), y: s.y - 22 + rand(-4, 4), vx: rand(-12, 12), vy: rand(-40, -16), life: rand(.7, 1.25), size: rand(4, 9), col: '#5a6a5a', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
+          if (Math.random() < wdt * 2.5) LT(s.x, s.y - 8, 70, .4, .18);
+          while (s.oreQueue > 0 && s.smeltT >= SMELT_TIME) {
+            s.oreQueue--;
+            s.smeltT -= SMELT_TIME;
+          }
+          if (s.oreQueue <= 0) s.smeltT = 0;
+        } else if (s.smeltT) {
+          s.smeltT = 0;
+        }
+        if (activeFurnaceId === s.id) renderFurnaceModal(s);
+      } else if (def.id === 'campfire') {
+        if (Math.random() < wdt * 4) P({ type: 'ember', x: s.x + rand(-7, 7), y: s.y - 8, vx: rand(-12, 12), vy: rand(-46, -20), life: .5, size: 2.6, col: '#ff9a3c', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
+      }
+      continue;
+    }
     if (def.id === 'spikes') {
       const d = structDims(s);
       for (const e of enemies) {
@@ -603,6 +769,9 @@ function updateStructures(wdt) {
           s.dir = a;
           const bx = s.x + Math.cos(a) * 22, by = s.y + Math.sin(a) * 22;
           bullets.push({ x: bx, y: by, px: bx, py: by, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: .8, dmg: 22, kind: 'bullet', blast: 0, splash: 0, col: '#3fd6ff', r: 2.6, weapon: 'Авто-турель', pierce: 0, hit: [], dead: false, t: 0 });
+          if (typeof NET !== 'undefined' && NET.active && NET.isHost && typeof NET.send === 'function') {
+            NET.send('b_turret_fire', { x: Math.round(s.x), y: Math.round(s.y), dir: +(s.dir.toFixed(3)) });
+          }
           A.play('smg');
           LT(bx, by, 45, .3, .05);
           burst(bx, by, 'spark', 3, 120, .22, 2, '#3fd6ff');
@@ -617,8 +786,7 @@ function updateStructures(wdt) {
         while (s.oreQueue > 0 && s.smeltT >= SMELT_TIME) {
           s.oreQueue--;
           s.smeltT -= SMELT_TIME;
-          if (run && run.res) run.res.ingot = (run.res.ingot || 0) + 1;
-          FL(s.x, s.y - 26, '+1 🔥 Слиток', '#ffb020', true);
+          if (run && run.res) addResource('ingot', 1, s.x, s.y - 26);
           if (player && dist2(player.x, player.y, s.x, s.y) < 260 * 260) A.play('ready');
           LT(s.x, s.y - 10, 90, .5, .22);
         }

@@ -9,6 +9,13 @@ const RES_COL={wood:'#c99a5b',stone:'#9aa7b0',ore:'#7fb8ff',ingot:'#ff9a3c',chip
 function addResource(kind,amount,x,y){
   if(!isBaseRun()||!run||!run.res)return;
   amount=Math.round(amount)||0;if(amount<=0)return;
+  if(typeof NET!=='undefined'&&NET.active){
+    if(!NET.isHost)return;
+    run.res[kind]=(run.res[kind]||0)+amount;
+    if(typeof x==='number'&&typeof y==='number')FL(x,y,'+'+amount+' '+(RES_LABEL[kind]||kind),RES_COL[kind]||'#e9f3e2');
+    if(typeof NET.send==='function')NET.send('b_res_add',{kind,amount,x:Math.round(x),y:Math.round(y),res:run.res});
+    return;
+  }
   run.res[kind]=(run.res[kind]||0)+amount;
   if(typeof x==='number'&&typeof y==='number')FL(x,y,'+'+amount+' '+(RES_LABEL[kind]||kind),RES_COL[kind]||'#e9f3e2');
 }
@@ -393,7 +400,13 @@ if(s.res!==null&&s.res<=0){A.play('dry');return;}s.rel=(w.kind==='nuke'||w.kind=
 function finishRel(){const w=loadoutW()[curW],s=ws[curW],need=magSize(w)-s.ammo;if(need<=0)return;
 if(s.res===null)s.ammo=magSize(w);else{const t=Math.min(need,s.res);s.ammo+=t;s.res-=t;}A.play('ready');}
 function effSpread(){const w=loadoutW()[curW];return w.spread+(w.id==='ak'||w.id==='lmg'?bloom:0);}
-function damageBarrel(o,dmg){if(o.dead)return;o.hp-=dmg;o.flash=.12;
+function damageBarrel(o,dmg){
+if(o.dead)return;
+if(typeof NET!=='undefined'&&NET.active&&!NET.isHost&&isBaseRun()){
+  if(typeof NET.send==='function')NET.send('b_hit_prop',{x:Math.round(o.x),y:Math.round(o.y),kind:o.kind,dmg:Math.round(dmg),tool:'bullet'});
+  return;
+}
+o.hp-=dmg;o.flash=.12;
 if(o.kind==='crate'){o.shake=.2;A.play('chopWood');burst(o.x,o.y,'dirt',3,110,.28,2.5,'#9c7342');
 if(o.hp<=0){o.dead=true;netPropBreak(o);const oc=chunkAt(Math.floor(o.x/CH),Math.floor(o.y/CH));if(oc)oc.dirty=true;A.play('break');burst(o.x,o.y,'dirt',10,150,.6,4,'#8a6238');if(isBaseRun()&&Math.random()<.7){addResource('chip',1+Math.floor(Math.random()*2),o.x,o.y-14);addResource('wood',3,o.x,o.y-30);}if(Math.random()<.4)drop(Math.random()<.7?'ammo':'medkit',o.x,o.y);}return;}
 burst(o.x,o.y,'spark',3,120,.25,2,'#ffb020');
@@ -406,6 +419,10 @@ return Math.abs(diff)<=arc/2+Math.atan2(rad||0,Math.max(d,1));}
 function freezeArea(x,y,r,dur,friendly){const time=dur*(friendly&&S.skin==='cryohunter'?1.2:1);for(const e of enemies){if(e.dead)continue;
 if(dist2(x,y,e.x,e.y)<Math.pow(r+e.r,2)){e.freeze=Math.max(e.freeze||0,time);burst(e.x,e.y,'frost',6,130,.5,3.5,'#9be7ff');}}}
 function damageProp(o,dmg,tool){if(!o||o.dead||o.broken||o.hp===undefined)return false;
+  if(typeof NET!=='undefined'&&NET.active&&!NET.isHost&&isBaseRun()){
+    if(typeof NET.send==='function')NET.send('b_hit_prop',{x:Math.round(o.x),y:Math.round(o.y),kind:o.kind,dmg:Math.round(dmg),tool:tool||'chop'});
+    return false;
+  }
   registerHit();
   if(o.kind==='lamp'){
  o.hp-=dmg;o.flash=.16;o.shake=.22;

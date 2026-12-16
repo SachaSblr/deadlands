@@ -531,6 +531,281 @@ function netOnPropBreak(p){
   }
 }
 
+function netBaseSyncPayload(){
+  if(typeof run==='undefined'||!run)return null;
+  const arr=typeof structures!=='undefined'&&Array.isArray(structures)?structures:[];
+  return {
+    res:run.res,
+    wTime:+(typeof wTime==='number'?wTime:0).toFixed(2),
+    ph:run.phase,
+    pt:Math.ceil(run.phaseT||0),
+    list:arr.map(s=>[s.id,s.type,Math.round(s.x),Math.round(s.y),s.rot,Math.round(s.hp),Math.round(s.maxhp),+(s.dir||0).toFixed(2),s.oreQueue||0,+(s.smeltT||0).toFixed(1)])
+  };
+}
+
+function netSendBaseSyncNow(){
+  if(!NET.active||!NET.isHost||typeof NET.send!=='function')return;
+  if(typeof isBaseRun!=='function'||!isBaseRun())return;
+  const p=netBaseSyncPayload();
+  if(p)NET.send('b_sync',p);
+}
+
+function netOnBaseResAdd(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(p.res&&typeof p.res==='object')run.res=Object.assign({},p.res);
+  const kind=String(p.kind||'');
+  const amount=Math.round(Number(p.amount)||0);
+  if(amount>0&&typeof FL==='function'&&typeof p.x==='number'&&typeof p.y==='number'){
+    const label=(typeof RES_LABEL!=='undefined'&&RES_LABEL[kind])||kind;
+    const col=(typeof RES_COL!=='undefined'&&RES_COL[kind])||'#e9f3e2';
+    FL(p.x,p.y,'+'+amount+' '+label,col);
+  }
+  if(typeof refreshBaseModals==='function')refreshBaseModals();
+}
+
+function netOnBaseHitProp(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(typeof chunks==='undefined'||typeof CH==='undefined')return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,kind=String(p.kind||''),dmg=Math.max(0,Number(p.dmg)||0),tool=p.tool||'chop';
+  const cx=Math.floor(x/CH),cy=Math.floor(y/CH);
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    const c=chunks.get((cx+dx)+','+(cy+dy));
+    if(!c||!c.objs)continue;
+    for(const o of c.objs){
+      if(!o||o.dead||o.broken||o.kind!==kind)continue;
+      if(Math.hypot(o.x-x,o.y-y)>48)continue;
+      if(kind==='crate'||kind==='barrel'){if(typeof damageBarrel==='function')damageBarrel(o,dmg);}
+      else if(typeof damageProp==='function')damageProp(o,dmg,tool);
+      return;
+    }
+  }
+}
+
+function netOnBasePlaceReq(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(typeof hostTryPlaceStructure!=='function')return;
+  const type=String(p.type||'');
+  const gx=Number(p.x),gy=Number(p.y);
+  if(!isFinite(gx)||!isFinite(gy))return;
+  const rot=(Math.abs(Number(p.rot)||0)>0.1)?Math.PI/2:0;
+  hostTryPlaceStructure(type,gx,gy,rot);
+}
+
+function netOnBaseStructAdd(p){
+  if(!NET.active||NET.isHost||!p||!p.s)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(p.res&&typeof p.res==='object')run.res=Object.assign({},p.res);
+  const rec=p.s;
+  const def=typeof STRUCT_BY_ID!=='undefined'?STRUCT_BY_ID[rec.type]:null;
+  if(!def||rec.id===undefined||rec.id===null)return;
+  if(typeof structById==='function'&&structById(rec.id))return;
+  const s={
+    id:rec.id,type:rec.type,x:Number(rec.x)||0,y:Number(rec.y)||0,
+    w:def.w,h:def.h,rot:Number(rec.rot)||0,
+    hp:Number(rec.hp)||def.maxhp,maxhp:Number(rec.maxhp)||def.maxhp,
+    flash:0.08,cd:0,dir:Number(rec.dir)||0,smelting:0,
+    oreQueue:Number(rec.oreQueue)||0,smeltT:Number(rec.smeltT)||0
+  };
+  if(typeof structures!=='undefined')structures.push(s);
+  const stony=!!def.cost.stone||!!def.cost.ingot;
+  if(typeof A!=='undefined'&&A.play)A.play(stony?'mineRock':'chopWood');
+  if(typeof burst==='function'){
+    burst(s.x,s.y+s.h*0.25,'dirt',10,150,.55,4,stony?'#9aa7b0':'#8a6238');
+    if(stony)burst(s.x,s.y,'spark',8,190,.4,2.6,'#ffd23f');
+  }
+  if(typeof LT==='function')LT(s.x,s.y,100,.7,.18);
+  if(typeof FL==='function')FL(s.x,s.y-def.h/2-12,def.icon+' '+def.name,'#8dff3a');
+  if(typeof updateBuildGhost==='function')updateBuildGhost();
+  if(typeof refreshBaseModals==='function')refreshBaseModals();
+}
+
+function netOnBaseStructDel(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(p.res&&typeof p.res==='object')run.res=Object.assign({},p.res);
+  if(typeof structures==='undefined'||!Array.isArray(structures))return;
+  const id=p.id;
+  let removed=null;
+  for(let i=structures.length-1;i>=0;i--){
+    if(structures[i]&&structures[i].id===id){removed=structures[i];structures.splice(i,1);break;}
+  }
+  if(removed){
+    const def=typeof STRUCT_BY_ID!=='undefined'?STRUCT_BY_ID[removed.type]:null;
+    const stony=!!(def&&(def.cost.stone||def.cost.ingot));
+    if(typeof burst==='function'){
+      burst(removed.x,removed.y,stony?'rock':'dirt',22,200,.75,4.5,stony?'#9aa7b0':'#8a6238');
+      burst(removed.x,removed.y,'spark',8,150,.45,2.6,'#ffd23f');
+    }
+    if(typeof A!=='undefined'&&A.play)A.play('break');
+    if(typeof LT==='function')LT(removed.x,removed.y,100,.5,.22);
+    if(typeof updateBuildGhost==='function')updateBuildGhost();
+  }
+  if(typeof ensureBaseModalsValid==='function')ensureBaseModalsValid();
+  if(typeof refreshBaseModals==='function')refreshBaseModals();
+}
+
+function netOnBaseRepairReq(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(typeof structById!=='function'||typeof repairStructureOnHost!=='function')return;
+  const s=structById(p.structId);
+  if(!s)return;
+  repairStructureOnHost(s,true);
+}
+
+function netOnBaseDemolishReq(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(typeof structById!=='function'||typeof hostDemolishStructure!=='function')return;
+  const s=structById(p.structId);
+  if(!s)return;
+  hostDemolishStructure(s);
+}
+
+function netOnBaseSmeltReq(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(typeof hostEnqueueSmelt==='function')hostEnqueueSmelt(p.structId,Number(p.count)||0);
+}
+
+function netOnBaseCraftReq(p){
+  if(!NET.active||!NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(typeof recipeById!=='function'||typeof canAfford!=='function'||typeof payCost!=='function')return;
+  const r=recipeById(p.recipeId);
+  if(!r)return;
+  const target=String(p.playerId||'');
+  if(!target)return;
+  let slot=Number(p.slot);
+  if(r.kind==='weapon'){
+    if(!Number.isInteger(slot)||slot<0||slot>2)return;
+  }else{
+    slot=-1;
+  }
+  if(!canAfford(r.cost))return;
+  payCost(r.cost);
+  NET.send('b_craft_ok',{targetId:target,recipeId:r.id,slot,res:run.res});
+  netSendBaseSyncNow();
+}
+
+function netOnBaseCraftOk(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  if(String(p.targetId||'')!==currentPlayerKey())return;
+  if(p.res&&typeof p.res==='object')run.res=Object.assign({},p.res);
+  if(typeof recipeById!=='function'||typeof applyCraftedRecipe!=='function')return;
+  const r=recipeById(p.recipeId);
+  if(!r)return;
+  const slot=Number(p.slot);
+  applyCraftedRecipe(r,Number.isInteger(slot)?slot:-1);
+  if(typeof refreshBaseModals==='function')refreshBaseModals();
+}
+
+function netOnBaseSync(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  const oldSig=typeof resSignature==='function'?resSignature():'';
+  if(p.res&&typeof p.res==='object')run.res=Object.assign({},p.res);
+  const newSig=typeof resSignature==='function'?resSignature():'';
+  const resChanged=oldSig!==newSig;
+  if(typeof p.wTime==='number'&&isFinite(p.wTime)){
+    if(typeof wTime==='number'&&Math.abs(wTime-p.wTime)>1.5)wTime=p.wTime;
+  }
+  if(typeof p.ph==='string')run.phase=p.ph;
+  if(typeof p.pt==='number')run.phaseT=p.pt;
+
+  let structsChanged=false,removedAny=false;
+  if(Array.isArray(p.list)&&typeof structures!=='undefined'&&Array.isArray(structures)){
+    const byId=new Map();
+    for(const s of structures)if(s&&s.id!==undefined)byId.set(s.id,s);
+    const seen=new Set();
+    for(const rec of p.list){
+      if(!Array.isArray(rec))continue;
+      const id=rec[0];
+      if(id===undefined||id===null)continue;
+      seen.add(id);
+      const type=rec[1];
+      const x=Number(rec[2])||0,y=Number(rec[3])||0;
+      const rot=Number(rec[4])||0;
+      const hp=Number(rec[5])||0,maxhp=Number(rec[6])||1;
+      const dir=Number(rec[7])||0;
+      const oreQueue=Number(rec[8])||0;
+      const smeltT=Number(rec[9])||0;
+      let s=byId.get(id);
+      if(!s){
+        const def=typeof STRUCT_BY_ID!=='undefined'?STRUCT_BY_ID[type]:null;
+        if(!def)continue;
+        s={
+          id,type,x,y,w:def.w,h:def.h,rot,
+          hp,maxhp,flash:0.08,cd:0,dir,smelting:0,oreQueue,smeltT
+        };
+        structures.push(s);
+        structsChanged=true;
+      }else{
+        const prevHp=s.hp;
+        s.x=x;s.y=y;
+        s.hp=hp;s.maxhp=maxhp;s.dir=dir;s.oreQueue=oreQueue;s.smeltT=smeltT;
+        if(prevHp!==undefined&&hp<prevHp)s.flash=0.08;
+        if(prevHp!==hp)structsChanged=true;
+      }
+    }
+    for(let i=structures.length-1;i>=0;i--){
+      const s=structures[i];
+      if(s&&seen.has(s.id))continue;
+      if(s){
+        const def=typeof STRUCT_BY_ID!=='undefined'?STRUCT_BY_ID[s.type]:null;
+        const stony=!!(def&&(def.cost.stone||def.cost.ingot));
+        if(typeof burst==='function'){
+          burst(s.x,s.y,stony?'rock':'dirt',22,200,.75,4.5,stony?'#9aa7b0':'#8a6238');
+          burst(s.x,s.y,'spark',8,150,.45,2.6,'#ffd23f');
+        }
+        if(typeof LT==='function')LT(s.x,s.y,100,.5,.22);
+        s.dead=true;
+        structsChanged=true;
+        removedAny=true;
+      }
+      structures.splice(i,1);
+    }
+  }
+  if(removedAny&&typeof A!=='undefined'&&A.play)A.play('break');
+  if(typeof ensureBaseModalsValid==='function')ensureBaseModalsValid();
+  if(typeof refreshBaseModals==='function'&&(resChanged||structsChanged||activeFurnaceId))refreshBaseModals();
+  if(structsChanged&&typeof updateBuildGhost==='function')updateBuildGhost();
+}
+
+function netOnBaseTurretFire(p){
+  if(!NET.active||NET.isHost||!p)return;
+  if(typeof run==='undefined'||!run)return;
+  if(typeof isBaseRun==='function'&&!isBaseRun())return;
+  const x=Number(p.x)||0,y=Number(p.y)||0,dir=Number(p.dir)||0;
+  if(typeof structures!=='undefined'&&Array.isArray(structures)){
+    for(const s of structures){
+      if(s&&s.type==='turret'&&Math.abs(s.x-x)<20&&Math.abs(s.y-y)<20){s.dir=dir;break;}
+    }
+  }
+  const bx=x+Math.cos(dir)*22,by=y+Math.sin(dir)*22;
+  if(typeof bullets!=='undefined'&&Array.isArray(bullets)){
+    bullets.push({x:bx,y:by,px:bx,py:by,vx:Math.cos(dir)*900,vy:Math.sin(dir)*900,life:.8,dmg:0,kind:'bullet',blast:0,splash:0,col:'#3fd6ff',r:2.6,weapon:'Авто-турель',pierce:0,hit:[],dead:false,t:0});
+  }
+  if(typeof A!=='undefined'&&A.play)A.play('smg');
+  if(typeof LT==='function')LT(bx,by,45,.3,.05);
+  if(typeof burst==='function')burst(bx,by,'spark',3,120,.22,2,'#3fd6ff');
+}
+
 function netAttach(code){
   const sb=netSupabaseClient();
   if(!sb)return false;
@@ -556,6 +831,18 @@ function netAttach(code){
   ch.on('broadcast',{event:'pickup_spawn'},({payload})=>netOnPickupSpawn(payload));
   ch.on('broadcast',{event:'pickup_take'},({payload})=>netOnPickupTake(payload));
   ch.on('broadcast',{event:'prop_break'},({payload})=>netOnPropBreak(payload));
+  ch.on('broadcast',{event:'b_res_add'},({payload})=>netOnBaseResAdd(payload));
+  ch.on('broadcast',{event:'b_hit_prop'},({payload})=>netOnBaseHitProp(payload));
+  ch.on('broadcast',{event:'b_place_req'},({payload})=>netOnBasePlaceReq(payload));
+  ch.on('broadcast',{event:'b_struct_add'},({payload})=>netOnBaseStructAdd(payload));
+  ch.on('broadcast',{event:'b_repair_req'},({payload})=>netOnBaseRepairReq(payload));
+  ch.on('broadcast',{event:'b_demolish_req'},({payload})=>netOnBaseDemolishReq(payload));
+  ch.on('broadcast',{event:'b_struct_del'},({payload})=>netOnBaseStructDel(payload));
+  ch.on('broadcast',{event:'b_smelt_req'},({payload})=>netOnBaseSmeltReq(payload));
+  ch.on('broadcast',{event:'b_craft_req'},({payload})=>netOnBaseCraftReq(payload));
+  ch.on('broadcast',{event:'b_craft_ok'},({payload})=>netOnBaseCraftOk(payload));
+  ch.on('broadcast',{event:'b_sync'},({payload})=>netOnBaseSync(payload));
+  ch.on('broadcast',{event:'b_turret_fire'},({payload})=>netOnBaseTurretFire(payload));
   ch.on('broadcast',{event:'e_snap'},({payload})=>netOnESnap(payload));
   ch.on('broadcast',{event:'raid_floor'},({payload})=>netOnRaidFloor(payload));
   ch.on('broadcast',{event:'raid_cs'},({payload})=>netOnRaidCs(payload));
@@ -615,6 +902,7 @@ const NET={
   pingMs:0,
   _stateAcc:0,
   _eSnapAcc:0,
+  _bSnapAcc:0,
   _nextNetId:1,
   _coopOver:false,
 
@@ -622,6 +910,7 @@ const NET={
     NET.remotePlayers=new Map();
     NET._stateAcc=0;
     NET._eSnapAcc=0;
+    NET._bSnapAcc=0;
     NET._nextNetId=1;
     NET._coopOver=false;
     if(!NET.active)return;
@@ -673,6 +962,12 @@ const NET={
     if(NET.isHost){
       NET._eSnapAcc+=dt;
       if(NET._eSnapAcc>=0.066){NET._eSnapAcc=0;NET.sendEnemySnapshot();}
+      if(typeof isBaseRun==='function'&&isBaseRun()){
+        NET._bSnapAcc+=dt;
+        if(NET._bSnapAcc>=0.25){NET._bSnapAcc=0;const bp=netBaseSyncPayload();if(bp)NET.send('b_sync',bp);}
+      }else{
+        NET._bSnapAcc=0;
+      }
     }
   },
 
@@ -746,6 +1041,7 @@ const NET={
     NET.pingMs=0;
     NET._stateAcc=0;
     NET._eSnapAcc=0;
+    NET._bSnapAcc=0;
     NET._nextNetId=1;
     NET._coopOver=false;
     netJoinedAt=Date.now();
@@ -782,6 +1078,7 @@ const NET={
     NET.pingMs=0;
     NET._stateAcc=0;
     NET._eSnapAcc=0;
+    NET._bSnapAcc=0;
     NET._nextNetId=1;
     NET._coopOver=false;
     netJoinChecked=false;
@@ -826,6 +1123,7 @@ const NET={
     NET.pingMs=0;
     NET._stateAcc=0;
     NET._eSnapAcc=0;
+    NET._bSnapAcc=0;
     NET._nextNetId=1;
     NET._coopOver=false;
     netJoinChecked=false;
