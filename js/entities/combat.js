@@ -175,7 +175,7 @@ function executeMeleeHit(attacker,dir,w,dmgMul,critChance,saberSuper){
   const isLocal=attacker===player;
   const skin=attacker.skin||(typeof S!=='undefined'?S.skin:'survivor');
   const doomD=skin==='doom'?1.1:1;
-  const mul=(typeof dmgMul==='number'?dmgMul:(typeof st!=='undefined'&&st?st.dmg:1))*doomD;
+  const mul=(typeof dmgMul==='number'?dmgMul:(typeof st!=='undefined'&&st?st.dmg:1))*doomD*(isLocal&&typeof st!=='undefined'&&st&&st.melee?st.melee:1);
   const chain=w.id==='chainsaw'||w.kind==='chainsaw',guard=w.id==='shield'||w.kind==='shield';
   const nearCam=isLocal||typeof cam==='undefined'||dist2(ax,ay,cam.x,cam.y)<900*900;
   const crit=!isLocal&&Math.random()<(critChance||0);
@@ -359,7 +359,7 @@ acc.byWeapon[weapon]=(acc.byWeapon[weapon]||0)+1;
 if(weapon==='Лазерный меч «Солярис»'&&player){const before=player.saberCharge||0;player.saberCharge=Math.min(12,before+1);
 if(player.saberCharge===12&&before<12){A.play('ready');FL(player.x,player.y-30,'⚡ ЗВЁЗДНЫЙ РАЗРЕЗ ГОТОВ!','#ff4fa0',true);}}
 const nm=e.isBoss?e.name:ET[e.type].name;acc.byEnemy[nm]=(acc.byEnemy[nm]||0)+1;
-const xpGain=Math.round(e.xp*(1+.05*run.wave)*(S.skin==='survivor'?1.1:1));run.xp+=xpGain;addXp(xpGain);
+const xpGain=Math.round(e.xp*(1+.05*run.wave)*(S.skin==='survivor'?1.1:1)*((curSkin().bonus&&curSkin().bonus.xp)||1));run.xp+=xpGain;addXp(xpGain);
 if(S.skin==='reaper'){player.reaperSpdT=2;if(!st.berserk)player.hp=Math.min(player.maxhp,player.hp+2);}
 if(acc.kills===1)grantAch('kill1');if(acc.kills===100)grantAch('kill100');if(acc.kills===1000)grantAch('kill1000');
 if(acc.kills>=5000)grantAch('kill5000');

@@ -9,6 +9,7 @@ const RES_COL={wood:'#c99a5b',stone:'#9aa7b0',ore:'#7fb8ff',ingot:'#ff9a3c',chip
 function addResource(kind,amount,x,y){
   if(!isBaseRun()||!run||!run.res)return;
   amount=Math.round(amount)||0;if(amount<=0)return;
+  const rb=curSkin().bonus;if(rb&&rb.res)amount=Math.round(amount*rb.res);
   if(typeof NET!=='undefined'&&NET.active){
     if(!NET.isHost)return;
     run.res[kind]=(run.res[kind]||0)+amount;

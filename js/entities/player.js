@@ -8,7 +8,7 @@ function allLivingPlayers(){
   }
   return out;
 }
-const SKIN_THEME={survivor:'tac',stalker:'rad',marine:'heavy',doom:'tac',ronin:'cyber',ghost:'tac',void:'void',paladin:'holy',cryohunter:'storm',inferno:'fire',chrono:'cyber',novaavatar:'holy',isotope:'rad',archon:'storm',reaper:'void',phoenix:'fire'};
+const SKIN_THEME={survivor:'tac',stalker:'rad',marine:'heavy',doom:'tac',ronin:'cyber',ghost:'tac',void:'void',paladin:'holy',cryohunter:'storm',inferno:'fire',chrono:'cyber',novaavatar:'holy',isotope:'rad',archon:'storm',reaper:'void',phoenix:'fire',valkyrie:'holy',silver:'tac',madmax:'rad',witcher:'void',sarah:'heavy',gigachad:'heavy',hunk:'tac',malenia:'fire',neo:'cyber',isaac:'cyber',doomguy:'fire',guts:'void',freeman:'rad',vergil:'storm'};
 const capTheme=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function skinTheme(id){return SKIN_THEME[id]||'tac';}
 function recalc(){const g=id=>build[id]||0;
@@ -23,7 +23,7 @@ dashCd:(SKILL_MAP[S.skill]?.cd||1.5)*Math.pow(.72,g('dash'))*Math.pow(.75,g('adr
 magnet:70*(1+g('magnet')),crit:.08+.12*g('crit'),critMul:2.2,pierce:g('pierce')+g('heavy_barrel'),
 regen:berserk?0:.8*g('regen'),
 dr:Math.pow(.85,g('dr'))*Math.pow(.88,g('heavy_armor'))*Math.pow(.55,g('juggernaut'))*(berserk?1.4:1),
-ls:berserk?0:.05*g('lifesteal'),expl:.18*g('explosive')+.3*g('overcharge'),
+ls:berserk?0:.05*g('lifesteal'),expl:.18*g('explosive')+.3*g('overcharge'),melee:1,
 droneN:g('drone'),flame:g('flamedash')>0,berserk,glass,juggernaut:g('juggernaut')>0};
 if(S.skin==='marine'&&!glass)st.maxHp+=15;
 if(S.skin==='ronin')st.speed+=.08;
@@ -31,6 +31,11 @@ if(S.skin==='ghost')st.crit+=.06;
 if(S.skin==='paladin'&&!berserk)st.regen+=.5;
 if(S.skin==='chrono')st.rel*=.88;
 if(S.skin==='isotope')st.dmg+=.1;
+const sb=curSkin().bonus;
+if(sb){if(sb.dmg)st.dmg+=sb.dmg;if(sb.rof)st.rof*=sb.rof;if(sb.rel)st.rel*=sb.rel;if(sb.mag)st.mag*=sb.mag;
+if(sb.crit)st.crit+=sb.crit;if(sb.speed)st.speed+=sb.speed;if(sb.maxHp)st.maxHp+=sb.maxHp;
+if(sb.dr)st.dr*=sb.dr;if(sb.ls)st.ls+=sb.ls;if(sb.regen)st.regen+=sb.regen;
+if(sb.dashCd)st.dashCd*=sb.dashCd;if(sb.melee)st.melee+=sb.melee;}
 if(glass)st.maxHp=1;
 if(player){player.maxhp=st.maxHp;player.hp=Math.min(player.hp,st.maxHp);}
 while(drones.length<st.droneN)drones.push({a:rand(TAU),cd:rand(.2,.9)});
