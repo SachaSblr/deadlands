@@ -7,7 +7,14 @@ window.SPRITES = {
     const img = new Image();
     const rec = { img, ok: false };
     this.skins[id] = rec;
-    img.onload = () => { rec.ok = true; };
+    img.onload = () => {
+      rec.ok = true;
+      if (typeof skPrevCache !== 'undefined') for (const k in skPrevCache) delete skPrevCache[k];
+      if (typeof scr !== 'undefined' && scr === 'hub') {
+        if (typeof renderHub === 'function') renderHub();
+        if (typeof menuTab !== 'undefined' && menuTab === 'skins' && typeof renderSkins === 'function') renderSkins();
+      }
+    };
     img.onerror = () => { rec.ok = false; };
     img.src = 'assets/skins/' + id + '.png';
     return rec;

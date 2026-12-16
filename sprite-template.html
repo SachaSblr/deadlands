@@ -22,10 +22,10 @@
   .col-labels span { font-size: 11px; line-height: 1.15; text-align: center; color: #9fb3bd;
     display: flex; align-items: center; justify-content: center; padding: 0 4px; }
   .row-labels { display: grid; width: 56px; }
-  .base-grid .row-labels { width: 64px; grid-template-rows: repeat(8, 128px); }
+  .base-grid .row-labels { width: 64px; grid-template-rows: repeat(11, 128px); }
   .row-labels span { font-size: 12px; color: #9fb3bd; display: flex; align-items: center;
     justify-content: flex-end; padding-right: 6px; }
-  #basePreview { width: 1024px; height: 1024px; image-rendering: pixelated; border: 1px solid #26343b;
+  #basePreview { width: 1024px; height: 1408px; image-rendering: pixelated; border: 1px solid #26343b;
     border-radius: 4px; background: #161f24; display: block; }
   .panel { max-width: 380px; }
   .btn { margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 8px; background: #ffd23f;
@@ -44,7 +44,7 @@
 <div class="wrap">
   <div>
     <h2>Холст 1 — тело (тактический / аркадный хват)</h2>
-    <p>512×512 px: 8 столбцов × 8 строк по 64×64 px. Чистое пиксельное тело без вытянутых рук — руки и оружие игра рисует отдельно.</p>
+    <p>512×704 px: 8 столбцов × 11 строк по 64×64 px. Чистое пиксельное тело без вытянутых рук — руки и оружие игра рисует отдельно.</p>
     <div class="grid base-grid" style="margin-top:12px">
       <div class="col-labels" id="baseCols"></div>
       <div class="row-labels" id="baseRows"></div>
@@ -57,8 +57,11 @@
     <h2 style="margin-top:0">Как устроены листы</h2>
     <div class="legend">
       <b>Столбцы (кадры):</b> 0–1 стойка, 2–5 ходьба, 6–7 стрельба.<br>
-      <b>Строки (направления):</b> 0 →, 1 ↘, 2 ↓, 3 ↙, 4 ←, 5 ↖, 6 ↑, 7 ↗.<br>
-      <b>Холст 1:</b> 512×512 px, кадр 64×64 px.
+      <b>Строки 0–7:</b> направления 0 →, 1 ↘, 2 ↓, 3 ↙, 4 ←, 5 ↖, 6 ↑, 7 ↗.<br>
+      <b>Строка 8:</b> рывок/перекат — 4 пары кадров (→ ↓ ← ↑).<br>
+      <b>Строка 9:</b> смерть — 8 кадров (падение, лужа крови, красные глаза).<br>
+      <b>Строка 10:</b> кадры 0–3 нокдаун, кадры 4–7 подъём союзника.<br>
+      <b>Холст 1:</b> 512×704 px, кадр 64×64 px.
     </div>
     <div class="legend note">
       Файл сохраняйте в <code>assets/skins/survivor.png</code>.
@@ -66,7 +69,7 @@
   </div>
 </div>
 
-<canvas id="baseCv" width="512" height="512" style="display:none"></canvas>
+<canvas id="baseCv" width="512" height="704" style="display:none"></canvas>
 
 <script>
 "use strict";
@@ -89,7 +92,7 @@ const PAL = {
   white: '#fff3c4'
 };
 const COLS = ['Стойка 0', 'Стойка 1', 'Шаг 1', 'Шаг 2', 'Шаг 3', 'Шаг 4', 'Стрельба 0', 'Стрельба 1'];
-const ROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+const ROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Рывок', 'Смерть', 'Нокдаун / Подъём'];
 
 function px(g, x, y, w, h, col) {
   g.fillStyle = col;
@@ -212,16 +215,134 @@ function drawChar(g, dirIdx, frame) {
   g.restore();
 }
 
+// Строка 8: рывок / перекат (4 направления × 2 кадра)
+function drawDash(g, frame) {
+  const dir = Math.floor(frame / 2), ph = frame % 2;
+  const dirIdx = dir === 0 ? 0 : dir === 1 ? 2 : dir === 2 ? 4 : 6;
+  const faceLeft = dir === 2;
+  g.save();
+  g.translate(32, 62);
+  if (dir === 0 || dir === 2) g.rotate((ph ? 0.26 : 0.03) * (faceLeft ? -1 : 1));
+  if (dir === 1) g.scale(1, ph ? 0.78 : 0.86);
+  if (dir === 3) g.scale(1, ph ? 0.82 : 0.9);
+  g.translate(-32, -62);
+  drawChar(g, dirIdx, ph ? 2 : 4);
+  g.restore();
+  const streak = ph ? 10 : 6;
+  if (dir === 0) { for (let i = 0; i < 3; i++) px(g, 4, 30 + i * 9, streak - i * 2, 2, 'rgba(220,245,255,.5)'); }
+  else if (dir === 2) { for (let i = 0; i < 3; i++) px(g, 60 - streak + i * 2, 30 + i * 9, streak - i * 2, 2, 'rgba(220,245,255,.5)'); }
+  else if (dir === 1) { for (let i = 0; i < 3; i++) px(g, 20 + i * 10, 4, 2, streak - i * 2, 'rgba(220,245,255,.5)'); }
+  else { for (let i = 0; i < 3; i++) px(g, 20 + i * 10, 60 - streak + i * 2, 2, streak - i * 2, 'rgba(220,245,255,.5)'); }
+}
+
+// Строка 9: смерть Выжившего (8 кадров)
+function drawDeath(g, frame) {
+  const skin = frame >= 7 ? '#a9c27a' : PAL.skin;
+  const skinShade = frame >= 7 ? '#7f9a58' : PAL.skinShade;
+  if (frame >= 3) {
+    const rr = [10, 16, 22, 28, 34][Math.min(4, frame - 3)];
+    for (let i = -rr; i <= rr; i += 4) {
+      const hh = Math.round(Math.sqrt(Math.max(0, rr * rr - i * i)) * 0.4);
+      px(g, 32 + i, 52 - hh, 4, hh * 2, 'rgba(122,20,24,.85)');
+    }
+    px(g, 24, 49, 16, 3, '#5c0d11');
+  }
+  if (frame < 4) {
+    const ang = [0, 0.22, 0.5, 0.85][frame];
+    g.save();
+    g.translate(32, 60);
+    g.rotate(-ang);
+    g.translate(-32, -60);
+    drawChar(g, 2, frame === 0 ? 0 : 2);
+    if (frame >= 2) { px(g, 27, 30, 4, 3, '#7a1418'); px(g, 33, 36, 3, 2, '#7a1418'); }
+    g.restore();
+    return;
+  }
+  const y = 44;
+  px(g, 10, y + 12, 44, 4, 'rgba(0,0,0,.35)');
+  px(g, 31, y + 1, 9, 9, PAL.bodyShade); px(g, 33, y + 8, 8, 4, PAL.boot);
+  px(g, 36, y - 3, 8, 9, PAL.body); px(g, 38, y + 4, 7, 4, PAL.boot);
+  px(g, 18, y - 2, 18, 13, PAL.armor);
+  px(g, 20, y, 12, 9, PAL.body);
+  px(g, 18, y + 8, 18, 2, PAL.accent);
+  px(g, 13, y + 1, 6, 5, PAL.armor);
+  px(g, 35, y + 1, 6, 5, PAL.armor);
+  px(g, 13, y + 5, 5, 3, skin);
+  px(g, 36, y + 5, 5, 3, skin);
+  px(g, 7, y - 2, 12, 12, skin);
+  px(g, 7, y - 4, 12, 5, PAL.hair);
+  const eye = frame >= 6 ? '#ff2a2a' : PAL.dark;
+  px(g, 10, y + 2, 2, 2, eye);
+  px(g, 14, y + 2, 2, 2, eye);
+  px(g, 11, y + 7, 4, 1, skinShade);
+  if (frame >= 5) { px(g, 20, y + 3, 3, 2, '#7a1418'); px(g, 30, y + 6, 4, 2, '#7a1418'); }
+  if (frame >= 7) { px(g, 9, y + 2, 4, 2, '#ff2a2a'); px(g, 13, y + 2, 4, 2, '#ff2a2a'); }
+}
+
+// Строка 10, кадры 0–3: нокдаун в кооперативе
+function drawDowned(g, frame) {
+  const y = 42 + (frame % 2);
+  px(g, 12, y + 13, 34, 4, 'rgba(122,20,24,.5)');
+  px(g, 31, y + 3, 9, 9, PAL.bodyShade); px(g, 37, y + 9, 7, 4, PAL.boot);
+  px(g, 29, y + 1, 8, 9, PAL.body); px(g, 32, y + 8, 7, 4, PAL.boot);
+  px(g, 19, y + 2, 16, 12, PAL.armor);
+  px(g, 21, y + 4, 10, 8, PAL.body);
+  px(g, 19, y + 11, 16, 2, PAL.accent);
+  px(g, 11, y + 9, 9, 5, PAL.armor);
+  px(g, 9, y + 13, 9, 4, PAL.skinShade);
+  px(g, 24 + (frame % 2), y + 5, 7, 4, PAL.armor);
+  px(g, 27 + (frame % 2), y + 7, 3, 3, PAL.skin);
+  px(g, 13, y - 2, 12, 12, PAL.skin);
+  px(g, 13, y - 4, 12, 5, PAL.hair);
+  px(g, 16, y + 2, 2, 2, PAL.dark); px(g, 20, y + 2, 2, 2, PAL.dark);
+  px(g, 17, y + 7, 4, 1, PAL.skinShade);
+  if (frame % 2) px(g, 23, y + 3, 6, 1, PAL.bodyLight);
+}
+
+// Строка 10, кадры 4–7: подъём союзника
+function drawRevive(g, frame) {
+  const ph = frame - 4, bob = [0, 1, 0, -1][ph];
+  px(g, 12, 52, 32, 4, 'rgba(122,20,24,.45)');
+  px(g, 30, 48, 10, 8, PAL.bodyShade); px(g, 34, 53, 8, 4, PAL.boot);
+  px(g, 20, 47, 14, 10, PAL.armor);
+  px(g, 21, 48, 10, 7, PAL.body);
+  px(g, 20, 55, 14, 2, PAL.accent);
+  px(g, 14, 46, 8, 8, PAL.skin);
+  px(g, 14, 44, 8, 4, PAL.hair);
+  px(g, 16, 49, 2, 2, PAL.dark); px(g, 19, 49, 2, 2, PAL.dark);
+  px(g, 36, 30 + bob, 10, 11, PAL.bodyShade);
+  px(g, 39, 39 + bob, 9, 5, PAL.boot);
+  px(g, 28, 18 + bob, 15, 15, PAL.armor);
+  px(g, 30, 20 + bob, 10, 10, PAL.body);
+  px(g, 28, 30 + bob, 15, 2, PAL.accent);
+  const hx = 21 + (ph % 2), hy = 33 + (ph === 2 ? 1 : 0) + bob;
+  px(g, hx + 3, 28 + bob, 6, 6, PAL.armor);
+  px(g, hx, hy, 5, 5, PAL.skin);
+  px(g, hx - 1, hy + 4, 5, 3, PAL.white);
+  px(g, 23, 8 + bob, 12, 12, PAL.skin);
+  px(g, 23, 6 + bob, 12, 5, PAL.hair);
+  px(g, 26, 12 + bob, 2, 2, PAL.dark); px(g, 30, 12 + bob, 2, 2, PAL.dark);
+  px(g, 27, 17 + bob, 4, 1, PAL.skinShade);
+}
+
+function drawDownRevive(g, col) {
+  if (col < 4) drawDowned(g, col);
+  else drawRevive(g, col);
+}
+
 // Холст 1: чистое тело
 const baseCv = document.getElementById('baseCv');
-baseCv.width = 512; baseCv.height = 512;
+baseCv.width = 512; baseCv.height = 704;
 const bg = baseCv.getContext('2d');
 bg.imageSmoothingEnabled = false;
-for (let r = 0; r < 8; r++) {
+for (let r = 0; r < 11; r++) {
   for (let col = 0; col < 8; col++) {
     bg.save();
     bg.translate(col * 64, r * 64);
-    drawChar(bg, r, col);
+    if (r < 8) drawChar(bg, r, col);
+    else if (r === 8) drawDash(bg, col);
+    else if (r === 9) drawDeath(bg, col);
+    else drawDownRevive(bg, col);
     bg.restore();
   }
 }
@@ -260,7 +381,7 @@ function paintPreview(id, src, cols, rows, blockRows) {
   }
 }
 
-paintPreview('basePreview', baseCv, 8, 8, 0);
+paintPreview('basePreview', baseCv, 8, 11, 0);
 
 function fillCols(id) {
   const el = document.getElementById(id);

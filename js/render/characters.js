@@ -6,58 +6,54 @@ function isTwoHanded(w){
   if(w.kind==='nade'||w.kind==='nuke'||w.kind==='orbital')return false;
   return true;
 }
-function drawDude(c,sk,step,dir,o){const grip=(S.settings&&S.settings.gripStyle)||'tactical';const body=(window.SPRITES&&sk)?SPRITES.getSkin(sk.id):null;
-if(body){const dirIdx=((Math.round(dir/(Math.PI/4))%8)+8)%8;let col;
-if((o.muz||0)>0||(o.swing||0)>0)col=6+(Math.floor(wTime*16)%2);
-else if(o.moving)col=2+(Math.floor(step*1.4)%4);
-else col=Math.floor(wTime*2.5)%2;
-const bob=0,wy=o.water?3:0,sw=o.swing||0,side=o.swingSide||1,swAng=sw>0?(-1.15+easeOut(sw)*2.3)*side:0;
+function drawDude(c,sk,step,dir,o){const grip=(typeof S !== 'undefined' && S.settings && S.settings.gripStyle)||'tactical';const body=(window.SPRITES&&sk)?SPRITES.getSkin(sk.id):null;
+if(body){const rows=Math.max(8,Math.round(body.naturalHeight/64)),fw=body.naturalWidth/8,fh=body.naturalHeight/rows;
+const dirIdx=((Math.round(dir/(Math.PI/4))%8)+8)%8,cardIdx=((Math.round(dir/(Math.PI/2))%4)+4)%4;
+let col,row;const noGun=!!(o.dying||o.downed||o.reviving);
+const skillAnim=!!(o.shieldT>0||(o.dashCd!==undefined&&typeof st!=='undefined'&&typeof S!=='undefined'&&S.skill!=='dash'&&((st.dashCd||0)-o.dashCd)<0.25));
+if(rows>=11&&o.dying){row=9;col=Math.min(7,Math.floor((o.deathProg||0)*8));}
+else if(rows>=11&&o.downed){row=10;col=Math.floor(wTime*3.5)%4;}
+else if(rows>=11&&o.reviving){row=10;col=4+(Math.floor(wTime*5)%4);}
+else if(rows>=9&&o.dashing){row=8;col=cardIdx*2+(Math.floor(wTime*12)%2);}
+else{row=dirIdx;if((o.muz||0)>0||(o.swing||0)>0||skillAnim)col=6+(Math.floor(wTime*16)%2);else if(o.moving)col=2+(Math.floor(step*1.4)%4);else col=Math.floor(wTime*2.5)%2;}
+const wy=o.water?3:0,sw=o.swing||0,swSide=o.swingSide||1,swAng=sw>0?(-1.15+easeOut(sw)*2.3)*swSide:0;
 if(!o.water){c.fillStyle='rgba(12,26,12,.5)';c.beginPath();c.ellipse(0,13,11,5,0,0,TAU);c.fill();}
-const w=o.w,twoH=isTwoHanded(w),isMelee=!!w&&w.kind==='melee';
-const meleeReady=isMelee&&w.id!=='chainsaw'&&w.id!=='shield';
-const cell=body.naturalWidth/8;
+const w=o.w,twoH=isTwoHanded(w);
 const lookingUp=Math.sin(dir)<-0.35;
-const shoulderR=dirIdx>=5?5.5:3.5,shPx=Math.cos(dir+Math.PI/2)*shoulderR;
-const shoulderY=lookingUp?bob+wy-2:bob+wy+2,sideShift=lookingUp?8:3;
+const cx=0,cy=wy+2;
+const fx=Math.cos(dir),fy=Math.sin(dir);
+const side=(Math.sin(dir)<-0.35)?4.5:1.5;
+const rx=-fy*side,ry=fx*side;
+const dist=(grip==='arcade')?9:6.5;
+const hx=cx+fx*dist+rx,hy=cy+fy*dist+ry;
+const shX=cx+rx*1.4,shY=cy+ry*1.4;
 const gunLen=(o.w&&o.w.g&&o.w.g.len)||18;
 const foreX=Math.max(6,Math.min(18,gunLen*0.48));
-const perp=dir+Math.PI/2;
-const shX=Math.cos(perp)*5.5;
-const shY=(bob+wy+1)+Math.sin(perp)*2.5;
-const hDist=grip==='arcade'?10:7.5;
-const hx=Math.cos(dir)*hDist+shX*0.45;
-const hy=(bob+wy+1)+Math.sin(dir)*hDist+shY*0.2;
+const reloading=(o.rel||0)>0&&!!w&&w.kind!=='melee';
+const relTilt=reloading?(fx<0?-0.55:0.55):0;
 const drawWeapon=()=>{
 if(grip==='tactical'){
-  c.save();c.lineCap='round';c.strokeStyle='#1a1c20';c.lineWidth=7;c.beginPath();c.moveTo(shX,shY);c.lineTo(hx,hy);c.stroke();c.strokeStyle=sk.body;c.lineWidth=5;c.beginPath();c.moveTo(shX,shY);c.lineTo(hx,hy);c.stroke();c.fillStyle=sk.body;c.fillRect(Math.round(shX-2.5),Math.round(shY-2.5),5,5);c.restore();
-  if(w){const L=(w.g&&w.g.len)||20;
-    const glove=(x,y)=>{x=Math.round(x);y=Math.round(y);c.fillStyle='#1a1c20';c.fillRect(x-2,y-2,5,5);c.fillStyle=sk.skin;c.fillRect(x-1,y-1,3,3);};
-    const flash=()=>{if((o.muz||0)>0&&w.kind!=='nade'&&w.kind!=='melee'&&w.kind!=='beam'){const ml=L+4;c.save();c.globalCompositeOperation='lighter';c.fillStyle='#ffe9a0';c.beginPath();for(let i=0;i<10;i++){const a=i*TAU/10,r=i%2?3.5:10;c.lineTo(ml+Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.restore();}};
-    c.save();c.translate(hx,hy);c.rotate(dir+swAng*.55);if(Math.cos(dir)<0)c.scale(1,-1);
-    drawGun(c,w,o.rel||0,o.swing||0,side);flash();glove(0,0);if(twoH)glove(foreX,0);
-    c.restore();}
-  return;}
-c.save();c.translate(shPx+sideShift,shoulderY);c.rotate(dir+swAng*.55+((meleeReady&&!sw)?0.95:0));if(Math.cos(dir)<0)c.scale(1,-1);if(dirIdx===5||dirIdx===7)c.scale(0.86,1);
-if(w){const L=(w.g&&w.g.len)||20,forward=grip==='arcade'?(twoH?11:13):8;
-const gx=0,gy=2,fx=foreX,fy=1;
-const sleeve=(x1,y1,x2,y2)=>{c.lineCap='butt';c.strokeStyle='#1a1c20';c.lineWidth=5;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.strokeStyle=sk.body;c.lineWidth=3;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
-const glove=(x,y)=>{x=Math.round(x);y=Math.round(y);c.fillStyle='#1a1c20';c.fillRect(x-2,y-2,5,5);c.fillStyle=sk.skin;c.fillRect(x-1,y-1,3,3);};
-const flash=()=>{if((o.muz||0)>0&&w.kind!=='nade'&&w.kind!=='melee'&&w.kind!=='beam'){const ml=L+4;c.save();c.globalCompositeOperation='lighter';c.fillStyle='#ffe9a0';c.beginPath();for(let i=0;i<10;i++){const a=i*TAU/10,r=i%2?3.5:10;c.lineTo(ml+Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.restore();}};
-c.save();c.translate(forward,0);
-if(grip==='tactical'){sleeve(-forward,0,gx,gy);if(twoH)sleeve(-forward,0,fx,fy);}
-drawGun(c,w,o.rel||0,o.swing||0,side);
-flash();
-glove(gx,gy);if(twoH)glove(fx,fy);
-c.restore();}
-c.restore();};
-if(lookingUp)drawWeapon();
-const fw=cell,fh=cell;
+  c.save();c.lineCap='round';c.strokeStyle='#1a1c20';c.lineWidth=6;c.beginPath();c.moveTo(shX,shY);c.lineTo(hx,hy);c.stroke();c.strokeStyle=sk.body;c.lineWidth=4;c.beginPath();c.moveTo(shX,shY);c.lineTo(hx,hy);c.stroke();c.restore();
+}
+if(w){const L=(w.g&&w.g.len)||20;
+  const glove=(x,y)=>{x=Math.round(x);y=Math.round(y);c.fillStyle='#1a1c20';c.fillRect(x-2,y-2,5,5);c.fillStyle=sk.skin;c.fillRect(x-1,y-1,3,3);};
+  const flash=()=>{if((o.muz||0)>0&&w.kind!=='nade'&&w.kind!=='melee'&&w.kind!=='beam'){const ml=L+4;c.save();c.globalCompositeOperation='lighter';c.fillStyle='#ffe9a0';c.beginPath();for(let i=0;i<10;i++){const a=i*TAU/10,r=i%2?3.5:10;c.lineTo(ml+Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.restore();}};
+  c.save();c.translate(hx,hy);c.rotate(dir+swAng*0.55+relTilt);if(fx<0)c.scale(1,-1);
+  drawGun(c,w,o.rel||0,o.swing||0,side);flash();glove(0,2);
+  const rl=reloading?Math.sin((1-clamp(o.rel||0,0,1))*Math.PI):0;
+  if(twoH)glove(foreX-4*rl,1+5*rl);
+  c.restore();}
+return;};
+if(!noGun&&lookingUp)drawWeapon();
 const smooth=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
-c.drawImage(body,col*fw,dirIdx*fh,fw,fh,-23,-23+wy,46,46);
+const flashOn=(o.flash||0)>0;if(flashOn)c.filter='brightness(2.2)';
+if(o.water){c.save();c.beginPath();c.rect(-26,-32,52,37);c.clip();}
+c.drawImage(body,col*fw,row*fh,fw,fh,-23,-23+wy,46,46);
+if(o.water)c.restore();
+if(flashOn)c.filter='none';
 c.imageSmoothingEnabled=smooth;
-if(!lookingUp)drawWeapon();
+if(!noGun&&!lookingUp)drawWeapon();
 if(o.water){c.strokeStyle='rgba(174,214,241,.8)';c.lineWidth=1.5;c.beginPath();c.arc(0,wy+5,9.5,0,Math.PI);c.stroke();}
-if(o.flash>0){c.globalAlpha=Math.min(.85,o.flash*3);c.fillStyle='#fff';c.beginPath();c.ellipse(0,-2,10,16,0,0,TAU);c.fill();c.globalAlpha=1;}
 return;}
 const bob=Math.sin(step)*1.5,wy=o.water?3:0,sw=o.swing||0,side=o.swingSide||1;
 const swAng=sw>0?(-1.15+easeOut(sw)*2.3)*side:0,lunge=sw>0?Math.sin(sw*Math.PI)*5:0;
@@ -280,7 +276,9 @@ for(let i=0;i<6;i++){const a=wTime*2.2+i*TAU/6;ctx.beginPath();ctx.arc(Math.cos(
 ctx.restore();}
 if(p.inv>0&&Math.sin(wTime*30)>0)ctx.globalAlpha=.55;
 if(p.dashT>0)ctx.rotate(Math.sin(wTime*40)*.05);
-drawDude(ctx,sk,p.step,p.dir,{w,rel:ws[curW].rel>0?1-ws[curW].rel/((w.rel*st.rel)||1):0,swing:p.sw?clamp(p.sw.t/p.sw.dur,0,1):0,swingSide:p.sw?p.sw.side||1:1,muz:p.muz,water:p.inWater,flash:p.flash,moving:Math.hypot(p.vx||0,p.vy||0)>15});
+const pDying=(p===player&&mode==='dying'),pDeathProg=typeof deathT!=='undefined'?clamp(deathT/1.35,0,1):0;
+const pReviving=!p.downed&&!p.dead&&typeof NET!=='undefined'&&NET.active&&!!NET.remotePlayers&&Array.from(NET.remotePlayers.values()).some(rp=>rp.downed&&dist2(p.x,p.y,rp.x,rp.y)<56*56);
+drawDude(ctx,sk,p.step,p.dir,{w,rel:ws[curW].rel>0?1-ws[curW].rel/((w.rel*st.rel)||1):0,swing:p.sw?clamp(p.sw.t/p.sw.dur,0,1):0,swingSide:p.sw?p.sw.side||1:1,muz:p.muz,water:p.inWater,flash:p.flash,moving:Math.hypot(p.vx||0,p.vy||0)>15,dying:pDying,deathProg:pDeathProg,downed:!!p.downed,reviving:pReviving,dashing:(p.dashT||0)>0,shieldT:p.shieldT,dashCd:p.dashCd});
 ctx.globalAlpha=1;
 if(isRaidRun()&&raidFloor&&raidFloor.hostage&&raidFloor.hostage.rescued){
   const side=Math.cos(p.dir)<0?-1:1;
@@ -298,7 +296,8 @@ function drawAlly(rp){
   const sw=rp.sw?clamp(rp.sw.t/(rp.sw.dur||0.25),0,1):0;
   ctx.save();ctx.translate(rp.x,rp.y);
   if(rp.downed)ctx.globalAlpha=.65;
-  drawDude(ctx,sk,rp.step,rp.dir,{w,rel:0,swing:sw,swingSide:rp.sw?rp.sw.side||1:1,muz:rp.muz,water:rp.inWater,flash:rp.flash,moving:Math.hypot(rp.vx||0,rp.vy||0)>15});
+  const rpReviving=!rp.downed&&!rp.dead&&typeof NET!=='undefined'&&NET.active&&!!NET.remotePlayers&&Array.from(NET.remotePlayers.values()).some(r=>r!==rp&&r.downed&&dist2(rp.x,rp.y,r.x,r.y)<56*56);
+  drawDude(ctx,sk,rp.step,rp.dir,{w,rel:0,swing:sw,swingSide:rp.sw?rp.sw.side||1:1,muz:rp.muz,water:rp.inWater,flash:rp.flash,moving:Math.hypot(rp.vx||0,rp.vy||0)>15,dying:false,deathProg:0,downed:!!rp.downed,reviving:rpReviving,dashing:(rp.dashT||0)>0,shieldT:rp.shieldT,dashCd:rp.dashCd});
   ctx.globalAlpha=1;
   const name=String(rp.name||'Игрок').slice(0,20);
   const pct=clamp((rp.hp||0)/Math.max(1,rp.maxhp||1),0,1),bw=32;
