@@ -14,7 +14,7 @@ sl.el.classList.toggle('on',i===curW);sl.el.classList.toggle('zero',s.ammo<=0&&s
 sl.el.classList.toggle('nuke',(w.kind==='nuke'||w.kind==='orbital')&&s.rel>0);
 sl.rl.style.width=s.rel>0?clamp((1-s.rel/Math.max(1,w.kind==='nuke'?(w.rel||120):w.kind==='orbital'?(w.rel||35):(w.rel||0)*(st.rel||1)))*100,0,100)+'%':'0%';}
 const btn=$safe('btnDash'),sk=curSkill(),icon=btn.querySelector('span');if(icon)icon.textContent=sk.icon;
-if(S.skill==='anchor'){
+if(curSkill().id==='anchor'){
   const pct=!player.anchorUsed?1:(player.anchorT>0?clamp(player.anchorT/3,0,1):0);
   btn.style.setProperty('--p',String(pct));btn.classList.toggle('spent',!!player.anchorUsed&&player.anchorT<=0);
   btn.title=player.anchorT>0?'⏳ Якорь: '+player.anchorT.toFixed(1)+'с':(player.anchorUsed?'⏳ Якорь использован':'⏳ Якорь готов');
@@ -97,11 +97,7 @@ if(baseModeBtn){
   baseModeBtn.addEventListener('mouseenter',()=>{$safe('diffHint').textContent=BASE_HINT;});
   baseModeBtn.addEventListener('mouseleave',()=>{if(S.gameMode!=='base')$safe('diffHint').textContent=diffHintText();});
 }
-$safe('skillSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!SKILL_MAP[b.dataset.skill])return;
-const picked=SKILL_MAP[b.dataset.skill];
-if(!skillUnlocked(picked)){$safe('skillHint').textContent=skillHintText(picked);A.play('dry');return;}
-if(S.skill===picked.id)return;
-S.skill=picked.id;save();recalc();if(player&&S.skill!=='anchor')player.dashCd=Math.min(player.dashCd,st.dashCd);renderSkillUI();syncHUD();A.play('click');toast('Навык: '+curSkill().name,1.4);if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();});
+
 $safe('arsFilter').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;A.play('click');setArsenalFilter(b.dataset.f);});
 $safe('arsSearch').oninput=e=>{arsQuery=e.target.value.toLowerCase();$safe('btnArsClear').style.display=arsQuery.length>0?'':'none';renderArsenal();};
 $safe('btnArsClear').onclick=()=>{const input=$safe('arsSearch');input.value='';arsQuery='';$safe('btnArsClear').style.display='none';input.focus();A.play('click');renderArsenal();};

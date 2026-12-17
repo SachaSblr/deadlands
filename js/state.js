@@ -54,7 +54,7 @@ function bindActiveProfileData(){
   const admin=isAdminName(profName()),gear=S.profileGear[pid]||defGear();
   S.loadout=profileLoadout(gear.loadout,S.account,admin);
   S.skin=profileSkin(gear.skin,S.account,admin);
-  S.skill=profileSkill(gear.skill,S.account,admin);
+  S.skill=SMAP[S.skin]?.skill||'dash';
   S.favWeapons=Array.isArray(gear.favs)?gear.favs.slice():[];
   S.profileGear[pid]={loadout:S.loadout.slice(),skin:S.skin,skill:S.skill,favs:S.favWeapons.slice()};
   return S.account;}
@@ -132,10 +132,10 @@ if(d.build!==undefined&&d.build!==null){if(typeof d.build!=='object'||Array.isAr
 if(runInvalid){console.warn('SEC: невалидный снапшот забега — удаляю');removeRunKeys(S.pid);return false;}
 activeRunId=d.rid;seed=runSeed;recycleAllChunks();poiCells.clear();clearField();
 build={};if(d.build)for(const u of UPG){const v=Math.floor(Number(d.build[u.id])||0);if(v>0)build[u.id]=clamp(v,1,u.max);}
-const runSkill=SKILL_MAP[d.skill]||SKILL_MAP[S.skill];S.skill=runSkill&&skillUnlocked(runSkill)?runSkill.id:'dash';
+if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
+S.skill=SMAP[S.skin]?.skill||'dash';
 st={};recalc();
 const runLoadout=normalizeLoadout(d.loadout);
-if(d.skin&&SMAP[d.skin]&&skUnlocked(SMAP[d.skin]))S.skin=d.skin;
 const savedX=Number(d.p.x)||0,savedY=Number(d.p.y)||0;
 player=freshPlayer();player.x=savedX;player.y=savedY;player.dir=Number(d.p.dir)||0;
 player.secondLife=d.p.secondLife!==undefined?!!d.p.secondLife:(S.skin==='phoenix');

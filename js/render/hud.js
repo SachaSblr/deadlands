@@ -14,12 +14,12 @@ ctx.fillStyle=active?'rgba(92,54,4,.88)':'rgba(20,22,20,.78)';rr(ctx,lx,ly,lw,lh
 ctx.strokeStyle=active?'#ffd23f':'#697168';ctx.lineWidth=1.2;ctx.stroke();
 ctx.font='800 '+(8*s)+'px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle=active?'#ffd23f':'#8b9288';ctx.fillText('2-Я ЖИЗНЬ',lx+lw/2,ly+11*s);ctx.restore();}
 const dby=52*s,sk=curSkill();let dp,skLabel,barCol,labelCol;
-if(S.skill==='anchor'){const unused=!player.anchorUsed,active=player.anchorT>0;
+if(curSkill().id==='anchor'){const unused=!player.anchorUsed,active=player.anchorT>0;
   dp=unused?1:(active?clamp(player.anchorT/3,0,1):0);
   skLabel=active?'ЯКОРЬ '+player.anchorT.toFixed(1)+'с':(unused?'ЯКОРЬ 1 / 1':'ЯКОРЬ 0 / 1');
   barCol=unused||active?'#3fd6ff':'rgba(63,214,255,.25)';labelCol=unused||active?'#3fd6ff':'#56655d';
 }else{dp=1-clamp(player.dashCd/(st.dashCd||1),0,1);
-  skLabel=({dash:'РЫВОК',push:'ВОЛНА',blink:'ТЕЛЕПОРТ',dome:'КУПОЛ',emp:'ЭМИ'}[S.skill]||sk.name.toUpperCase());
+  skLabel=({dash:'РЫВОК',push:'ВОЛНА',blink:'ТЕЛЕПОРТ',dome:'КУПОЛ',emp:'ЭМИ'}[curSkill().id]||sk.name.toUpperCase());
   barCol=dp>=1?'#3fd6ff':'rgba(63,214,255,.45)';labelCol=dp>=1?'#3fd6ff':'#6c8167';}
 ctx.fillStyle='rgba(6,12,7,.9)';rr(ctx,bx,dby,bw,6*s,3*s);ctx.fill();
 ctx.fillStyle=barCol;rr(ctx,bx,dby,Math.max(3,bw*dp),6*s,3*s);ctx.fill();

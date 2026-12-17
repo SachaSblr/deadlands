@@ -306,7 +306,7 @@ if(keys.has(bindOf('left'))||keys.has('ArrowLeft'))dx--;if(keys.has(bindOf('righ
 if(mStick){dx=mStick.dx;dy=mStick.dy;}
 const l=Math.hypot(dx,dy);
 if(l>.1){player.ddx=dx/l;player.ddy=dy/l;}else{player.ddx=Math.cos(player.dir);player.ddy=Math.sin(player.dir);}
-if(S.skill==='push'){
+if(curSkill().id==='push'){
   player.dashCd=st.dashCd;
   if(st.flame&&(!isWater(player.x,player.y)||isIce(player.x,player.y)))pool(player.x,player.y,48,2.2,'fire');
   for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.3+i*.13,size:175,col:i%2?'#ffffff':'#ffb020',ph:0,rot:0,vr:0,z:0,vz:0});
@@ -317,7 +317,7 @@ if(S.skill==='push'){
   for(const s of eshots){if(s.dead||s.friendly)continue;if(dist2(player.x,player.y,s.x,s.y)>175*175)continue;s.dead=true;burst(s.x,s.y,'frost',6,140,.3,3,'#9be7ff');}
   return;
 }
-if(S.skill==='blink'){
+if(curSkill().id==='blink'){
   const fx=player.x,fy=player.y,tx=fx+player.ddx*185,ty=fy+player.ddy*185;
   let blocked=isWater(tx,ty)&&!isIce(tx,ty);
   if(!blocked)eachSolid(tx,ty,player.r,()=>{blocked=true;return true;});
@@ -330,13 +330,13 @@ if(S.skill==='blink'){
   if(st.flame&&(!isWater(tx,ty)||isIce(tx,ty)))pool(tx,ty,30,2.2,'fire');
   shake(.25);A.play('dash');return;
 }
-if(S.skill==='dome'){
+if(curSkill().id==='dome'){
   player.dashCd=st.dashCd;
   domes.push({x:player.x,y:player.y,r:105,life:3.5,max:3.5});
   for(let i=0;i<3;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.45+i*.16,size:105,col:i%2?'#ffffff':'#3fd6ff',ph:0,rot:0,vr:0,z:0,vz:0});
   LT(player.x,player.y,160,1,.4);A.play('shield');shake(.18);return;
 }
-if(S.skill==='emp'){
+if(curSkill().id==='emp'){
   player.dashCd=st.dashCd;
   for(let i=0;i<2;i++)P({type:'ring',x:player.x,y:player.y,vx:0,vy:0,life:.36+i*.2,size:210,col:i?'#ffffff':'#ffd23f',ph:0,rot:0,vr:0,z:0,vz:0});
   LT(player.x,player.y,230,1,.4);shake(.45);vib(30);flash(.12,'#ffd23f');A.play('tesla');
@@ -353,7 +353,7 @@ if(S.skill==='emp'){
   for(const s of eshots){if(s.dead||s.friendly)continue;if(dist2(player.x,player.y,s.x,s.y)>210*210)continue;s.dead=true;burst(s.x,s.y,'frost',6,140,.3,3,'#9be7ff');}
   return;
 }
-if(S.skill==='anchor'){
+if(curSkill().id==='anchor'){
   if(player.anchorUsed){A.play('dry');FL(player.x,player.y-26,'ЯКОРЬ ИСПОЛЬЗОВАН','#9be7ff');return;}
   player.anchorUsed=true;player.anchorT=3;A.play('spawnCyber');FL(player.x,player.y-28,'⏳ ЯКОРЬ АКТИВЕН (3с)','#3fd6ff',true);
   LT(player.x,player.y,100,.9,.35);burst(player.x,player.y,'frost',18,180,.7,4,'#3fd6ff');shake(.2);return;

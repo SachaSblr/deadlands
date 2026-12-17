@@ -69,11 +69,8 @@ box.innerHTML='<div class="pci-top"><span class="pci-name">'+u.i+' '+u.n+'</span
 box.classList.add('show');}
 
 const skillHintText=sk=>skillUnlocked(sk)?sk.icon+' '+sk.name+': '+sk.desc:'🔒 '+sk.name+' — '+sk.desc+' · Нужно: '+skillReqText(sk);
-function renderSkillUI(){const sk=curSkill(),seg=$safe('skillSeg');
-for(const b of seg.querySelectorAll('button')){const s=SKILL_MAP[b.dataset.skill],open=!!s&&skillUnlocked(s);
-b.classList.toggle('on',b.dataset.skill===S.skill);b.classList.toggle('locked',!open);
-const label=b.textContent.replace(/^🔒\s*/,'');b.textContent=(open?'':'🔒 ')+label;}
-$safe('skillHint').textContent=skillHintText(sk);
+function renderSkillUI(){const sk=curSkill(),hint=$safe('skillHint');
+if(hint)hint.textContent=skillHintText(sk);
 const icon=$safe('btnDash').querySelector('span');if(icon)icon.textContent=sk.icon;
 $safe('btnDash').title=sk.name+' — '+sk.desc;
 const desk=$safe('kDashName');if(desk)desk.textContent=sk.name.toLowerCase();
@@ -92,6 +89,7 @@ $safe('xpFill').style.width=clamp(a.xp/xpNeed(a.level)*100,0,100)+'%';$safe('xpT
 $safe('btnContinue').disabled=!hasRun;
 const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]),sk=curSkin(),la=$safe('loA'),lb=$safe('loB'),lc=$safe('loC'),ls=$safe('loSkin');
 la.querySelector('.ln2').textContent=wa.name;lb.querySelector('.ln2').textContent=wb.name;lc.querySelector('.ln2').textContent=wc.name;ls.querySelector('.ln2').textContent=sk.name;
+const csk=curSkill(),lsk=$safe('loSkill');if(lsk)lsk.textContent=csk.icon+' '+csk.name;
 gunIcon(la.querySelector('canvas'),wa,1.7);gunIcon(lb.querySelector('canvas'),wb,1.7);gunIcon(lc.querySelector('canvas'),wc,1.7);
 const sc=ls.querySelector('canvas'),scc=sc.getContext('2d');scc.setTransform(1,0,0,1,0,0);scc.clearRect(0,0,sc.width,sc.height);
 scc.save();scc.translate(sc.width/2,sc.height*.72);scc.scale(1.5,1.5);drawDude(scc,sk,.7,-.35,{w:wa,rel:0,muz:0,water:false,flash:0,victory:true});scc.restore();
@@ -149,10 +147,12 @@ function renderSkins(){$safe('skinGrid').innerHTML=SKINS.map(s=>{const un=skUnlo
     const bossP=s.boss?clamp(S.account.bosses/s.boss,0,1):1;
     const prog=Math.min(lvlP,killP,bossP)*100;
     const rq=req?'<div class="sq">'+req+(un?'':'<div class="rp"><i style="width:'+prog+'%"></i></div>')+'</div>':'';
-    return '<div class="skcard'+(sel?' sel':'')+(un?'':' locked')+'" data-s="'+s.id+'">'+(sel?'<span class="sbadge">ВЫБРАН</span>':'')+'<img class="skimg" alt="" src="'+skinPrevURL(s)+'"><div class="sn">'+s.name+'</div><div class="su">'+s.uni+'</div>'+(s.perk?'<div class="sk-perk">'+esc(s.perk)+'</div>':'')+rq+'</div>';}).join('');
+    const sks=SKILL_MAP[s.skill||'dash']||SKILL_MAP.dash;
+    const skLine='<div class="sk-skill'+((s.skill&&s.skill!=='dash')?' uniq':'')+'">'+sks.icon+' '+esc(sks.name)+'</div>';
+    return '<div class="skcard'+(sel?' sel':'')+(un?'':' locked')+'" data-s="'+s.id+'">'+(sel?'<span class="sbadge">ВЫБРАН</span>':'')+'<img class="skimg" alt="" src="'+skinPrevURL(s)+'"><div class="sn">'+s.name+'</div><div class="su">'+s.uni+'</div>'+skLine+(s.perk?'<div class="sk-perk">'+esc(s.perk)+'</div>':'')+rq+'</div>';}).join('');
 for(const el of $safe('skinGrid').children)el.onclick=()=>{const s=SMAP[el.dataset.s];
 if(!skUnlocked(s)){toast('🔒 Нужно: '+reqText(s));A.play('dry');return;}
-S.skin=s.id;save();A.play('up');toast('Персонаж: '+s.name);renderSkins();renderHub();if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();};}
+S.skin=s.id;S.skill=s.skill||'dash';save();A.play('up');toast('Персонаж: '+s.name+' · '+curSkill().icon+' '+curSkill().name);renderSkins();renderHub();if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();};}
 let bestiarySub='summary',bestiaryArm=0,bestiaryTimer=null;
 const BESTIARY_VARIANTS={walker:[null,'pipe','gun'],runner:[null,'pipe','gun'],hound:[null,'bomb'],brute:[null,'riot'],cryo:[null,'shard'],thrower:[null,'holding']},
 BESTIARY_VARIANT_LABELS={walker:['Без оружия','Ржавая труба','Пистолет'],runner:['Без оружия','Ржавая труба','Пистолет'],hound:['Обычная','С бомбой'],brute:['Обычный','В броне с дубиной'],cryo:['Обычный','С ледяным копьём'],thrower:['Пустые руки','С зомби в руках']},

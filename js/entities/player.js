@@ -8,7 +8,7 @@ function allLivingPlayers(){
   }
   return out;
 }
-const SKIN_THEME={survivor:'tac',stalker:'rad',marine:'heavy',doom:'tac',ronin:'cyber',ghost:'tac',void:'void',paladin:'holy',cryohunter:'storm',inferno:'fire',chrono:'cyber',novaavatar:'holy',isotope:'rad',archon:'storm',reaper:'void',phoenix:'fire',valkyrie:'holy',silver:'tac',madmax:'rad',witcher:'void',sarah:'heavy',gigachad:'heavy',hunk:'tac',malenia:'fire',neo:'cyber',isaac:'cyber',doomguy:'fire',guts:'void',freeman:'rad',vergil:'storm'};
+const SKIN_THEME={survivor:'tac',stalker:'rad',marine:'heavy',doom:'tac',ronin:'cyber',ghost:'tac',void:'void',hulk:'heavy',paladin:'holy',cryohunter:'storm',inferno:'fire',chrono:'cyber',novaavatar:'holy',isotope:'rad',archon:'storm',reaper:'void',phoenix:'fire',valkyrie:'holy',silver:'tac',madmax:'rad',witcher:'void',sarah:'heavy',gigachad:'heavy',hunk:'tac',malenia:'fire',neo:'cyber',isaac:'cyber',doomguy:'fire',guts:'void',freeman:'rad',vergil:'storm'};
 const capTheme=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function skinTheme(id){return SKIN_THEME[id]||'tac';}
 function recalc(){const g=id=>build[id]||0;
@@ -19,7 +19,7 @@ speed:Math.max(.1,1+.1*g('speed')-.12*g('heavy_armor')+.2*g('adrenaline')+.35*g(
 maxHp:Math.max(1,100+25*g('hp')+60*g('heavy_armor')-25*g('adrenaline')-30*g('blood_pact')+180*g('juggernaut')),
 mag:(1+.4*g('mag'))*Math.pow(.7,g('overcharge'))*(g('gun_baron')?2:1),
 rel:Math.pow(.78,g('reload'))*(g('gun_baron')?1.6:1),
-dashCd:(SKILL_MAP[S.skill]?.cd||1.5)*Math.pow(.72,g('dash'))*Math.pow(.75,g('adrenaline'))*(g('juggernaut')?1.5:1)*(S.skin==='void'?.85:1),
+dashCd:(curSkill().cd||1.5)*Math.pow(.72,g('dash'))*Math.pow(.75,g('adrenaline'))*(g('juggernaut')?1.5:1)*(S.skin==='void'?.85:1),
 magnet:70*(1+g('magnet')),crit:.08+.12*g('crit'),critMul:2.2,pierce:g('pierce')+g('heavy_barrel'),
 regen:berserk?0:.8*g('regen'),
 dr:Math.pow(.85,g('dr'))*Math.pow(.88,g('heavy_armor'))*Math.pow(.55,g('juggernaut'))*(berserk?1.4:1),

@@ -1,5 +1,5 @@
 "use strict";
-const NEW_SKIN_IDS={valkyrie:1,silver:1,madmax:1,witcher:1,sarah:1,gigachad:1,hunk:1,malenia:1,neo:1,isaac:1,doomguy:1,guts:1,freeman:1,vergil:1};
+const NEW_SKIN_IDS={valkyrie:1,silver:1,madmax:1,witcher:1,sarah:1,gigachad:1,hunk:1,malenia:1,neo:1,isaac:1,doomguy:1,guts:1,freeman:1,vergil:1,hulk:1};
 function isTwoHanded(w){
   if(!w)return false;
   const id=w.id;
@@ -11,7 +11,7 @@ function drawDude(c,sk,step,dir,o){const grip=(typeof S !== 'undefined' && S.set
 if(body){const rows=Math.max(8,Math.round(body.naturalHeight/64)),fw=body.naturalWidth/8,fh=body.naturalHeight/rows;
 const dirIdx=((Math.round(dir/(Math.PI/4))%8)+8)%8,cardIdx=((Math.round(dir/(Math.PI/2))%4)+4)%4;
 let col,row;const noGun=!!(o.dying||o.downed||o.reviving||(o.victory&&rows>=12));
-const skillAnim=!!(o.shieldT>0||(o.dashCd!==undefined&&typeof st!=='undefined'&&typeof S!=='undefined'&&S.skill!=='dash'&&((st.dashCd||0)-o.dashCd)<0.25));
+const skillAnim=!!(o.shieldT>0||(o.dashCd!==undefined&&typeof st!=='undefined'&&typeof S!=='undefined'&&curSkill().id!=='dash'&&((st.dashCd||0)-o.dashCd)<0.25));
 if(rows>=11&&o.dying){row=9;col=Math.min(7,Math.floor((o.deathProg||0)*8));}
 else if(rows>=11&&o.downed){row=10;col=Math.floor(wTime*3.5)%4;}
 else if(rows>=11&&o.reviving){row=10;col=4+(Math.floor(wTime*4)%4);}
