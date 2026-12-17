@@ -1,5 +1,92 @@
 "use strict";
 
+const chunkGroundPool=[];
+const chunkLayerPool=[];
+function getGroundCanvas(){
+  const c=chunkGroundPool.pop();
+  if(c){if(c.width!==256)c.width=256;if(c.height!==256)c.height=256;return c;}
+  const n=document.createElement('canvas');n.width=256;n.height=256;return n;
+}
+function getLayerCanvas(px){
+  const c=chunkLayerPool.pop();
+  if(c){if(c.width!==px)c.width=px;if(c.height!==px)c.height=px;return c;}
+  const n=document.createElement('canvas');n.width=px;n.height=px;return n;
+}
+let chunkBudgetMs = 0;
+// SEC/PERF: жёсткий лимит объектов на чанк — защита от раздувания памяти на «плохих» сидах
+const MAX_CHUNK_OBJS = 60;
+const _gridH = new Float32Array(4096);
+const _gridBridge = new Uint8Array(4096);
+const _gridPath = new Uint8Array(4096);
+function tryChunkAt(cx,cy){
+  const key=cx+','+cy;
+  const cached=chunks.get(key);
+  if(cached)return cached;
+  if(chunkBudgetMs<=0)return null;
+  const t0=performance.now();
+  // SEC: снапшот глобальных гридов — при превышении бюджета восстанавливаем, чтобы не портить соседние чанки
+  const hSnap=_gridH.slice(),bSnap=_gridBridge.slice(),pSnap=_gridPath.slice();
+  const made=chunkAt(cx,cy);
+  const dt=performance.now()-t0,heavy=dt>16;
+  if(made&&heavy){_gridH.set(hSnap);_gridBridge.set(bSnap);_gridPath.set(pSnap);made.heavy=true;}
+  chunkBudgetMs-=dt;
+  return made;
+}
+function recycleAllChunks(){
+  for(const v of chunks.values())recycleChunkCanvas(v);
+  chunks.clear();
+}
+function recycleChunkCanvas(v){
+  if(!v)return;
+  if(v.g){if(chunkGroundPool.length<45)chunkGroundPool.push(v.g);v.g=null;}
+  for(const k of ['_s','_c']){
+    const cv2=v[k];
+    if(cv2){if(chunkLayerPool.length<90)chunkLayerPool.push(cv2);v[k]=null;}
+  }
+}
+function invalidateBakedChunks(){
+  if(typeof chunks==='undefined'||!chunks)return;
+  chunkLayerPool.length=0;
+  for(const c of chunks.values()){
+    if(!c)continue;
+    c._s=null;
+    c._c=null;
+    c._bakeScale=null;
+    if(c.objs)for(const o of c.objs){o.isBaked=false;o.isBakedTop=false;}
+    c.dirty=true;
+  }
+}
+function treeLeafBlobs(size,rng,style){
+  const blobs=[{dx:0,dy:0,r:size*.62}];
+  for(let j=0;j<4;j++){const ba=rng()*TAU,bd=size*(.18+rng()*.22),r=size*(.46+rng()*.2);blobs.push({dx:Math.cos(ba)*bd,dy:Math.sin(ba)*bd,r});}
+  return blobs;
+}
+function prewarmChunk(){
+  if(chunkBudgetMs<=0||!player||!chunks||typeof isRaidRun==='function'&&isRaidRun())return;
+  const pcx=Math.floor(player.x/CH),pcy=Math.floor(player.y/CH),vx=player.vx||0,vy=player.vy||0,sp=Math.hypot(vx,vy);
+  // PERF: chunk prewarm ahead of movement direction (avoid streaming hitches).
+  if(sp<10)return;
+  const ux=sp>30?vx/sp:0,uy=sp>30?vy/sp:0,cand=[];
+  if(sp>30){
+    for(const step of[1,2,3,4])for(const side of[-1,0,1]){
+      cand.push([pcx+Math.round(ux*step-uy*side*step*.7),pcy+Math.round(uy*step+ux*side*step*.7)]);
+    }
+  }else{
+    for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])cand.push([pcx+dx,pcy+dy]);
+  }
+  const seen=new Set();
+  let made=0;
+  for(const[cx,cy]of cand){
+    if(chunkBudgetMs<=1||made>=2)break;
+    const k=cx+','+cy;
+    if(seen.has(k))continue;
+    seen.add(k);
+    if(chunks.has(k))continue;
+    const c=tryChunkAt(cx,cy);
+    if(c){made++; if(c.dirty&&typeof bakeChunk==='function'){bakeChunk(c);c.dirty=false;}}
+  }
+}
+
 const CH=512;
 const BIO={snow:{c:['#dce8f0','#d8e4ed','#e1eaf2','#d5e2eb'],s:'#b0c4d4',d:'#ffffff'},taiga:{c:['#2f5c33','#336137','#2b5730','#36653a'],s:'#26492a',d:'#3a6e3e'},meadow:{c:['#3e7a36','#417f39','#3a7433','#44823c'],s:'#356b2e',d:'#4a8a3e'},swamp:{c:['#3c5a3b','#41603f','#38553a','#456544'],s:'#2f4a30',d:'#4a6e48'},autumn:{c:['#6f6c33','#75713a','#6a6630','#7a7440'],s:'#5c582a',d:'#847c42'},savanna:{c:['#8c8238','#968b3e','#827832','#9e9244'],s:'#6e662a',d:'#b0a252'},desert:{c:['#dcc06f','#dfc373','#d9bd6b','#ddc271'],s:'#c2a158',d:'#f0d99a'}};
 function heightCore(x,y,bi){
@@ -305,5 +392,5 @@ cracks.push([{x:Math.cos(an)*d0,y:Math.sin(an)*d0},{x:Math.cos(an+bend)*dm,y:Mat
 for(let i=0;i<16;i++){const an=rand(TAU),d=dry(an,r*rand(.45,.95));bits.push({x:Math.cos(an)*d,y:Math.sin(an)*d,sz:rand(1.8,4.5),dark:Math.random()<.55});}
 scorches.push({x,y,r:r*.52,life:24,fade:8,age:0,ph:rand(TAU),poly,cracks,bits,rimCol,pitCol});if(scorches.length>70)scorches.shift();}
 
-// SEC: none (map.js — клиентская генерация чанков).
+// SEC: none (world/chunks.js — клиентская генерация чанков).
 // SEC-SERVER: не применимо; лимит объектов и восстановление гридов — клиентская устойчивость, не античит.

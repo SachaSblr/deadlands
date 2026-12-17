@@ -22,10 +22,10 @@
   .col-labels span { font-size: 11px; line-height: 1.15; text-align: center; color: #9fb3bd;
     display: flex; align-items: center; justify-content: center; padding: 0 4px; }
   .row-labels { display: grid; width: 56px; }
-  .base-grid .row-labels { width: 64px; grid-template-rows: repeat(11, 128px); }
+  .base-grid .row-labels { width: 64px; grid-template-rows: repeat(12, 128px); }
   .row-labels span { font-size: 12px; color: #9fb3bd; display: flex; align-items: center;
     justify-content: flex-end; padding-right: 6px; }
-  #basePreview { width: 1024px; height: 1408px; image-rendering: pixelated; border: 1px solid #26343b;
+  #basePreview { width: 1024px; height: 1536px; image-rendering: pixelated; border: 1px solid #26343b;
     border-radius: 4px; background: #161f24; display: block; }
   .panel { max-width: 380px; }
   .btn { margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 8px; background: #ffd23f;
@@ -44,7 +44,7 @@
 <div class="wrap">
   <div>
     <h2>Холст 1 — тело (тактический / аркадный хват)</h2>
-    <p>512×704 px: 8 столбцов × 11 строк по 64×64 px. Чистое пиксельное тело без вытянутых рук — руки и оружие игра рисует отдельно.</p>
+    <p>512×768 px: 8 столбцов × 12 строк по 64×64 px. Чистое пиксельное тело без вытянутых рук — руки и оружие игра рисует отдельно.</p>
     <div class="grid base-grid" style="margin-top:12px">
       <div class="col-labels" id="baseCols"></div>
       <div class="row-labels" id="baseRows"></div>
@@ -61,7 +61,8 @@
       <b>Строка 8:</b> рывок/перекат — 4 пары кадров (→ ↓ ← ↑).<br>
       <b>Строка 9:</b> смерть — 8 кадров (падение, лужа крови, красные глаза).<br>
       <b>Строка 10:</b> кадры 0–3 нокдаун, кадры 4–7 подъём союзника.<br>
-      <b>Холст 1:</b> 512×704 px, кадр 64×64 px.
+      <b>Строка 11:</b> победа — 8 кадров (вскидывание рук, прыжок, фирменная стойка), без оружия.<br>
+      <b>Холст 1:</b> 512×768 px, кадр 64×64 px.
     </div>
     <div class="legend note">
       Файл сохраняйте в <code>assets/skins/survivor.png</code>.
@@ -69,7 +70,7 @@
   </div>
 </div>
 
-<canvas id="baseCv" width="512" height="704" style="display:none"></canvas>
+<canvas id="baseCv" width="512" height="768" style="display:none"></canvas>
 
 <script>
 "use strict";
@@ -92,7 +93,7 @@ const PAL = {
   white: '#fff3c4'
 };
 const COLS = ['Стойка 0', 'Стойка 1', 'Шаг 1', 'Шаг 2', 'Шаг 3', 'Шаг 4', 'Стрельба 0', 'Стрельба 1'];
-const ROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Рывок', 'Смерть', 'Нокдаун / Подъём'];
+const ROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗', 'Рывок', 'Смерть', 'Нокдаун / Подъём', 'Победа'];
 
 function px(g, x, y, w, h, col) {
   g.fillStyle = col;
@@ -330,19 +331,77 @@ function drawDownRevive(g, col) {
   else drawRevive(g, col);
 }
 
+// Строка 11: победа — 8 кадров (вскидывание рук, прыжок, фирменная стойка)
+function drawVictory(g, frame) {
+  const up = [2, 4, 1, -2, -4, -2, 0, 1][frame];
+  const arm = [0.1, 0.3, 0.55, 0.8, 1, 1, 0.92, 0.75][frame];
+  const lift = [0, 0, 0, 2, 4, 2, 0, 0][frame];
+  const shw = 30 - lift * 2;
+  px(g, Math.round(32 - shw / 2), 56, shw, 4, 'rgba(0,0,0,.35)');
+
+  const ty = 19 + up, hy = 6 + up;
+  // Ноги
+  const legTop = 35 + up, foot = 54 - lift, legH = Math.max(4, foot - legTop);
+  px(g, 23, legTop, 8, legH, PAL.body);
+  px(g, 23, foot - 5, 8, 5, PAL.boot);
+  px(g, 33, legTop, 8, legH, PAL.bodyShade);
+  px(g, 33, foot - 5, 8, 5, PAL.boot);
+  if (up >= 2) { px(g, 20, legTop + 4, 4, 4, PAL.armor); px(g, 40, legTop + 4, 4, 4, PAL.armor); }
+  // Торс
+  px(g, 22, ty, 20, 16, PAL.armor);
+  px(g, 25, ty + 2, 14, 11, PAL.body);
+  px(g, 22, ty + 13, 20, 3, PAL.accent);
+  px(g, 27, ty + 3, 2, 7, PAL.bodyLight);
+  px(g, 24, ty, 3, 10, PAL.armorDark);
+  px(g, 37, ty, 3, 10, PAL.armorDark);
+  // Голова
+  px(g, 26, hy, 12, 12, PAL.skin);
+  px(g, 26, hy - 2, 12, 4, PAL.hair);
+  px(g, 24, hy, 3, 8, PAL.hair);
+  px(g, 37, hy, 3, 8, PAL.hair);
+  px(g, 28, hy + 2, 8, 2, PAL.hairLight);
+  px(g, 29, hy + 5, 2, 2, PAL.dark);
+  px(g, 34, hy + 5, 2, 2, PAL.dark);
+  px(g, 30, hy + 9, 4, 1, PAL.skinShade);
+  px(g, 24, ty - 1, 16, 2, PAL.accent);
+  // Руки вверх
+  const shLX = 22, shLY = ty + 4, shRX = 42, shRY = ty + 4;
+  const lhx = Math.round(18 - 5 * arm), lhy = Math.round(30 + up - 23 * arm);
+  const rhx = Math.round(46 + 5 * arm), rhy = lhy;
+  const armLine = (x0, y0, x1, y1, col) => {
+    for (let i = 0; i <= 4; i++) {
+      const t = i / 4;
+      px(g, Math.round(x0 + (x1 - x0) * t) - 2, Math.round(y0 + (y1 - y0) * t) - 2, 5, 5, col);
+    }
+  };
+  armLine(shLX, shLY, lhx, lhy, PAL.armor);
+  armLine(shRX, shRY, rhx, rhy, PAL.armor);
+  px(g, lhx - 2, lhy - 2, 5, 5, PAL.skin);
+  px(g, rhx - 2, rhy - 2, 5, 5, PAL.skin);
+  px(g, lhx - 2, lhy + 1, 5, 2, PAL.skinShade);
+  px(g, rhx - 2, rhy + 1, 5, 2, PAL.skinShade);
+  // Искры победы
+  if (frame >= 3) {
+    const sp = [[8, 16], [54, 12], [6, 34], [56, 30], [32, 2]][frame % 5];
+    px(g, sp[0], sp[1], 2, 2, PAL.white);
+    px(g, 62 - sp[0], sp[1] + 8, 2, 2, PAL.accent);
+  }
+}
+
 // Холст 1: чистое тело
 const baseCv = document.getElementById('baseCv');
-baseCv.width = 512; baseCv.height = 704;
+baseCv.width = 512; baseCv.height = 768;
 const bg = baseCv.getContext('2d');
 bg.imageSmoothingEnabled = false;
-for (let r = 0; r < 11; r++) {
+for (let r = 0; r < 12; r++) {
   for (let col = 0; col < 8; col++) {
     bg.save();
     bg.translate(col * 64, r * 64);
     if (r < 8) drawChar(bg, r, col);
     else if (r === 8) drawDash(bg, col);
     else if (r === 9) drawDeath(bg, col);
-    else drawDownRevive(bg, col);
+    else if (r === 10) drawDownRevive(bg, col);
+    else drawVictory(bg, col);
     bg.restore();
   }
 }
@@ -381,7 +440,7 @@ function paintPreview(id, src, cols, rows, blockRows) {
   }
 }
 
-paintPreview('basePreview', baseCv, 8, 11, 0);
+paintPreview('basePreview', baseCv, 8, 12, 0);
 
 function fillCols(id) {
   const el = document.getElementById(id);
