@@ -51,9 +51,11 @@
 </div>
 <div class="hubbody">
 <div class="tab on" id="tab-play">
-<button class="btn pri" id="btnNew">▶ В БОЙ</button>
-<button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
-<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival">🌲 Открытый мир</button><button data-m="raid">🏢 Штурм здания</button><button data-m="base">🏕 База</button></div>
+<div class="play-grid">
+<div class="play-col play-left">
+<div class="sect">Режим игры</div>
+<div class="seg" id="modeSeg" style="margin-top:0"><button class="on" data-m="survival"><span class="mi">🌲</span><span class="mn">Открытый мир</span></button><button data-m="raid"><span class="mi">🏢</span><span class="mn">Штурм здания</span></button><button data-m="base"><span class="mi">🏕</span><span class="mn">База</span></button></div>
+<div class="sh" id="diffHint"></div>
 <div class="seg" id="coopSeg"><button class="on" data-coop="solo">👤 Одиночная</button><button data-coop="coop">👥 Кооператив</button></div>
 <div id="coopPanel" style="display:none">
   <div id="coopSetup">
@@ -76,20 +78,28 @@
     <button class="btn warn" id="btnLeaveRoom" style="display:none">✖ Выйти из комнаты</button>
   </div>
 </div>
+<div class="sect">Сложность</div>
 <div class="seg" id="diffSeg"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
-<div class="sh" id="diffHint"></div>
-<div class="sect">Снаряжение забега</div>
-<div class="loRow">
+<div class="play-actions">
+<button class="btn pri" id="btnNew">▶ В БОЙ</button>
+<button class="btn" id="btnContinue" disabled>⏵ Продолжить забег</button>
+</div>
+</div>
+<div class="play-col play-right">
+<div class="loCard loHero" id="loSkin"><span class="edit">✎</span><canvas width="88" height="88"></canvas><div class="heroInfo"><div class="lt">Персонаж</div><div class="ln2">—</div><div class="ln3" id="loSkill">—</div></div></div>
+<div class="sect">Боевая выкладка</div>
+<div class="loWeapons">
 <div class="loCard" id="loA"><span class="edit">✎</span><div class="lt">Слот 1</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
 <div class="loCard" id="loB"><span class="edit">✎</span><div class="lt">Слот 2</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
 <div class="loCard" id="loC"><span class="edit">✎</span><div class="lt">Слот 3 · Допсредства</div><canvas width="110" height="34"></canvas><div class="ln2">—</div></div>
-<div class="loCard" id="loSkin"><span class="edit">✎</span><div class="lt">Персонаж</div><canvas width="70" height="60"></canvas><div class="ln2">—</div><div class="ln3" id="loSkill">—</div></div>
 </div>
 <div class="sh" id="skillHint"></div>
 <div class="keys" id="kDesk"><div><kbd>WASD</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>SHIFT</kbd><span id="kDashName">навык</span></div><div><kbd>R</kbd>перезарядка</div><div><kbd>1–3 / Q</kbd>оружие</div><div><kbd>ESC</kbd>пауза</div></div>
 <div class="keys" id="kTouch" style="display:none"><div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd id="kTouchDashIcon">⚡</kbd><span id="kTouchDashName">навык</span></div><div><kbd>⟳</kbd>перезарядка</div></div>
 <div class="tip" id="menuTip"></div>
 <button class="btn btnReplayTut" id="btnReplayTutMenu">🎓 Пройти обучение заново</button>
+</div>
+</div>
 </div>
 <div class="tab" id="tab-arsenal">
 <div class="arsTop"><div class="slotChip" id="arsASlot" style="cursor:pointer"><span class="sk">СЛОТ 1</span><b id="arsA">—</b></div><div class="slotChip" id="arsBSlot" style="cursor:pointer"><span class="sk">СЛОТ 2</span><b id="arsB">—</b></div><div class="slotChip" id="arsCSlot" style="cursor:pointer"><span class="sk">СЛОТ 3</span><b id="arsC">—</b></div></div>
@@ -158,25 +168,52 @@
 </div>
 </div>
 <div class="tab" id="tab-settings">
+<div class="set-grid">
+<div class="set-col">
+<div class="set-card">
+<div class="set-card-title">🔊 ЗВУК И ОТКЛИК</div>
 <div class="sr"><div><div class="sl">Звук</div><div class="sd">Музыка, эффекты, атмосфера</div></div><label class="tg"><input type="checkbox" id="tglSound"><span class="tr"></span></label></div>
-<div class="sr"><div class="sl">Громкость</div><div style="display:flex;align-items:center;gap:8px"><input type="range" id="volRange" min="0" max="100"><span class="vv" id="volVal">80%</span></div></div>
-<div class="sr"><div class="sl">Тряска камеры</div><label class="tg"><input type="checkbox" id="tglShake"><span class="tr"></span></label></div>
-<div class="sr"><div><div class="sl">📳 Вибрация</div><div class="sd">Отклик на мобильных устройствах</div></div><label class="tg"><input type="checkbox" id="tglVib"><span class="tr"></span></label></div>
-<div class="sr"><div class="sl">Числа урона</div><label class="tg"><input type="checkbox" id="tglDmg"><span class="tr"></span></label></div>
-<div class="setsec">Управление</div>
-<div class="sr" style="border:none"><div><div class="sl">Клавиши на ПК</div><div class="sd">Нажмите действие, затем новую клавишу · Esc — отмена</div></div></div>
-<div class="bindgrid" id="bindList"></div>
-<div class="btnrow"><button class="btn sm" id="btnResetBinds">↺ Сбросить клавиши</button><button class="btn sm" id="btnTouchEdit">📱 Настроить кнопки на экране</button></div>
-<div class="sr" style="border:none"><div><div class="sl">Темп игры</div><div class="sd">Спокойный темп — рекорды не идут в онлайн-топ</div></div></div>
-<div class="seg" id="spdSeg"><button data-s="0.85">Спокойный</button><button data-s="1">Обычный</button><button data-s="1.2">Быстрый</button></div>
+<div class="sr" id="volRow"><div class="sl">Громкость</div><div style="display:flex;align-items:center;gap:8px"><input type="range" id="volRange" min="0" max="100"><span class="vv" id="volVal">80%</span></div></div>
+<div class="sr touch-only"><div><div class="sl">📳 Вибрация</div><div class="sd">Отклик на мобильных устройствах</div></div><label class="tg"><input type="checkbox" id="tglVib"><span class="tr"></span></label></div>
+</div>
+<div class="set-card">
+<div class="set-card-title">🖥 ГРАФИКА И ВИЗУАЛ</div>
 <div class="sr" style="border:none"><div><div class="sl">Качество графики</div><div class="sd">Частицы, свет, чёткость</div></div></div>
 <div class="seg" id="qualSeg"><button data-q="low">Низкое</button><button data-q="med">Среднее</button><button data-q="high">Высокое</button></div>
 <div class="sr" style="border:none"><div><div class="sl">Хват оружия</div><div class="sd">Стиль отображения рук и оружия персонажа</div></div></div>
 <div class="seg" id="gripSeg"><button data-g="tactical">Тактический</button><button data-g="arcade">Аркадный</button></div>
+<div class="sr"><div class="sl">Тряска камеры</div><label class="tg"><input type="checkbox" id="tglShake"><span class="tr"></span></label></div>
+<div class="sr"><div class="sl">Числа урона</div><label class="tg"><input type="checkbox" id="tglDmg"><span class="tr"></span></label></div>
+</div>
+</div>
+<div class="set-col">
+<div class="set-card">
+<div class="set-card-title">🎮 УПРАВЛЕНИЕ</div>
+<div id="pcControlsBlock" class="pc-only">
+<div class="sr" style="border:none"><div><div class="sl">Клавиши на ПК</div><div class="sd">Нажмите действие, затем новую клавишу · Esc — отмена</div></div></div>
+<div class="bindgrid" id="bindList"></div>
+<div class="btnrow"><button class="btn sm" id="btnResetBinds">↺ Сбросить клавиши</button></div>
+</div>
+<div id="touchControlsBlock" class="touch-only">
+<div class="sr" style="border:none"><div><div class="sl">Кнопки на экране</div><div class="sd">Перемещайте и масштабируйте сенсорные кнопки под себя</div></div></div>
+<button class="btn touch-edit-btn" id="btnTouchEdit">📱 Настроить кнопки на экране</button>
+</div>
+<button class="set-more" id="btnShowAllControls" type="button">Показать все настройки управления</button>
+</div>
+<div class="set-card">
+<div class="set-card-title">⚙ ИГРОВОЙ ПРОЦЕСС И ПРОФИЛЬ</div>
+<div class="sr" style="border:none"><div><div class="sl">Темп игры</div><div class="sd">Спокойный темп — рекорды не идут в онлайн-топ</div></div></div>
+<div class="seg" id="spdSeg"><button data-s="0.85">Спокойный</button><button data-s="1">Обычный</button><button data-s="1.2">Быстрый</button></div>
 <div class="sr" style="border:none"><div><div class="sl">Сложность</div><div class="sd">Для нового забега</div></div></div>
 <div class="seg" id="diffSeg2"><button data-d="easy">Лёгкая</button><button data-d="normal">Обычная</button><button data-d="night">Кошмар</button></div>
 <button class="btn btnReplayTut" id="btnReplayTut" style="margin-top:15px">🎓 Пройти обучение заново</button>
-<button class="btn warn" id="btnReset" style="margin-top:15px">⚠ Сбросить весь прогресс</button>
+<div class="set-danger">
+<div class="sd">Необратимо удалит прогресс, рекорды и разблокировки</div>
+<button class="btn warn" id="btnReset">⚠ Сбросить сохранение</button>
+</div>
+</div>
+</div>
+</div>
 </div>
 </div></div></div>
 <div class="ov" id="ovPause"><div class="pn">

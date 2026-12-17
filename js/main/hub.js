@@ -78,7 +78,8 @@ const ti=$safe('kTouchDashIcon');if(ti)ti.textContent=sk.icon;
 const tn=$safe('kTouchDashName');if(tn)tn.textContent=sk.name.toLowerCase();}
 const RAID_HINT='🏢 Покорите этажи закрытого комплекса, найдите главную цель на вершине и выберитесь живым... если хватит смелости.';
 const BASE_HINT='🏕 Днём добывайте ресурсы, стройте укрепления и крафтите оружие; ночью отбивайте орды зомби.';
-const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(S.gameMode==='base'?BASE_HINT:(DIFFS[S.settings.difficulty].hint+(S.settings.speed<1?' · спокойный режим':'')));
+const SURVIVAL_HINT='🌲 Открытый мир: исследуйте пустошь, собирайте лут, переживайте волны и смену погоды. Сложность задаётся отдельно ниже.';
+const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(S.gameMode==='base'?BASE_HINT:(SURVIVAL_HINT+(S.settings.speed<1?' · спокойный режим':'')));
 function syncModeUI(){const mode=S.gameMode==='raid'?'raid':(S.gameMode==='base'?'base':'survival');for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===mode);$safe('diffSeg').style.display=S.gameMode==='raid'?'none':'';$safe('diffHint').textContent=diffHintText();return S.gameMode==='raid';}
 function nextHubTip(){if(!TIPS.length)return;let i=hubTipIdx;
   if(TIPS.length>1)while(i===hubTipIdx)i=Math.floor(Math.random()*TIPS.length);else i=0;
@@ -92,7 +93,7 @@ la.querySelector('.ln2').textContent=wa.name;lb.querySelector('.ln2').textConten
 const csk=curSkill(),lsk=$safe('loSkill');if(lsk)lsk.textContent=csk.icon+' '+csk.name;
 gunIcon(la.querySelector('canvas'),wa,1.7);gunIcon(lb.querySelector('canvas'),wb,1.7);gunIcon(lc.querySelector('canvas'),wc,1.7);
 const sc=ls.querySelector('canvas'),scc=sc.getContext('2d');scc.setTransform(1,0,0,1,0,0);scc.clearRect(0,0,sc.width,sc.height);
-scc.save();scc.translate(sc.width/2,sc.height*.72);scc.scale(1.5,1.5);drawDude(scc,sk,.7,-.35,{w:wa,rel:0,muz:0,water:false,flash:0,victory:true});scc.restore();
+scc.save();scc.translate(sc.width/2,sc.height*.74);scc.scale(1.85,1.85);drawDude(scc,sk,.7,-.35,{w:wa,rel:0,muz:0,water:false,flash:0,victory:true});scc.restore();
 if(menuTour!==0)for(const b of $safe('diffSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
 for(const b of $safe('diffSeg2').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
   syncModeUI();
@@ -115,6 +116,17 @@ const skPrevCv=document.createElement('canvas');skPrevCv.width=130;skPrevCv.heig
 const skPrevCache={};
 function skinPrevURL(sk){if(!sk||!sk.id)return '';const key=sk.id+':'+(S.loadout[0]||'');if(skPrevCache[key])return skPrevCache[key];
   skinPrev(skPrevCv,sk);const url=skPrevCv.toDataURL('image/png');skPrevCache[key]=url;return url;}
+function arsStats(w){
+  const dmg=w.pel>1?w.dmg+'×'+w.pel:String(w.dmg);
+  const rate=w.cd>0?(1/w.cd).toFixed(1)+' /с':'—';
+  let mag='—';
+  if(w.kind==='melee')mag='Ближний';
+  else if(w.mag!=null)mag=w.mag+' / '+(w.res==null?'∞':w.res);
+  else if(w.res!=null)mag=w.res+' шт.';
+  const relLabel=w.rel>0?'ПЕРЕЗАР.':'ДАЛЬН.';
+  const relVal=w.rel>0?w.rel+' с':(w.range?Math.round(w.range/35)+' м':'—');
+  return [['УРОН',dmg],['ТЕМП',rate],['МАГАЗИН',mag],[relLabel,relVal]];
+}
 function renderArsenal(){const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]);$safe('arsA').textContent=wa.name;$safe('arsB').textContent=wb.name;$safe('arsC').textContent=wc.name;
 const q=arsQuery.trim().toLowerCase(),slotF=arsF==='slot1'?0:arsF==='slot2'?1:arsF==='slot3'?2:-1;
 if(!Array.isArray(S.favWeapons))S.favWeapons=[];
@@ -126,17 +138,16 @@ if(slotF>=0)return slotF===2?isSlot3Weapon(w):!isSlot3Weapon(w);
 return arsF==='spec'?w.cls==='special':w.cls===arsF;
 });
 list.sort((a,b)=>(fav.has(b.id)?1:0)-(fav.has(a.id)?1:0));
-const BL=['УРОН','ТЕМП','МАГ','ДАЛЬ'],BC=['','a','c','v'];
-$safe('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=slotF>=0?[slotF]:(isSlot3Weapon(w)?[2]:[0,1]),favW=fav.has(w.id);
+$safe('arsGrid').innerHTML=list.map(w=>{const un=wUnlocked(w),slots=slotF>=0?[slotF]:(isSlot3Weapon(w)?[2]:[0,1]),favW=fav.has(w.id),eqm=Array.isArray(S.loadout)&&S.loadout.includes(w.id);
 const cls=w.cls==='energy'?'en':w.cls==='exotic'?'ex':w.cls==='special'?'sp':w.cls==='grenade'?'gr':w.cls==='melee'?'me':w.cls==='boom'?'bo':'';
-const bars=w.bars.map((v,i)=>'<div class="bar"><span class="bl">'+BL[i]+'</span><span class="bt"><span class="bf '+BC[i]+'" style="width:'+(v*100)+'%"></span></span></div>').join('');
+const stats=arsStats(w).map(([l,v])=>'<div class="wstat"><span>'+l+'</span><b>'+v+'</b></div>').join('');
 const lvlP = clamp(S.account.level / w.lvl, 0, 1);
 const bossP = w.boss ? clamp(S.account.bosses / w.boss, 0, 1) : 1;
 const prog = Math.min(lvlP, bossP) * 100;
 const req=un?'':'<div class="req">🔒 Нужно: '+reqText(w)+'<div class="rp"><i style="width:'+prog+'%"></i></div></div>';
 const eq='<div class="eqRow">'+slots.map(slot=>{const eqm=S.loadout[slot]===w.id;
 return '<button class="btn'+(eqm?' eq':'')+'" data-w="'+w.id+'" data-s="'+slot+'"'+(un?'':' disabled')+'>'+(eqm?'✓ Слот '+(slot+1):'В слот '+(slot+1))+'</button>';}).join('')+'</div>';
-return '<div class="wcard'+(un?'':' locked')+'"><button class="wfav'+(favW?' on':'')+'" data-fav="'+w.id+'" title="'+(favW?'Убрать из избранного':'В избранное')+'">★</button><div class="wc1"><span class="wname">'+w.name+'</span><span class="wcls '+cls+'">'+w.clsN+'</span></div><img class="wicon" alt="" src="'+weaponIconURL(w)+'"><div class="wd">'+w.desc+'</div><div class="bars">'+bars+'</div>'+req+eq+'</div>';}).join('');
+return '<div class="wcard'+(un?'':' locked')+(eqm?' equipped':'')+'"><button class="wfav'+(favW?' on':'')+'" data-fav="'+w.id+'" title="'+(favW?'Убрать из избранного':'В избранное')+'">★</button><div class="wc1"><span class="wname">'+w.name+'</span><span class="wcls '+cls+'">'+w.clsN+'</span></div><img class="wicon" alt="" src="'+weaponIconURL(w)+'"><div class="wd">'+w.desc+'</div><div class="wstats">'+stats+'</div>'+req+eq+'</div>';}).join('');
 for(const b of $safe('arsGrid').querySelectorAll('.eqRow .btn'))b.onclick=()=>setLoadout(+b.dataset.s,b.dataset.w);
 for(const b of $safe('arsGrid').querySelectorAll('.wfav'))b.onclick=()=>{const id=b.dataset.fav,i=S.favWeapons.indexOf(id);
 if(i>=0)S.favWeapons.splice(i,1);else S.favWeapons.push(id);save();A.play('click');renderArsenal();};}
@@ -230,7 +241,9 @@ $safe('bBars').innerHTML=bossCounts.some(n=>n>0)?BOSSES.map((b,idx)=>{const cnt=
 if(cnt<=0)return '';
 return `<div class="hbar"><span class="bl">${esc(b.name)}</span><span class="bt"><span class="bf" style="width: ${(cnt/maxBossKills*100).toFixed(1)}%;background:${b.col};color:${b.col}"></span></span><span class="bv" style="color:${b.col}">${cnt} <small style="opacity:.7">(${Math.round(cnt/totalBossKills*100)}%)</small></span></div>`;
 }).join(''):'<div class="empty" style="padding:8px 0">Пока пусто</div>';}
-function syncSettings(){$safe('tglSound').checked=S.settings.sound;
+function syncSettings(){const touchDev=matchMedia('(pointer:coarse)').matches||isTouch;document.body.classList.toggle('touch',touchDev);
+$safe('tglSound').checked=S.settings.sound;
+$safe('volRow').classList.toggle('disabled',!S.settings.sound);
 $safe('volRange').value=Math.round(S.settings.volume*100);$safe('volVal').textContent=Math.round(S.settings.volume*100)+'%';
 $safe('tglShake').checked=S.settings.shake;$safe('tglDmg').checked=S.settings.dmg;$safe('tglVib').checked=S.settings.vibrate;
 for(const b of $safe('qualSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.q===S.settings.quality);
@@ -268,6 +281,7 @@ $safe('pChips').addEventListener('click',e=>{const c=e.target.closest('.chip[dat
 $safe('pChips').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('.chip[data-upg]');if(!c)return;e.preventDefault();A.play('click');selectPauseChip(c.dataset.upg);});
 $safe('statsSubSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.play('tab');bestiarySub=b.dataset.sub;renderStats();});
 $safe('tabs').addEventListener('click',e=>{const b=e.target.closest('.tabbtn');if(!b)return;A.play('tab');showTab(b.dataset.t);});
+$safe('btnShowAllControls').addEventListener('click',()=>{const on=document.body.classList.toggle('show-all-controls');$safe('btnShowAllControls').textContent=on?'Скрыть лишние настройки управления':'Показать все настройки управления';A.play('click');});
 
 $safe('btnNew').onclick=()=>{A.play('click');startGame();};
 $safe('btnContinue').onclick=()=>{A.play('click');resumeGame();};
