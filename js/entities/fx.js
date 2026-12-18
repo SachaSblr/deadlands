@@ -3,7 +3,15 @@
 function P(p){p.t=0;parts.push(p);if(parts.length>partCap)parts.splice(0,parts.length-partCap);}
 function burst(x,y,type,n,spd,life,size,col){for(let i=0;i<n;i++){const a=rand(TAU),s=rand(spd*.3,spd);P({type,x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(life*.6,life),size:rand(size*.6,size),col,ph:rand(TAU),rot:rand(TAU),vr:rand(-6,6),z:0,vz:0});}}
 function chips(x,y,n,spd,life,size,col){for(let i=0;i<n;i++){const a=rand(TAU),s=rand(spd*.35,spd);P({type:'rock',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(life*.6,life),size:rand(size*.6,size),col,ph:0,rot:rand(TAU),vr:rand(-9,9),z:rand(4,10),vz:rand(110,220)});}}
-function FL(x,y,txt,col,big){floats.push({x,y,txt,col,t:0,dur:big?1.1:.8,big});if(floats.length>45)floats.splice(0,floats.length-45);}
+function FL(x,y,txt,col,big){
+  let n=0;
+  for(const f of floats){
+    if((f.dur-f.t)>f.dur*.65&&Math.abs(f.x-x)<=50&&Math.abs(f.y-y)<=35)n++;
+  }
+  if(n>0){y-=n*16;x+=(n%2===1?14:-14);}
+  floats.push({x,y,txt,col,t:0,dur:big?1.1:.8,big});
+  if(floats.length>45)floats.splice(0,floats.length-45);
+}
 const RES_LABEL={wood:'🪵 Дерево',stone:'🪨 Камень',ore:'⛏️ Руда',ingot:'🔥 Слиток',chip:'🔌 Микросхема',cloth:'🧬 Плоть'};
 const RES_COL={wood:'#c99a5b',stone:'#9aa7b0',ore:'#7fb8ff',ingot:'#ff9a3c',chip:'#5ce1e6',cloth:'#c06bd6'};
 function addResource(kind,amount,x,y){
