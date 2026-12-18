@@ -25,13 +25,13 @@ function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)
 function startGame(forceSeed){clearRun();initRun(forceSeed);hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';document.body.classList.toggle('coop',typeof NET!=='undefined'&&!!NET.active);document.body.classList.toggle('base-run',typeof isBaseRun==='function'&&isBaseRun());const bBtn=$safe('btnBuild');if(bBtn)bBtn.classList.toggle('active',typeof buildMode!=='undefined'&&!!buildMode.active);keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
-if(!S.tutDone&&!isBaseRun())beginCombatTutorial();saveRun();syncFriendProfile();
+if(S.combatTutDone===false&&!isBaseRun())beginCombatTutorial();saveRun();syncFriendProfile();
 // MOBILE: на телефоне при старте боя разворачиваем на весь экран и фиксируем landscape (только secure context, только по жесту).
 if(isTouch&&window.isSecureContext&&!document.fullscreenElement&&document.documentElement.requestFullscreen){try{document.documentElement.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}catch(e){}}}
 function startCoopRun(matchSeed){if(typeof NET!=='undefined'&&NET.active&&typeof NET.initRemotePlayers==='function')NET.initRemotePlayers();startGame(matchSeed);}
 function pauseGame(){if(mode!=='play')return;if(typeof closeBaseModals==='function')closeBaseModals();mode='pause';flashFx=0;trauma=0;shX=0;shY=0;keys.clear();mouse.down=false;firePressed=false;beamOn=false;player.beam=null;mStick=null;aStick=null;save();saveRun();showScreen('pause');}
 function resumeGame(){if(!hasRun)return;const fromMenu=mode==='menu';applyTouchLayout();mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);if(fromMenu&&player)spawnFxPlayer();
-if(!S.tutDone&&run&&run.wave===1&&!runTut&&!isBaseRun())beginCombatTutorial();}
+if(S.combatTutDone===false&&run&&run.wave===1&&!runTut&&!isBaseRun())beginCombatTutorial();}
 function finishRun(){const finishCoop=typeof NET!=='undefined'&&NET.active;clearRun();if(typeof closeBaseModals==='function')closeBaseModals();hasRun=false;mode='over';tScale=1;hideTutBox();runTut=null;menuTour=null;const a=S.account,admin=isAdmin(),scoreDiff=run.mode==='raid'?'raid':run.diff;a.games++;
 const rec=!admin&&run.score>a.bestScore&&run.score>0;
 if(!admin){a.bestScore=Math.max(a.bestScore,run.score);a.bestWave=Math.max(a.bestWave,run.wave);a.bestTime=Math.max(a.bestTime,run.time);}
