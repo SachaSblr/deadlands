@@ -35,9 +35,12 @@ body.touch.playing #touchUI{display:contents}
 .ab::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(10,19,12,.93)}
 .ab span{position:relative;z-index:1}.ab:active{filter:brightness(1.15)}
 #btnReload{bottom:calc(174px + env(safe-area-inset-bottom));background:conic-gradient(var(--amber) 360deg,rgba(18,30,20,.85) 0)}
-#btnPing{bottom:calc(244px + env(safe-area-inset-bottom));font-size:20px}
-#btnBuild{right:84px;bottom:calc(244px + env(safe-area-inset-bottom));font-size:22px;border-color:rgba(141,255,58,.75);background:conic-gradient(var(--acid) 360deg,rgba(18,30,20,.85) 0)}
-#btnRepair{right:84px;bottom:calc(174px + env(safe-area-inset-bottom));font-size:22px;border-color:rgba(255,176,32,.75);background:conic-gradient(var(--amber) 360deg,rgba(18,30,20,.85) 0)}
+#btnPing{display:none}
+body.coop.touch.playing #btnPing{display:flex;right:84px;bottom:calc(104px + env(safe-area-inset-bottom));font-size:20px}
+#btnBuild{display:none;right:84px;bottom:calc(244px + env(safe-area-inset-bottom));font-size:22px;border-color:rgba(141,255,58,.75);background:conic-gradient(var(--acid) 360deg,rgba(18,30,20,.85) 0)}
+#btnRepair{display:none;right:84px;bottom:calc(174px + env(safe-area-inset-bottom));font-size:22px;border-color:rgba(255,176,32,.75);background:conic-gradient(var(--amber) 360deg,rgba(18,30,20,.85) 0)}
+body.base-run.touch.playing #btnBuild,body.base-run.touch.playing #btnRepair{display:flex}
+#btnBuild.active{box-shadow:0 0 0 2px rgba(141,255,58,.55),0 0 18px rgba(141,255,58,.75);filter:brightness(1.12)}
 .ov.coop-upg{background:radial-gradient(ellipse at 50% 38%,rgba(6,12,7,.28),rgba(3,7,4,.5));backdrop-filter:blur(1.5px);pointer-events:none}
 .ov.coop-upg.show{pointer-events:none}
 .ov.coop-upg .pn{pointer-events:auto;box-shadow:0 18px 60px rgba(0,0,0,.5)}
@@ -451,6 +454,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 @media(max-height:620px){.keys{display:none}.btn{padding:10px}.hub{height:94vh}}
 
 @media (max-width: 960px) and (max-height: 540px), (max-width: 760px) {
+  .ws { padding: 4px 8px 6px; }
   #ovUpgrade .pn.wide {
     width: min(560px, 88vw) !important;
     padding: 14px 14px 12px !important;

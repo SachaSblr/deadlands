@@ -2,6 +2,7 @@
 
 let structures = [];
 let buildMode = { active: false, idx: 0, rot: 0, gx: 0, gy: 0, valid: false, reason: '' };
+const buildPanelHit = { box: null, items: [], rotBtn: null, delBtn: null };
 const BUILD_GRID = 36;
 
 const STRUCT_DEFS = [
@@ -64,10 +65,9 @@ function toggleBuildMode(force) {
 }
 
 function syncBuildTouchButtons() {
-  const show = typeof isTouch !== 'undefined' && isTouch && isBaseRun() && mode === 'play';
   const b = document.getElementById('btnBuild'), r = document.getElementById('btnRepair');
-  if (b) b.style.display = show ? 'flex' : 'none';
-  if (r) r.style.display = show ? 'flex' : 'none';
+  if (b && b.style.display) b.style.display = '';
+  if (r && r.style.display) r.style.display = '';
 }
 
 function placementBlocked(def, gx, gy, rot) {
@@ -518,9 +518,10 @@ function drawStructure(s, ghost) {
     ctx.font = '800 ' + clamp(9.5 * (uiS || 1), 8, 13) + 'px Rubik,sans-serif';
     ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(6,12,7,.9)'; ctx.lineWidth = 3;
-    ctx.strokeText('[E] Починить', s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
+    const hint = '[' + keyLabel(bindOf('interact')) + '] Починить';
+    ctx.strokeText(hint, s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
     ctx.fillStyle = '#46e08a';
-    ctx.fillText('[E] Починить', s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
+    ctx.fillText(hint, s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
     ctx.restore();
   }
 }
@@ -567,20 +568,29 @@ function drawBuildGhost() {
 }
 
 function drawBuildPanel(s) {
-  if (!buildMode.active || mode !== 'play') return;
+  if (!buildMode.active || mode !== 'play') { buildPanelHit.box = null; buildPanelHit.items = []; buildPanelHit.rotBtn = null; buildPanelHit.delBtn = null; return; }
   const defs = STRUCT_DEFS;
   const pad = 6 * s;
-  const cellW = Math.max(40 * s, Math.min(64 * s, (W - 24 * s) / defs.length));
+  const touch = typeof isTouch !== 'undefined' && isTouch;
+  const bW = touch ? clamp(54 * s, 44, 64) : 0;
+  const gap = touch ? 6 * s : 0;
+  const extraW = touch ? bW + gap : 0;
+  const cellW = Math.max(38 * s, Math.min(64 * s, (W - 20 * s - extraW - pad * 2) / defs.length));
   const ph = clamp(44 * s, 42, 58);
   const pw = cellW * defs.length + pad * 2;
-  const px = W / 2 - pw / 2;
-  const py = H - ((typeof isTouch !== 'undefined' && isTouch) ? 150 * s : 92 * s) - ph - 22 * s;
+  const px = W / 2 - (pw + extraW) / 2;
+  const py = H - (touch ? 150 * s : 92 * s) - ph - 22 * s;
+  buildPanelHit.box = { x: px, y: py, w: pw, h: ph };
+  buildPanelHit.items = [];
+  buildPanelHit.rotBtn = null;
+  buildPanelHit.delBtn = null;
   ctx.save();
   ctx.fillStyle = 'rgba(9,16,10,.85)';
   rr(ctx, px, py, pw, ph, 10 * s); ctx.fill();
   ctx.strokeStyle = 'rgba(141,255,58,.75)'; ctx.lineWidth = 1.5; ctx.stroke();
   for (let i = 0; i < defs.length; i++) {
     const d = defs[i], cx = px + pad + cellW * i, sel = i === buildMode.idx, ok = canAfford(d.cost);
+    buildPanelHit.items[i] = { x: cx, y: py, w: cellW, h: ph, idx: i };
     if (sel) {
       ctx.fillStyle = 'rgba(141,255,58,.16)';
       rr(ctx, cx + 1, py + 2 * s, cellW - 2, ph - 4 * s, 7 * s); ctx.fill();
@@ -599,7 +609,24 @@ function drawBuildPanel(s) {
     ctx.fillStyle = ok ? '#9db498' : '#ff4757';
     ctx.fillText(costText(d.cost), cx + cellW / 2, py + ph - 4 * s);
   }
-  const hint = '[ЛКМ] Построить · [R] Повернуть · [E] Починить · [X] Разобрать · [B] Выход';
+  if (touch) {
+    const bx = px + pw + gap, bh = (ph - 4 * s) / 2, by1 = py + 2 * s, by2 = by1 + bh + 2 * s;
+    buildPanelHit.rotBtn = { x: bx, y: by1, w: bW, h: bh };
+    buildPanelHit.delBtn = { x: bx, y: by2, w: bW, h: bh };
+    for (const [r, icon, label, col] of [[buildPanelHit.rotBtn, '🔄', 'Поворот', '#8dff3a'], [buildPanelHit.delBtn, '🗑', 'Снос', '#ffb020']]) {
+      ctx.fillStyle = 'rgba(9,16,10,.85)';
+      rr(ctx, r.x, r.y, r.w, r.h, 7 * s); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.font = (12 * s) + 'px ' + BUILD_FONT;
+      ctx.fillStyle = '#e9f3e2';
+      ctx.fillText(icon, r.x + r.w / 2, r.y + r.h * 0.52);
+      ctx.font = '700 ' + (6.5 * s) + 'px Rubik,sans-serif';
+      ctx.fillStyle = col;
+      ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 2.5 * s);
+    }
+  }
+  const hint = '[ЛКМ] Построить · [R] Повернуть · [' + keyLabel(bindOf('interact')) + '] Починить · [' + keyLabel(bindOf('demolish')) + '] Разобрать · [' + keyLabel(bindOf('build')) + '] Выход';
   ctx.font = '700 ' + (8.5 * s) + 'px Rubik,sans-serif';
   const hw = ctx.measureText(hint).width + 16 * s, hy = py + ph + 3 * s;
   ctx.fillStyle = 'rgba(9,16,10,.78)';
@@ -608,6 +635,32 @@ function drawBuildPanel(s) {
   ctx.fillText(hint, W / 2, hy + 11 * s);
   ctx.textAlign = 'left';
   ctx.restore();
+}
+
+function handleBuildPanelTap(sx, sy) {
+  if (typeof buildMode === 'undefined' || !buildMode.active) return false;
+  const inR = r => !!r && sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h;
+  for (const it of buildPanelHit.items) {
+    if (inR(it)) {
+      buildMode.idx = it.idx;
+      A.play('click');
+      if (typeof updateBuildGhost === 'function') updateBuildGhost();
+      return true;
+    }
+  }
+  if (inR(buildPanelHit.rotBtn)) {
+    buildMode.rot = buildMode.rot ? 0 : Math.PI / 2;
+    A.play('click');
+    if (typeof updateBuildGhost === 'function') updateBuildGhost();
+    return true;
+  }
+  if (inR(buildPanelHit.delBtn)) {
+    A.play('click');
+    if (typeof demolishNearestStructure === 'function') demolishNearestStructure();
+    return true;
+  }
+  if (inR(buildPanelHit.box)) return true;
+  return false;
 }
 
 // SEC: none (js/build/place.js — клиентская логика строительства базы).

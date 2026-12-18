@@ -2,12 +2,12 @@
 
 function drawHUD(){if(!ctx)return;const s=uiS;ctx.textAlign='left';ctx.textBaseline='alphabetic';const hw=210*s;
 ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,14,14,hw,70*s,12*s);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
-ctx.font='800 '+(10*s)+'px Rubik,sans-serif';ctx.fillStyle='#9db498';ctx.fillText('ЗДОРОВЬЕ',26,30*s);
+ctx.font='800 '+(10*s)+'px Rubik,sans-serif';ctx.fillStyle='#b9cfb0';ctx.fillText('ЗДОРОВЬЕ',26,30*s);
 const pct=clamp(player.hp/player.maxhp,0,1),bx=26,by=36*s,bw=hw-72*s,bh=12*s;
 ctx.fillStyle='rgba(6,12,7,.9)';rr(ctx,bx,by,bw,bh,5*s);ctx.fill();
 if(pct>0){ctx.fillStyle=pct>.5?'#46e08a':pct>.25?'#ffb020':'#ff4757';rr(ctx,bx,by,Math.max(4,bw*pct),bh,5*s);ctx.fill();
 if(player.flash>0){ctx.globalAlpha=player.flash*3;ctx.fillStyle='#fff';rr(ctx,bx,by,Math.max(4,bw*pct),bh,5*s);ctx.fill();ctx.globalAlpha=1;}}
-ctx.font='800 '+(12*s)+'px Rubik,sans-serif';ctx.fillStyle='#e9f3e2';ctx.textAlign='right';ctx.fillText(Math.ceil(player.hp)+'/'+player.maxhp,14+hw-12,by+bh-1);ctx.textAlign='left';
+ctx.font='800 '+(13*s)+'px Rubik,sans-serif';ctx.fillStyle='#e9f3e2';ctx.textAlign='right';ctx.fillText(Math.ceil(player.hp)+'/'+player.maxhp,14+hw-12,by+bh-1);ctx.textAlign='left';
 if(S.skin==='phoenix'){const active=player.secondLife===true,lx=26+92*s,ly=19*s,lw=96*s,lh=15*s;
 ctx.save();ctx.globalAlpha=active?1:.55;
 ctx.fillStyle=active?'rgba(92,54,4,.88)':'rgba(20,22,20,.78)';rr(ctx,lx,ly,lw,lh,6*s);ctx.fill();
@@ -23,7 +23,7 @@ if(curSkill().id==='anchor'){const unused=!player.anchorUsed,active=player.ancho
   barCol=dp>=1?'#3fd6ff':'rgba(63,214,255,.45)';labelCol=dp>=1?'#3fd6ff':'#6c8167';}
 ctx.fillStyle='rgba(6,12,7,.9)';rr(ctx,bx,dby,bw,6*s,3*s);ctx.fill();
 ctx.fillStyle=barCol;rr(ctx,bx,dby,Math.max(3,bw*dp),6*s,3*s);ctx.fill();
-ctx.font='700 '+(8.5*s)+'px Rubik,sans-serif';ctx.fillStyle=labelCol;ctx.fillText(skLabel,bx+bw+8,dby+6*s);
+ctx.font='700 '+(9.5*s)+'px Rubik,sans-serif';ctx.fillStyle=labelCol;ctx.fillText(skLabel,bx+bw+8,dby+6*s);
 const xby=64*s,xp=clamp(S.account.xp/xpNeed(S.account.level),0,1);
 ctx.fillStyle='rgba(6,12,7,.9)';rr(ctx,bx,xby,bw,5*s,2.5*s);ctx.fill();ctx.fillStyle='#3fd6ff';rr(ctx,bx,xby,Math.max(2,bw*xp),5*s,2.5*s);ctx.fill();
 ctx.fillStyle='#3fd6ff';ctx.fillText('УР.'+S.account.level,bx+bw+8,xby+5*s);
@@ -55,6 +55,11 @@ if(run&&isBaseRun()&&run.res){
   const lw=ctx.measureText(label).width+20*s,ly=py+ph+5*s;
   ctx.fillStyle='rgba(9,16,10,.72)';rr(ctx,W/2-lw/2,ly,lw,20*s,8*s);ctx.fill();
   ctx.fillStyle=run.phase==='night'?'#ff9a6a':'#ffd23f';ctx.fillText(label,W/2,ly+14*s);
+  if(!isTouch&&!buildMode.active){
+    const hint='['+keyLabel(bindOf('build'))+'] Стройка · ['+keyLabel(bindOf('interact'))+'] Починка / Крафт · ['+keyLabel(bindOf('demolish'))+'] Снос';
+    ctx.font='700 '+(9*s)+'px Rubik,sans-serif';ctx.fillStyle='rgba(210,230,200,.62)';
+    ctx.fillText(hint,W/2,ly+20*s+14*s);
+  }
   ctx.textAlign='left';
 }
 if(typeof buildMode!=='undefined'&&buildMode.active&&typeof drawBuildPanel==='function')drawBuildPanel(s);
@@ -66,29 +71,34 @@ if(run&&isRaidRun()){
   ctx.fillText(raidFloor&&raidFloor.cleared?'ЛИФТ ОТКРЫТ':'Врагов: '+(enemies.length+run.toSpawn),cx,cy+36*s);
   ctx.font='800 '+(12*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle='#3fd6ff';ctx.fillText('ВРЕМЯ '+fmtTime(run.time,true),cx,cy+65*s);ctx.textAlign='left';
 }
-if(run){const rx=W-16;let ry=76;ctx.textAlign='right';
-const pw=Math.min(210*s,W*.46),ph=112*s+18;
-ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,W-8-pw,60,pw,ph,10*s);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
-ctx.font=(19*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle=isBossWave(run.wave)?'#ff5d40':'#ffb020';ctx.fillText((isRaidRun()?'ЭТАЖ ':(isBaseRun()?'НОЧЬ ':'ВОЛНА '))+run.wave,rx,ry);ry+=17*s;
-ctx.font='700 '+(11*s)+'px Rubik,sans-serif';
+if(run){const cardW=Math.min(210*s,W*.46),cardX=W-8-cardW,cardY=60,ph=86*s,lx=cardX+12*s,rX=cardX+cardW-12*s;
+ctx.fillStyle='rgba(9,16,10,.74)';rr(ctx,cardX,cardY,cardW,ph,10*s);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
+ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font=(16*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle=isBossWave(run.wave)?'#ff5d40':'#ffb020';ctx.fillText((isRaidRun()?'ЭТАЖ ':(isBaseRun()?'НОЧЬ ':'ВОЛНА '))+run.wave,lx,cardY+22*s);
+let remain,remainCol;
 if(isBaseRun()){
-  if(run.phase==='night'){ctx.fillStyle='#ff5d40';ctx.fillText('врагов ночи: '+(enemies.filter(e=>!e.dead&&!e.demo).length+run.toSpawn)+' · '+Math.ceil(Math.max(0,run.phaseT))+'с',rx,ry);}
-  else{ctx.fillStyle='#ffd23f';ctx.fillText('до ночи: '+Math.ceil(Math.max(0,run.phaseT))+'с',rx,ry);}
+  if(run.phase==='night'){remain='врагов: '+(enemies.filter(e=>!e.dead&&!e.demo).length+run.toSpawn)+' · '+Math.ceil(Math.max(0,run.phaseT))+'с';remainCol='#ff5d40';}
+  else{remain='до ночи: '+Math.ceil(Math.max(0,run.phaseT))+'с';remainCol='#ffd23f';}
 }
-else if(run.phase==='inter'){ctx.fillStyle='#3fd6ff';ctx.fillText('следующая через '+Math.ceil(run.phaseT)+'с',rx,ry);}
-else{ctx.fillStyle='#9db498';ctx.fillText((isRaidRun()?'Врагов на этаже: ':'осталось: ')+(enemies.filter(e=>!e.demo).length+run.toSpawn),rx,ry);}
-ry+=22*s;ctx.font='800 '+(16*s)+'px Rubik,sans-serif';ctx.fillStyle='#8dff3a';ctx.fillText(String(run.score),rx,ry);
-ctx.font='700 '+(9.5*s)+'px Rubik,sans-serif';ctx.fillStyle='#6c8167';ctx.fillText('СЧЁТ',rx,ry+11*s);ry+=28*s;
-ctx.font='700 '+(12*s)+'px Rubik,sans-serif';ctx.fillStyle='#e9f3e2';ctx.fillText('УБИТО '+run.kills,rx,ry);ry+=17*s;
-ctx.fillStyle='#9db498';ctx.fillText(fmtTime(run.time),rx,ry);ry+=17*s;
-const di=dayInfo();ctx.fillStyle=di[1];ctx.font='700 '+(10.5*s)+'px Rubik,sans-serif';ctx.fillText(di[0],rx,ry);ctx.textAlign='left';
+else if(run.phase==='inter'){remain='следующая '+Math.ceil(run.phaseT)+'с';remainCol='#3fd6ff';}
+else{remain=(isRaidRun()?'Врагов: ':'осталось: ')+(enemies.filter(e=>!e.demo).length+run.toSpawn);remainCol='#9db498';}
+ctx.textAlign='right';ctx.font='700 '+(10.5*s)+'px Rubik,sans-serif';ctx.fillStyle=remainCol;ctx.fillText(remain,rX,cardY+22*s,cardW*.52);
+ctx.textAlign='left';let scoreFont=22*s;const scoreStr=String(run.score);ctx.font='800 '+scoreFont+'px "Russo One",Rubik,sans-serif';
+while(scoreFont>13*s&&ctx.measureText(scoreStr).width>cardW*.5){scoreFont-=1*s;ctx.font='800 '+scoreFont+'px "Russo One",Rubik,sans-serif';}
+ctx.fillStyle='#8dff3a';ctx.fillText(scoreStr,lx,cardY+55*s);
+const scoreW=ctx.measureText(scoreStr).width,statsX=lx+scoreW+8*s,avail=Math.max(20*s,rX-statsX);
+const stats='💀 '+run.kills+' · ⏱ '+fmtTime(run.time),di=dayInfo();
+let sfs=9.5*s;ctx.font='700 '+sfs+'px Rubik,sans-serif';
+while(sfs>6&&Math.max(ctx.measureText(stats).width,ctx.measureText(di[0]).width)>avail){sfs-=.5;ctx.font='700 '+sfs+'px Rubik,sans-serif';}
+ctx.fillStyle='#9db498';ctx.fillText(stats,statsX,cardY+45*s,avail);
+ctx.fillStyle=di[1];ctx.fillText(di[0],statsX,cardY+59*s,avail);
+ctx.font='700 '+(8.5*s)+'px Rubik,sans-serif';ctx.fillStyle='#6c8167';ctx.fillText('СЧЁТ',lx,cardY+69*s);ctx.textAlign='left';}
 if(run.boss&&!run.boss.dead){const b=run.boss,bwid=Math.min(420,W*(isLand&&W<850?.38:W<720?.86:.5)),bxp=(W-bwid)/2,byp=(!isLand&&W<720)?102:(isRaidRun()?88:18);
 ctx.fillStyle='rgba(9,16,10,.82)';rr(ctx,bxp-8,byp-4,bwid+16,34*s,10*s);ctx.fill();ctx.strokeStyle=b.col;ctx.lineWidth=1.5;ctx.stroke();
 ctx.font=(13*s)+'px "Russo One",Rubik,sans-serif';ctx.fillStyle=b.col;ctx.fillText(b.name,bxp,byp+12*s);
 ctx.textAlign='right';ctx.font='700 '+(10*s)+'px Rubik,sans-serif';ctx.fillStyle='#9db498';ctx.fillText(b.phase===2?'ЯРОСТЬ':'ФАЗА 1',bxp+bwid,byp+12*s);ctx.textAlign='left';
 const hp=clamp(b.hp/b.maxhp,0,1);ctx.fillStyle='rgba(6,12,7,.9)';rr(ctx,bxp,byp+17*s,bwid,9*s,4*s);ctx.fill();
 const g=ctx.createLinearGradient(bxp,0,bxp+bwid,0);g.addColorStop(0,b.col);g.addColorStop(1,'#ffb020');
-ctx.fillStyle=g;rr(ctx,bxp,byp+17*s,Math.max(3,bwid*hp),9*s,4*s);ctx.fill();}}
+ctx.fillStyle=g;rr(ctx,bxp,byp+17*s,Math.max(3,bwid*hp),9*s,4*s);ctx.fill();}
 if(run){const r=rRad,rx=mobRadar?14+r:24+r,ry=mobRadar?14+70*s+10+r:H-24-r;
 ctx.fillStyle='rgba(9,16,10,.76)';ctx.beginPath();ctx.arc(rx,ry,r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
 ctx.strokeStyle='rgba(63,100,70,.4)';ctx.beginPath();ctx.arc(rx,ry,r*.55,0,TAU);ctx.stroke();

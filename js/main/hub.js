@@ -80,7 +80,13 @@ const RAID_HINT='🏢 Покорите этажи закрытого компл�
 const BASE_HINT='🏕 Днём добывайте ресурсы, стройте укрепления и крафтите оружие; ночью отбивайте орды зомби.';
 const SURVIVAL_HINT='🌲 Открытый мир: исследуйте пустошь, собирайте лут, переживайте волны и смену погоды. Сложность задаётся отдельно ниже.';
 const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(S.gameMode==='base'?BASE_HINT:(SURVIVAL_HINT+(S.settings.speed<1?' · спокойный режим':'')));
-function syncModeUI(){const mode=S.gameMode==='raid'?'raid':(S.gameMode==='base'?'base':'survival');for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===mode);$safe('diffSeg').style.display=S.gameMode==='raid'?'none':'';$safe('diffHint').textContent=diffHintText();return S.gameMode==='raid';}
+function renderControlsHint(){const B=S.settings.binds,t=matchMedia('(pointer:coarse)').matches||isTouch,sk=curSkill();
+let desk=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyLabel(B.down)} ${keyLabel(B.right)}</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>${keyLabel(B.dash)}${isDashCode('Space')?' / SPACE':''}</kbd>${sk.name.toLowerCase()}</div><div><kbd>${keyLabel(B.reload)}</kbd>перезарядка</div><div><kbd>${keyLabel(B.slot1)} / ${keyLabel(B.slot2)} / ${keyLabel(B.slot3)} / ${keyLabel(B.nextW)}</kbd>оружие</div><div><kbd>${keyLabel(B.pause)}</kbd>пауза</div>`;
+if(S.gameMode==='base')desk+=`<div><kbd>${keyLabel(bindOf('build'))}</kbd>стройка</div><div><kbd>${keyLabel(bindOf('interact'))}</kbd>починка / крафт</div>`;
+const touch=`<div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd id="kTouchDashIcon">${sk.icon}</kbd><span id="kTouchDashName">${sk.name.toLowerCase()}</span></div><div><kbd>⟳</kbd>перезарядка</div>`;
+$safe('kDesk').innerHTML=desk;$safe('kTouch').innerHTML=touch;
+$safe('kDesk').style.display=t?'none':'flex';$safe('kTouch').style.display=t?'flex':'none';$safe('btnPause').title='Пауза ('+keyLabel(B.pause)+')';}
+function syncModeUI(){const mode=S.gameMode==='raid'?'raid':(S.gameMode==='base'?'base':'survival');for(const b of $safe('modeSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.m===mode);$safe('diffSeg').style.display=S.gameMode==='raid'?'none':'';$safe('diffHint').textContent=diffHintText();renderControlsHint();return S.gameMode==='raid';}
 function nextHubTip(){if(!TIPS.length)return;let i=hubTipIdx;
   if(TIPS.length>1)while(i===hubTipIdx)i=Math.floor(Math.random()*TIPS.length);else i=0;
   hubTipIdx=i;$safe('menuTip').innerHTML='Совет: '+TIPS[i];}
@@ -100,9 +106,7 @@ for(const b of $safe('diffSeg2').querySelectorAll('button'))b.classList.toggle('
   renderSkillUI();
   $safe('menuTip').onclick=()=>{A.play('click');nextHubTip();};
   nextHubTip();
-const t=matchMedia('(pointer:coarse)').matches||isTouch,B=S.settings.binds;
-$safe('kDesk').innerHTML=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyLabel(B.down)} ${keyLabel(B.right)}</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>${keyLabel(B.dash)}${isDashCode('Space')?' / SPACE':''}</kbd>${curSkill().name.toLowerCase()}</div><div><kbd>${keyLabel(B.reload)}</kbd>перезарядка</div><div><kbd>${keyLabel(B.slot1)} / ${keyLabel(B.slot2)} / ${keyLabel(B.slot3)} / ${keyLabel(B.nextW)}</kbd>оружие</div><div><kbd>${keyLabel(B.pause)}</kbd>пауза</div>`;
-$safe('kDesk').style.display=t?'none':'flex';$safe('kTouch').style.display=t?'flex':'none';$safe('btnPause').title='Пауза ('+keyLabel(B.pause)+')';}
+  renderControlsHint();}
 function setLoadout(slot,id){const w=WMAP[id];if(!w||!wUnlocked(w))return;if((slot===2)!==isSlot3Weapon(w))return;
 for(let i=0;i<S.loadout.length;i++)if(i!==slot&&S.loadout[i]===id)S.loadout[i]=S.loadout[slot];
   S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast((hasRun?'Экипировано для следующего забега: ':'Экипировано: ')+WMAP[id].name,1.5);syncHUD();if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();}
@@ -255,7 +259,7 @@ function setSound(on){S.settings.sound=on;A.setMuted(!on);soundBtn();save();if($
 function applyQuality(){dynLvl=0;perfAcc=perfN=perfBad=perfGood=perfCool=0;applyDynQuality();if(typeof invalidateBakedChunks==='function')invalidateBakedChunks();}
 function applyDynQuality(){const base=S.settings.quality==='high'?760:S.settings.quality==='med'?420:230;partCap=Math.max(90,Math.round(base*DYN_PART[dynLvl]));resize();}
 function applyTouchLayout(){const L=S.settings.touchLayout||{},sc=clamp(+L.scale||1,.75,1.45),al=clamp(L.alpha==null?.92:+L.alpha,.4,1);
-for(const [id,key] of [['btnDash','dash'],['btnReload','reload']]){const el=$safe(id),p=L[key];
+for(const [id,key] of [['btnDash','dash'],['btnReload','reload'],['btnPing','ping'],['btnBuild','build'],['btnRepair','repair']]){const el=$safe(id),p=L[key];
 el.style.opacity=String(al);el.style.transform='scale('+sc+')';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';
 if(p&&typeof p.x==='number'&&typeof p.y==='number'){el.style.left=(p.x*100)+'%';el.style.top=(p.y*100)+'%';el.style.transform='translate(-50%, -50%) scale('+sc+')';}}
 const bar=$safe('weaponbar'),bp=L.bar;bar.style.opacity=String(al);bar.style.transform='translateX(-50%) scale('+sc+')';bar.style.left='';bar.style.top='';bar.style.bottom='';
@@ -263,17 +267,17 @@ if(bp&&typeof bp.x==='number'&&typeof bp.y==='number'){bar.style.left=(bp.x*100)
 function renderBinds(){const list=$safe('bindList');if(!list)return;
 list.innerHTML=BIND_ACTIONS.map(([id,label])=>`<button class="bindbtn" data-bind="${id}"><span>${label}</span><kbd>${keyLabel(bindOf(id))}</kbd></button>`).join('');
 if(rebinding){const b=list.querySelector('[data-bind="'+rebinding+'"]');if(b){b.classList.add('wait');b.querySelector('kbd').textContent='Нажмите клавишу...';}}}
-const TE_KEYS=['dash','reload','bar'];let teDraft=null,teTouched=null,teDrag=null;
-function teInitialPos(key){const el=key==='bar'?$safe('weaponbar'):$safe(key==='dash'?'btnDash':'btnReload'),r=el.getBoundingClientRect();
+const TE_KEYS=['dash','reload','ping','bar','build','repair'];let teDraft=null,teTouched=null,teDrag=null;
+function teInitialPos(key){const ids={dash:'btnDash',reload:'btnReload',ping:'btnPing',bar:'weaponbar',build:'btnBuild',repair:'btnRepair'};const el=$safe(ids[key]||'btnReload'),r=el.getBoundingClientRect();
 if(r.width>0&&r.height>0)return{x:clamp((r.left+r.width/2)/innerWidth,.04,.96),y:clamp((r.top+r.height/2)/innerHeight,.06,.94)};
-if(key==='bar')return{x:.5,y:.94};return{x:.95,y:key==='dash'?.82:.7};}
+if(key==='bar')return{x:.5,y:.94};if(key==='ping')return{x:.78,y:.82};if(key==='build')return{x:.78,y:.48};if(key==='repair')return{x:.78,y:.64};return{x:.95,y:key==='dash'?.82:.7};}
 function syncTEPreview(){if(!teDraft)return;
 for(const el of document.querySelectorAll('#touchEditor .te-item')){const key=el.dataset.te,p=teDraft[key]||teInitialPos(key);
 el.style.left=(p.x*100)+'%';el.style.top=(p.y*100)+'%';el.style.transform='translate(-50%,-50%) scale('+teDraft.scale+')';el.style.opacity=String(teDraft.alpha);}
 $safe('teScaleVal').textContent=Math.round(teDraft.scale*100)+'%';$safe('teAlphaVal').textContent=Math.round(teDraft.alpha*100)+'%';}
 function openTouchEditor(){const L=S.settings.touchLayout;
-teDraft={scale:L.scale,alpha:L.alpha,dash:L.dash?Object.assign({},L.dash):null,reload:L.reload?Object.assign({},L.reload):null,bar:L.bar?Object.assign({},L.bar):null};
-teTouched={dash:false,reload:false,bar:false};teDrag=null;
+ teDraft={scale:L.scale,alpha:L.alpha,dash:L.dash?Object.assign({},L.dash):null,reload:L.reload?Object.assign({},L.reload):null,ping:L.ping?Object.assign({},L.ping):null,bar:L.bar?Object.assign({},L.bar):null,build:L.build?Object.assign({},L.build):null,repair:L.repair?Object.assign({},L.repair):null};
+ teTouched={dash:false,reload:false,ping:false,bar:false,build:false,repair:false};teDrag=null;
 $safe('teScale').value=Math.round(teDraft.scale*100);$safe('teAlpha').value=Math.round(teDraft.alpha*100);
 syncTEPreview();$safe('touchEditor').classList.add('show');document.body.classList.add('editing-touch');}
 function closeTouchEditor(){teDraft=null;teTouched=null;teDrag=null;$safe('touchEditor').classList.remove('show');document.body.classList.remove('editing-touch');}

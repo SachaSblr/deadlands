@@ -5,7 +5,7 @@ let deathZoom=1,arsQuery='',delProfArm=false,rebinding=null,adminPassPrevPid=nul
 var dynLvl=0;
 let perfAcc=0,perfN=0,perfBad=0,perfGood=0,perfCool=0;
 const DYN_PART=[1,.65,.4],DYN_DPR=[1,.86,.72];
-const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Навык'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза']];
+const BIND_ACTIONS=[['up','Вверх'],['down','Вниз'],['left','Влево'],['right','Вправо'],['dash','Навык'],['reload','Перезарядка'],['slot1','Слот 1'],['slot2','Слот 2'],['slot3','Слот 3'],['nextW','Смена оружия'],['pause','Пауза'],['build','Строительство'],['interact','Починка / Действие'],['demolish','Разобрать постройку']];
 const stubEl=()=>({style:{},dataset:{},children:[],value:'',textContent:'',innerHTML:'',checked:false,disabled:false,classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},removeEventListener(){},querySelector(){return null},querySelectorAll(){return []},getBoundingClientRect(){return{left:0,top:0,right:0,bottom:0,width:0,height:0}},appendChild(){},removeChild(){},insertBefore(){},focus(){},click(){},setPointerCapture(){},releasePointerCapture(){},scrollIntoView(){},closest(){return null}});
 const $safe=id=>$(id)||stubEl();
 const isBaseRun=()=>!!(typeof run!=='undefined'&&run&&run.mode==='base');

@@ -28,7 +28,7 @@ const btnRepairEl=$('btnRepair');if(btnRepairEl)btnRepairEl.addEventListener('po
 addEventListener('keydown',e=>{if(!e.isTrusted)return;if(typeof rebinding!=='undefined'&&rebinding)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'))return;
 const c=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].indexOf(c)>=0)e.preventDefault();
 if(typeof isBaseModalOpen==='function'&&isBaseModalOpen()){
-  if(c==='KeyE'||c==='Escape'){if(typeof closeBaseModals==='function'){A.play('click');closeBaseModals();}e.preventDefault();}
+  if(c===bindOf('interact')||c==='Escape'){if(typeof closeBaseModals==='function'){A.play('click');closeBaseModals();}e.preventDefault();}
   return;
 }
 keys.add(c);if(e.repeat)return;
@@ -38,16 +38,16 @@ if(scr==='upgrade'&&mode!=='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet&&c
 if(mode==='upgrade'){const si=slotIndex(c);if(si>=0&&cardSet[si])takeCard(si);else if(c===bindOf('reload'))$('btnReroll').click();return;}
 if(mode==='play'&&typeof buildMode!=='undefined'&&buildMode.active){
 if(c==='Escape'){toggleBuildMode(false);e.preventDefault();return;}
-if(c==='KeyB'){toggleBuildMode(false);return;}
-if(c>='Digit1'&&c<='Digit7'){buildMode.idx=Number(c.slice(5))-1;A.play('click');updateBuildGhost();return;}
-if(c==='KeyR'){buildMode.rot=buildMode.rot?0:Math.PI/2;A.play('click');updateBuildGhost();return;}
-if(c==='KeyE'){repairOrInteractStructure();return;}
-if(c==='KeyX'){demolishNearestStructure();return;}
+ if(c===bindOf('build')){toggleBuildMode(false);return;}
+ if(c>='Digit1'&&c<='Digit7'){buildMode.idx=Number(c.slice(5))-1;A.play('click');updateBuildGhost();return;}
+ if(c==='KeyR'){buildMode.rot=buildMode.rot?0:Math.PI/2;A.play('click');updateBuildGhost();return;}
+ if(c===bindOf('interact')){repairOrInteractStructure();return;}
+ if(c===bindOf('demolish')){demolishNearestStructure();return;}
 }
-if(c==='KeyB'){toggleBuildMode();return;}
+if(c===bindOf('build')){toggleBuildMode();return;}
 if(mode==='play'&&isBaseRun()){
-if(c==='KeyE'){repairOrInteractStructure();return;}
-if(c==='KeyX'){demolishNearestStructure();return;}
+if(c===bindOf('interact')){repairOrInteractStructure();return;}
+if(c===bindOf('demolish')){demolishNearestStructure();return;}
 }
 if(c===bindOf('pause')||c==='KeyP'){if(mode==='play')pauseGame();else if(mode==='pause')resumeGame();else if(mode==='over')gotoMenu();
 else if(mode==='menu'){if($('importBox').classList.contains('show'))$('importBox').classList.remove('show');else if(menuTab!=='play')showTab('play');}return;}
@@ -60,13 +60,13 @@ addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play'&&!(t
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();mouse.down=false;if(mode==='play'&&!(typeof NET!=='undefined'&&NET.active))pauseGame();A.suspend();}else if(S.settings.sound&&!document.hidden)A.onForeground();});
 addEventListener('online',()=>{flushOutbox();if(scr==='hub'&&menuTab==='leaders')renderLeaders();});
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-cvEl&&cvEl.addEventListener('mousedown',e=>{if(mode!=='play')return;if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;if(typeof buildMode!=='undefined'&&buildMode.active){if(e.button===0){e.preventDefault();tryPlaceStructure();}else if(e.button===2){e.preventDefault();toggleBuildMode(false);}return;}if(e.button===0){mouse.down=true;firePressed=true;}else if(e.button===1){e.preventDefault();pingAtCursor();}});
+cvEl&&cvEl.addEventListener('mousedown',e=>{if(mode!=='play')return;if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;if(typeof buildMode!=='undefined'&&buildMode.active){if(e.button===0){e.preventDefault();if(typeof handleBuildPanelTap==='function'&&handleBuildPanelTap(e.clientX,e.clientY))return;tryPlaceStructure();}else if(e.button===2){e.preventDefault();toggleBuildMode(false);}return;}if(e.button===0){mouse.down=true;firePressed=true;}else if(e.button===1){e.preventDefault();pingAtCursor();}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
 cvEl&&cvEl.addEventListener('contextmenu',e=>e.preventDefault());
 cvEl&&cvEl.addEventListener('wheel',e=>{e.preventDefault();if(mode!=='play')return;if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;selectW((curW+(e.deltaY>0?1:-1)+ws.length)%ws.length);},{passive:false});
 cvEl&&cvEl.addEventListener('touchstart',e=>{e.preventDefault();isTouch=true;document.body.classList.add('touch');
 if(typeof isBaseModalOpen==='function'&&isBaseModalOpen())return;
-if(typeof buildMode!=='undefined'&&buildMode.active&&typeof tryPlaceStructure==='function'){let placed=false;for(const t of e.changedTouches)if(t.clientX>=W*.45){tryPlaceStructure();placed=true;}if(placed)return;}
+if(typeof buildMode!=='undefined'&&buildMode.active){for(const t of e.changedTouches){if(typeof handleBuildPanelTap==='function'&&handleBuildPanelTap(t.clientX,t.clientY))return;if(t.clientX>=W*.45&&typeof tryPlaceStructure==='function'){tryPlaceStructure();return;}}}
 for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
 if(x<W*.45&&!mStick)mStick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};else if(!aStick)aStick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};}},{passive:false});
 cvEl&&cvEl.addEventListener('touchmove',e=>{e.preventDefault();

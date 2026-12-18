@@ -5,7 +5,7 @@ loadoutW().forEach((w,i)=>{const b=document.createElement('button');b.className=
 b.innerHTML='<span class="k">'+keyLabel(bindOf('slot'+(i+1)))+'</span><canvas width="168" height="52"></canvas><span class="n">'+w.name+'</span><span class="a"></span><i class="rl"></i>';
 b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') { selectW(i); tutAction('swap'); } });bar.appendChild(b);gunIcon(b.querySelector('canvas'),w,1.55);
 slots.push({el:b,a:b.querySelector('.a'),rl:b.querySelector('.rl'),last:''});});}
-function syncHUD(){if(!run||!player||!slots.length)return;const lw=loadoutW();
+function syncHUD(){document.body.classList.toggle('coop',typeof NET!=='undefined'&&!!NET.active);document.body.classList.toggle('base-run',typeof isBaseRun==='function'&&isBaseRun());const bBtn=$safe('btnBuild');if(bBtn)bBtn.classList.toggle('active',typeof buildMode!=='undefined'&&!!buildMode.active);if(!run||!player||!slots.length)return;const lw=loadoutW();
 for(let i=0;i<lw.length;i++){const w=lw[i],s=ws[i],sl=slots[i];
 let txt=w.kind==='beam'?Math.round(s.ammo)+'%':(s.rel>0?'⟳ '+s.rel.toFixed(1)+'с':s.ammo+' / '+(s.res===null?'∞':s.res));
 if(i===curW&&w.id==='lightsaber'){const ch=clamp(player.saberCharge||0,0,12);txt=ch>=12?'🔥 СУПЕР ГОТОВ!':'⚡ '+ch+' / 12';}
@@ -22,7 +22,7 @@ if(curSkill().id==='anchor'){
   btn.classList.remove('spent');btn.style.setProperty('--p',String(1-clamp(player.dashCd/(st.dashCd||1),0,1)));btn.title=sk.name+' — '+sk.desc;
 }}
 function gotoMenu(){if(runTut){hideTutBox();runTut=null;}mode='menu';if(!hasRun)initDemo();showScreen('hub');showTab(menuTab);}
-function startGame(forceSeed){clearRun();initRun(forceSeed);hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';keys.clear();mouse.down=false;firePressed=false;showScreen(null);
+function startGame(forceSeed){clearRun();initRun(forceSeed);hideTutBox();menuTour=null;buildSlots();applyTouchLayout();hasRun=true;mode='play';document.body.classList.toggle('coop',typeof NET!=='undefined'&&!!NET.active);document.body.classList.toggle('base-run',typeof isBaseRun==='function'&&isBaseRun());const bBtn=$safe('btnBuild');if(bBtn)bBtn.classList.toggle('active',typeof buildMode!=='undefined'&&!!buildMode.active);keys.clear();mouse.down=false;firePressed=false;showScreen(null);
 S.account.skinsPlayed=S.account.skinsPlayed||{};S.account.skinsPlayed[S.skin]=(S.account.skinsPlayed[S.skin]||0)+1;
 if(SKINS.filter(s=>(S.account.skinsPlayed[s.id]||0)>0).length===SKINS.length)grantAch('all_skins');
 if(!S.tutDone&&!isBaseRun())beginCombatTutorial();saveRun();syncFriendProfile();
