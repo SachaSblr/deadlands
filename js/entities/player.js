@@ -87,7 +87,7 @@ function initRun(forceSeed){seed=Number.isFinite(forceSeed)?clamp(Math.floor(for
 player=freshPlayer();player.maxhp=st.maxHp;player.hp=st.maxHp;
 const raid=S.gameMode==='raid',base=S.gameMode==='base';
 run={time:0,score:0,kills:0,wave:1,phase:'inter',phaseT:3.5,toSpawn:0,spawnT:0,shots:0,hits:0,chain:0,comboT:0,maxChain:0,mode:raid?'raid':(base?'base':'survival'),diff:raid?'raid':(DIFFS[S.settings.difficulty]?S.settings.difficulty:'normal'),boss:null,bosses:0,xp:0,glassWaves:0,raidWon:false,raidDisaster:false,raidHappy:false,raidEnding:'',missStreak:0,oneHpKills:0,loadout:[...S.loadout]};
-if(base){run.loadout=['pistol','pickaxe','axe'];run.res={wood:25,stone:15,ore:0,ingot:0,chip:0,cloth:0};run.phase='day';run.phaseT=75;run.spawnT=2;run.toSpawn=0;run.cleared=false;wTime=6;}
+if(base){run.loadout=['pistol','pickaxe','axe'];run.res={wood:25,stone:15,ore:0,ingot:0,chip:0,cloth:0,copper_ore:0,iron_ore:0,gold_ore:0,diamond:0};run.phase='day';run.phaseT=75;run.spawnT=2;run.toSpawn=0;run.cleared=false;wTime=6;}
 resetW();
 rerolls=2;if(raid)setupRaidFloor(1);else for(let cx=-1;cx<=1;cx++)for(let cy=-1;cy<=1;cy++)chunkAt(cx,cy);
 cam.x=0;cam.y=0;tScale=1;hitStop=0;slowT=0;spawnFxPlayer();}

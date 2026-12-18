@@ -66,12 +66,17 @@ if(o.hp>0)return false;
 if(o.kind==='boulder'){
 A.play('rockBreak');chips(o.x,o.y,18,270,.9,5,'#85929e');burst(o.x,o.y,'dirt',14,190,.8,5,'#6b6250');
 const ORE={diamond:['#5dade2',500,60],gold:['#f1c40f',350,45],iron:['#d5dbdb',220,30],copper:['#d35400',140,20]};
-const info=ORE[o.ore];
-  if(info){if(run){run.score+=info[1];run.xp+=info[2];}addXp(info[2]);
-  FL(o.x,o.y-o.size*.8,'+Руда!',info[0],true);A.play('up');}
+const ORE_RES={copper:['copper_ore',randi(2,3)],iron:['iron_ore',randi(1,2)],gold:['gold_ore',randi(1,2)],diamond:['diamond',1]};
+const info=ORE[o.ore],oreRes=ORE_RES[o.ore];
+  if(info){if(run){run.score+=info[1];run.xp+=info[2];}addXp(info[2]);A.play('up');}
 if(isBaseRun()){
   addResource('stone',6,o.x,o.y-o.size*.5);
-  if(o.ore){addResource('ore',3+Math.floor(Math.random()*4),o.x+12,o.y-o.size*.4);if(o.ore==='diamond')addResource('chip',1,o.x-12,o.y-o.size*.4);}
+  if(oreRes){
+    addResource(oreRes[0],oreRes[1],o.x,o.y-o.size*.4);
+    if(o.ore==='diamond'){LT(o.x,o.y,160,.9,.55);burst(o.x,o.y,'spark',18,220,.9,3.5,RES_COL.diamond);A.play('ready');addResource('chip',1,o.x-12,o.y-o.size*.4);}
+  }
+}else if(oreRes){
+  FL(o.x,o.y-o.size*.8,'+'+oreRes[1]+' '+(RES_LABEL[oreRes[0]]||oreRes[0]),RES_COL[oreRes[0]]||info?.[0]||'#e9f3e2',true);
 }
 if(Math.random()<.4)drop(choice(['medkit','ammo']),o.x+rand(-12,12),o.y+rand(-12,12));}
 else if(o.kind==='cactus'){

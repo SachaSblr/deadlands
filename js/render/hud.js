@@ -39,16 +39,18 @@ ctx.font=(14*s)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans
 if(build[u.id]>1){ctx.textBaseline='middle';ctx.font='800 '+(8*s)+'px Rubik,sans-serif';ctx.fillStyle='rgba(6,12,7,.92)';rr(ctx,cxp+15*s,cyp+14*s,10*s,10*s,4*s);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle=col;ctx.fillText(String(build[u.id]),cxp+20*s,cyp+19.5*s);ctx.textBaseline='alphabetic';}
 ctx.textAlign='left';cxp+=30*s;if(cxp>maxX){cxp=startX;cyp+=30*s;}}}
 if(run&&isBaseRun()&&run.res){
-  const list=[['wood','🪵'],['stone','🪨'],['ore','⛏️'],['ingot','🔥'],['chip','🔌'],['cloth','🧬']];
-  const pad=10*s,cellW=Math.min(58*s,(W*.9-pad*2)/6),pw=cellW*6+pad*2,ph=30*s;
+  const list=[['wood','🪵'],['stone','🪨'],['copper_ore','🟠'],['iron_ore','⚪'],['gold_ore','🟡'],['diamond','💎'],['chip','🔌'],['cloth','🧵']];
+  const pad=8*s,cells=list.length;
+  const maxW=Math.max(cells*24*s+pad*2,Math.min(W*.56,W-2*(14+hw)));
+  const cellW=Math.max(24*s,Math.min(44*s,(maxW-pad*2)/cells)),pw=cellW*cells+pad*2,ph=28*s;
   const px=W/2-pw/2,py=(run.boss&&!run.boss.dead)?66*s:14*s;
   ctx.fillStyle='rgba(9,16,10,.78)';rr(ctx,px,py,pw,ph,10*s);ctx.fill();
   ctx.strokeStyle='rgba(63,100,70,.9)';ctx.lineWidth=1.5;ctx.stroke();
   ctx.textBaseline='middle';
-  for(let i=0;i<list.length;i++){
-    const cx=px+pad+cellW*i+cellW/2;
-    ctx.textAlign='center';ctx.font=(14*s)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.fillStyle='#e9f3e2';ctx.fillText(list[i][1],cx-cellW*.2,py+ph/2);
-    ctx.textAlign='left';ctx.font='800 '+(12.5*s)+'px Rubik,sans-serif';ctx.fillStyle='#e9f3e2';ctx.fillText(String(run.res[list[i][0]]||0),cx+1*s,py+ph/2+1);
+  for(let i=0;i<cells;i++){
+    const key=list[i][0],cx=px+pad+cellW*i+cellW/2;
+    ctx.textAlign='center';ctx.font=(11*s)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.fillStyle='#e9f3e2';ctx.fillText(list[i][1],cx-cellW*.23,py+ph/2);
+    ctx.textAlign='left';ctx.font='800 '+(10.5*s)+'px Rubik,sans-serif';ctx.fillStyle=(typeof RES_COL!=='undefined'&&RES_COL[key])||'#e9f3e2';ctx.fillText(String(run.res[key]||0),cx-cellW*.02,py+ph/2+.5*s);
   }
   ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='700 '+(9*s)+'px Rubik,sans-serif';
   const label=run.phase==='night'?('🌙 НОЧЬ '+run.wave+' · '+Math.ceil(Math.max(0,run.phaseT))+' с'):('☀ ДЕНЬ · ПОДГОТОВКА ('+Math.ceil(Math.max(0,run.phaseT))+' с)');
