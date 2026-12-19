@@ -55,7 +55,70 @@ const RES_ICON_PIXELS={
     'KLCBCCLK',
     '.KLCCLK.',
     '..KCCK..',
-    '...KK...']}
+    '...KK...']},
+  copper:{pal:{K:'#111612',D:'#b85c1a',L:'#f39c4f',H:'#ffd0a0'},rows:[
+    '........',
+    '........',
+    '.KKKKKK.',
+    'KHLLLLDK',
+    'KLLLLLDK',
+    'KLLLLDDK',
+    'KDDDDDDK',
+    '.KKKKKK.']},
+  iron:{pal:{K:'#111612',D:'#7c8a94',L:'#cfd8dc',H:'#eef4f7'},rows:[
+    '........',
+    '........',
+    '.KKKKKK.',
+    'KHLLLLDK',
+    'KLLLLLDK',
+    'KLLLLDDK',
+    'KDDDDDDK',
+    '.KKKKKK.']},
+  gold:{pal:{K:'#111612',D:'#c99700',L:'#ffe066',H:'#fff6bf'},rows:[
+    '........',
+    '........',
+    '.KKKKKK.',
+    'KHLLLLDK',
+    'KLLLLLDK',
+    'KLLLLDDK',
+    'KDDDDDDK',
+    '.KKKKKK.']},
+  ore:{pal:{K:'#111612',D:'#6c7883',S:'#90a4ae',G:'#7fb8ff'},rows:[
+    '........',
+    '...KKK..',
+    '..KSSSK.',
+    '.KSGSSSK',
+    'KSGGSSDK',
+    'KSSSSDDK',
+    '.KDDDDK.',
+    '..KKKK..']},
+  ingot:{pal:{K:'#111612',D:'#7c8a94',L:'#cfd8dc',H:'#eef4f7'},rows:[
+    '........',
+    '........',
+    '.KKKKKK.',
+    'KHLLLLDK',
+    'KLLLLLDK',
+    'KLLLLDDK',
+    'KDDDDDDK',
+    '.KKKKKK.']},
+  chip:{pal:{K:'#111612',D:'#2b6e4f',G:'#46e08a',L:'#b8ffd6'},rows:[
+    '.K.K.K.K',
+    '.KGKGKGK',
+    'KKKKKKKK',
+    'KGGLLGGK',
+    'KGLGGDGK',
+    'KGGLLGGK',
+    'KKKKKKKK',
+    '.K.K.K.K']},
+  cloth:{pal:{K:'#111612',D:'#7a3d8f',L:'#c06bd6',W:'#f0c8ff'},rows:[
+    '........',
+    '.KKKKKK.',
+    'KLLLLLLK',
+    'KLWWLLDK',
+    'KLLLLDDK',
+    'KLWWLLDK',
+    'KLLLLDDK',
+    '.KKKKKK.']}
 };
 function getResIconCanvas(kind){
   if(RES_ICON_CV[kind])return RES_ICON_CV[kind];
@@ -64,6 +127,17 @@ function getResIconCanvas(kind){
   const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   if(def)for(let y=0;y<8;y++){const row=def.rows[y];for(let x=0;x<8;x++){const ch=row[x];if(ch==='.')continue;g.fillStyle=def.pal[ch]||'#111612';g.fillRect(x*2,y*2,2,2);}}
   RES_ICON_CV[kind]=cv;return cv;
+}
+const RES_ICON_URL={};
+function resIconHTML(kind){
+  if(RES_ICON_PIXELS[kind]){
+    if(RES_ICON_URL[kind]===undefined){
+      try{RES_ICON_URL[kind]=getResIconCanvas(kind).toDataURL('image/png');}
+      catch(e){RES_ICON_URL[kind]='';}
+    }
+    if(RES_ICON_URL[kind])return '<img class="res-px" src="'+RES_ICON_URL[kind]+'" alt="">';
+  }
+  return (typeof RES_ICON!=='undefined'&&RES_ICON[kind])||'';
 }
 
 function drawHUD(){if(!ctx)return;const s=uiS;ctx.textAlign='left';ctx.textBaseline='alphabetic';const hw=210*s;

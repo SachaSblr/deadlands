@@ -138,7 +138,7 @@ function netBaseSyncPayload(){
     wTime:+(typeof wTime==='number'?wTime:0).toFixed(2),
     ph:run.phase,
     pt:Math.ceil(run.phaseT||0),
-    list:arr.map(s=>[s.id,s.type,Math.round(s.x),Math.round(s.y),s.rot,Math.round(s.hp),Math.round(s.maxhp),+(s.dir||0).toFixed(2),s.oreQueue||0,+(s.smeltT||0).toFixed(1)])
+    list:arr.map(s=>[s.id,s.type,Math.round(s.x),Math.round(s.y),s.rot,Math.round(s.hp),Math.round(s.maxhp),+(s.dir||0).toFixed(2),s.oreQueue||0,+(s.smeltT||0).toFixed(1),s.smeltType||'copper'])
   };
 }
 
@@ -210,7 +210,8 @@ function netOnBaseStructAdd(p){
     w:def.w,h:def.h,rot:Number(rec.rot)||0,
     hp:Number(rec.hp)||def.maxhp,maxhp:Number(rec.maxhp)||def.maxhp,
     flash:0.08,cd:0,dir:Number(rec.dir)||0,smelting:0,
-    oreQueue:Number(rec.oreQueue)||0,smeltT:Number(rec.smeltT)||0
+    oreQueue:Number(rec.oreQueue)||0,smeltT:Number(rec.smeltT)||0,
+    smeltType:String(rec.smeltType||'copper')
   };
   if(typeof structures!=='undefined')structures.push(s);
   const stony=!!def.cost.stone||!!def.cost.ingot;
@@ -275,7 +276,7 @@ function netOnBaseSmeltReq(p){
   if(!NET.active||!NET.isHost||!p)return;
   if(typeof run==='undefined'||!run)return;
   if(typeof isBaseRun==='function'&&!isBaseRun())return;
-  if(typeof hostEnqueueSmelt==='function')hostEnqueueSmelt(p.structId,Number(p.count)||0);
+  if(typeof hostEnqueueSmelt==='function')hostEnqueueSmelt(p.structId,Number(p.count)||0,String(p.metal||''));
 }
 
 function netOnBaseCraftReq(p){
@@ -344,20 +345,21 @@ function netOnBaseSync(p){
       const dir=Number(rec[7])||0;
       const oreQueue=Number(rec[8])||0;
       const smeltT=Number(rec[9])||0;
+      const smeltType=String(rec[10]||'copper');
       let s=byId.get(id);
       if(!s){
         const def=typeof STRUCT_BY_ID!=='undefined'?STRUCT_BY_ID[type]:null;
         if(!def)continue;
         s={
           id,type,x,y,w:def.w,h:def.h,rot,
-          hp,maxhp,flash:0.08,cd:0,dir,smelting:0,oreQueue,smeltT
+          hp,maxhp,flash:0.08,cd:0,dir,smelting:0,oreQueue,smeltT,smeltType
         };
         structures.push(s);
         structsChanged=true;
       }else{
         const prevHp=s.hp;
         s.x=x;s.y=y;
-        s.hp=hp;s.maxhp=maxhp;s.dir=dir;s.oreQueue=oreQueue;s.smeltT=smeltT;
+        s.hp=hp;s.maxhp=maxhp;s.dir=dir;s.oreQueue=oreQueue;s.smeltT=smeltT;s.smeltType=smeltType;
         if(prevHp!==undefined&&hp<prevHp)s.flash=0.08;
         if(prevHp!==hp)structsChanged=true;
       }

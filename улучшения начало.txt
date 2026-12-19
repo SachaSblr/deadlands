@@ -1,0 +1,67 @@
+1.1. sw.js и версия кэша
+CACHE = 'deadlands-arsenal-v2.4.0', список ASSETS синхронизирован с index.html — это хорошо. Но:
+
+Нет skipWaiting для пользователя: self.skipWaiting() вызывается в install, но новые воркеры не активируются, пока все вкладки не закроются (если не было clients.claim() — он есть в activate, но activate ждёт). Для игрока обновление может «залипнуть». Можно добавить сообщение postMessage({type:'SW_UPDATED'}) и в boot.js показывать тост «Доступно обновление — перезагрузите».
+
+ASSETS не включает js/world/poi.js? Проверь: в присланном sw.js ./js/world/poi.js отсутствует в списке, хотя index.html его подключает. Это баг: при офлайне poi.js не закэшируется. Обязательно добавить './js/world/poi.js' в ASSETS и поднять версию CACHE.
+
+Аналогично проверь assetlinks.json (если нужен офлайн — не критично, он для TWA).
+
+FONT_HOST покрывает fonts.googleapis.com/gstatic, но шрифты грузятся с cdn.jsdelivr.net (в index.html). jsDelivr не в FONT_HOST и не same-origin → не кэшируется (запрос уходит в return без respondWith). Стоит добавить cdn.jsdelivr.net в отдельный host-фильтр с network-first + fallback, иначе офлайн шрифты пропадут (останется системный fallback — не смертельно, но лучше закэшировать).
+
+1.2. state.js — подпись сейва и loadSave
+saveSignature = md5(saveCanonical(o)+DEVICE_SALT). При первом запуске/легаси-сейве без _sig — просто warning и переподпись. Это ок для UX, но:
+
+loadSave при несовпадении подписи сбрасывает account и accounts, но оставляет records, outbox, profiles. Злоумышленник может править records (локальный топ) — это не критично для онлайн-топа (там сервер), но для локальной лиги — читерство. Можно подписывать и records (или хотя бы проверять _sig целиком и при несовпадении сбрасывать и records).
+
+DEVICE_SALT хранится в localStorage — любой, кто знает код, пересчитает подпись. Это признано в комментариях (SEC), но стоит явно задокументировать в Agents.md, что это anti-casual, не anti-cheat.
+
+normalizeLoadout использует defSave().loadout как fallback — ок. Но profileLoadout при admin возвращает base без проверки wUnlocked — админ видит всё, это задумано.
+
+flushOutbox ограничен 50 итерациями/15с — хорошо. Но при r.status===400 запись удаляется молча (S.outbox.shift()), без лога/тоста. Стоит хотя бы console.warn и, возможно, счётчик «отброшено».
+
+sendOnlineScore пропускает gamePace==='slow' — хорошо. Но prevBest считается только по S.records с тем же diff; если игрок сменил сложность, рекорд может уйти в топ, даже если глобально хуже — это нормально (лиги по сложности).
+
+getCountryCode кэширует detectedCountry в localStorage (dl_country). Если пользователь переехал — не обновится. Мелочь, но можно добавить TTL (например, раз в 30 дней перепроверять api.country.is).
+
+1.3. input.js — потенциальные конфликты
+addEventListener('keydown', ...) в capture для Escape/паузы — хорошо. Но в closeTopModal порядок: furnaceModal → workbenchModal → touchEditor → adminPassModal → adminPanel → lbDetailModal. Если открыт safeModal или creatorLetterModal, Escape обрабатывается в hub.js (capture) — ок, но порядок стоит задокументировать, чтобы не было двойного закрытия.
+
+isDashCode('Space') возвращает true, если Space не назначен ни на одно действие — это удобно, но если игрок переназначит Space на reload, isDashCode('Space') станет false — ок.
+
+blur ставит паузу даже в коопе? Нет: if(mode==='play'&&!(typeof NET!=='undefined'&&NET.active))pauseGame(); — в коопе не ставит. Хорошо. Но visibilitychange тоже не ставит паузу в коопе — при сворачивании вкладки игрок остаётся в бою и может умереть. Это осознанный выбор для кооператива, но стоит предупредить игрока тостом при возврате.
+
+1.4. loop.js — step(dt) и порядок
+step(dt) очень большой (~500 строк). Это не баг, но:
+
+if(mode==='menu'&&!coopLive){...return;} — в меню не обновляются beams/zaps/pings (они обновляются до этого блока — ок), но dieFx обновляется до — ок.
+
+p.slot!==curW — синхронизация слота, ок.
+
+Кровотечение игрока (p.bleed) тикает даже в mode==='pause'? Нет: if(mode==='play'&&(p.bleed||0)>0...) — только в игре. Хорошо.
+
+if(mode!=='play'&&!coopLive)return; — после этого идут обновления врагов/пуль и т.д. В паузе (не кооп) они не идут — ок. В коопе при паузе одного игрока (coopLive) — идут, что правильно для сети.
+
+enemies=enemies.filter(e=>!e.dead) — ок, но run.boss может остаться ссылкой на мёртвого босса до bossDown — bossDown вызывается в killEnemy, так что ок.
+
+updateBoss в waves.js — очень большой switch по атакам. Работает, но сложно поддерживать. Можно вынести атаки в таблицу BOSS_ATTACKS[boss][atk] = fn(e, tgt, dt) — это улучшит читаемость без изменения поведения.
+
+1.5. combat.js — killEnemy и hurtEnemy
+hurtEnemy вызывает registerHit() даже при noChain — ок (попадание засчитано).
+
+killEnemy вызывает checkSkillUnlocks() и checkBossUnlocks() — они в skins.js, ок.
+
+killEnemy для bloater: pool(...) + explode(..., {hurt:16}) — explode с hurt наносит урон игрокам в радиусе. Это задумано (гнилец взрывается), но hurt:16 не масштабируется сложностью — damagePlayer умножает на DIFFS[run.diff].dmg, так что ок.
+
+damagePlayer для союзника в сети: хост шлёт p_hurt, но не применяет урон локально к rp (только inv). Это ок, гость сам применит через netOnPHurt. Но если гость не в сети (лаг), хост не знает реальный HP союзника — приемлемо.
+
+drop в сети: хост создаёт netId и шлёт pickup_spawn. Гость в netOnPickupSpawn создаёт пикап с тем же netId. При подборе гость шлёт pickup_take, хост релеит. Ок. Но если хост подберёт пикап, он не шлёт pickup_take — гость не узнает, что пикап исчез, пока не придёт следующий e_snap? Нет, pickup_take шлётся только гостем. Баг: когда хост подбирает пикап, гость продолжает его видеть. Нужно, чтобы хост тоже слал pickup_take (или pickup_spawn с отрицательным netId). Проверь loop.js: if(typeof NET!=='undefined'&&NET.active&&k.netId!==undefined&&typeof NET.send==='function')NET.send('pickup_take',{netId:k.netId}); — это выполняется у всех (и хост, и гость), так что хост тоже шлёт. Ок, ложная тревога. Но в netOnPickupTake хост релеит только если !p.relay — значит, гость шлёт, хост релеит, и хост сам тоже шлёт → двойная рассылка. Не критично (идемпотентно), но можно оптимизировать: хост не должен релеить, если сам инициатор.
+
+1.6. weapons.js (entities) — shoot и сеть
+shoot для nade/rail/tesla/nuke/orbital шлёт отдельные события (p_nade, p_special_shot, p_airstrike), а для обычных пуль — p_fire. В netOnPFire гость создаёт пули с remote:true. В loop.js для b.remote проверяется bLive=!netGuest&&!(b.remote&&!(typeof NET!=='undefined'&&NET.isHost)) — то есть гость не наносит урон своими remote-пулями (урон наносит хост через свою симуляцию?). Но хост не создаёт пули для гостя — он получает p_fire и... в netOnPFire (lobby.js) создаёт пули для всех, включая хоста? Нет, netOnPFire вызывается на хосте при получении p_fire от гостя — хост создаёт пули с remote:true. Тогда bLive на хосте = !netGuest && !(b.remote && !NET.isHost) = true && !(true && false) = true. Значит, хост наносит урон пулями гостя. Это правильная архитектура (хост — авторитет). Ок.
+
+Но: netOnPFire создаёт пули с dmg:w.dmg*netDmgMul(p) — использует p.dmgMul (передаётся в p_fire из shoot). В shoot передаётся dmgMul:st.dmg. Ок.
+
+swingMelee для гостя шлёт p_melee, хост вызывает executeMeleeHit(rp, dir, w, netDmgMul(p), ...). Ок.
+
+updateBeam для гостя: guestViewer=true, не наносит урон, но шлёт p_beam каждые 0.1с. Хост в netOnPBeam наносит урон. Ок. Но updateBeam на хосте тоже наносит урон локально (!guestViewer), и при этом хост получает p_beam от гостя и наносит урон за гостя — двойного урона нет, т.к. хост не шлёт p_beam сам себе. Ок.

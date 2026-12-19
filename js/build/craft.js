@@ -3,6 +3,14 @@
 const SMELT_TIME = 4.0;
 const SMELT_ORE = 2;
 const SMELT_WOOD = 1;
+const SMELT_RECIPES = {
+  copper: { ore: 'copper_ore', out: 'copper', name: 'Медный слиток', time: 3.0, col: '#f39c4f' },
+  iron:   { ore: 'iron_ore',   out: 'iron',   name: 'Железный слиток', time: 4.5, col: '#cfd8dc' },
+  gold:   { ore: 'gold_ore',   out: 'gold',   name: 'Золотой слиток', time: 6.0, col: '#ffe066' }
+};
+function smeltRecipe(s) {
+  return SMELT_RECIPES[(s && s.smeltType) || 'copper'] || SMELT_RECIPES.copper;
+}
 
 const CRAFT_CATS = [
   ['consumable', '💊 Расходники'],
@@ -97,68 +105,128 @@ function enterBaseModalLockdown() {
   }
 }
 
+let _furnaceUiSig = '';
 function renderFurnaceModal(s) {
   if (!s) return;
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('furnaceOre', run && run.res ? Math.floor(run.res.ore || 0) : 0);
-  set('furnaceWood', run && run.res ? Math.floor(run.res.wood || 0) : 0);
-  set('furnaceIngot', run && run.res ? Math.floor(run.res.ingot || 0) : 0);
+  if (!SMELT_RECIPES[s.smeltType]) s.smeltType = 'copper';
+  const rec = smeltRecipe(s);
+  const res = (run && run.res) ? run.res : {};
+  const sig = s.smeltType + '|' + Math.floor(res.wood || 0) + '|' + Object.keys(SMELT_RECIPES).map(k => Math.floor(res[SMELT_RECIPES[k].ore] || 0) + ':' + Math.floor(res[SMELT_RECIPES[k].out] || 0)).join('|');
+  if (sig !== _furnaceUiSig) {
+    _furnaceUiSig = sig;
+    const metals = document.getElementById('furnaceMetals');
+    if (metals) {
+      metals.innerHTML = Object.keys(SMELT_RECIPES).map(k => {
+        const r = SMELT_RECIPES[k];
+        const on = k === s.smeltType;
+        return '<button class="btn sm fm' + (on ? ' on' : '') + '" data-metal="' + k + '"' + (on ? ' style="border-color:' + r.col + ';box-shadow:0 0 12px ' + r.col + '44"' : '') + '>'
+          + resIconHTML(r.ore) + resIconHTML(r.out) + esc(r.name.replace(' слиток', '')) + ' <b>' + Math.floor(res[r.ore] || 0) + '</b>→<b>' + Math.floor(res[r.out] || 0) + '</b></button>';
+      }).join('');
+    }
+    const resRow = document.getElementById('furnaceResRow');
+    if (resRow) {
+      resRow.innerHTML = '<span>' + resIconHTML(rec.ore) + ' Руда <b>' + Math.floor(res[rec.ore] || 0) + '</b></span>'
+        + '<span>' + resIconHTML('wood') + ' Дерево <b>' + Math.floor(res.wood || 0) + '</b></span>'
+        + '<span>' + resIconHTML(rec.out) + ' Слитки <b>' + Math.floor(res[rec.out] || 0) + '</b></span>';
+    }
+    const b1 = document.getElementById('btnSmelt1');
+    if (b1) b1.innerHTML = '+1 слиток (' + SMELT_ORE + ' ' + resIconHTML(rec.ore) + '+ ' + SMELT_WOOD + ' ' + resIconHTML('wood') + ')';
+    const b5 = document.getElementById('btnSmelt5');
+    if (b5) b5.innerHTML = '+5 слитков (' + (SMELT_ORE * 5) + ' ' + resIconHTML(rec.ore) + '+ ' + (SMELT_WOOD * 5) + ' ' + resIconHTML('wood') + ')';
+    const ba = document.getElementById('btnSmeltAll');
+    if (ba) ba.innerHTML = 'Загрузить всё (' + SMELT_ORE + ' ' + resIconHTML(rec.ore) + '+ ' + SMELT_WOOD + ' ' + resIconHTML('wood') + ' на слиток)';
+  }
   const q = Math.max(0, Math.floor(s.oreQueue || 0));
   const t = Math.max(0, Number(s.smeltT) || 0);
-  const pct = q > 0 ? clamp(t / SMELT_TIME, 0, 1) : 0;
+  const pct = q > 0 ? clamp(t / rec.time, 0, 1) : 0;
   const bar = document.getElementById('furnaceProgBar');
   if (bar) bar.style.width = (pct * 100).toFixed(1) + '%';
   const txt = document.getElementById('furnaceQueueTxt');
-  if (txt) txt.textContent = 'В очереди: ' + q + ' слитков · осталось ' + (q > 0 ? Math.ceil(SMELT_TIME - t) : 0) + ' с';
+  if (txt) txt.textContent = 'В очереди: ' + q + ' ' + rec.name.toLowerCase() + ' · осталось ' + (q > 0 ? Math.ceil(rec.time - t) : 0) + ' с';
 }
 
 function doSmeltEnqueue(s, want) {
   if (!s || want <= 0 || !run || !run.res) return false;
-  run.res.ore = Math.max(0, (run.res.ore || 0) - want * SMELT_ORE);
+  const rec = smeltRecipe(s);
+  if ((run.res[rec.ore] || 0) < want * SMELT_ORE || (run.res.wood || 0) < want * SMELT_WOOD) return false;
+  run.res[rec.ore] = Math.max(0, (run.res[rec.ore] || 0) - want * SMELT_ORE);
   run.res.wood = Math.max(0, (run.res.wood || 0) - want * SMELT_WOOD);
   s.oreQueue = (s.oreQueue || 0) + want;
   if (!(s.smeltT >= 0)) s.smeltT = 0;
   return true;
 }
-function hostEnqueueSmelt(structId, count) {
+function hostEnqueueSmelt(structId, count, metal) {
   if (!isBaseRun() || !run || !run.res) return false;
   const s = structById(structId);
   if (!s) return false;
+  let metalChanged = false;
+  if (metal && SMELT_RECIPES[metal] && (s.oreQueue || 0) <= 0 && (s.smeltType || 'copper') !== metal) {
+    s.smeltType = metal;
+    metalChanged = true;
+  }
+  const rec = smeltRecipe(s);
   const maxN = Math.min(
-    Math.floor((run.res.ore || 0) / SMELT_ORE),
+    Math.floor((run.res[rec.ore] || 0) / SMELT_ORE),
     Math.floor((run.res.wood || 0) / SMELT_WOOD)
   );
   const want = Math.min(Math.max(0, Math.floor(Number(count)) || 0), maxN);
-  if (want <= 0) return false;
+  if (want <= 0) {
+    if (metalChanged) {
+      if (activeFurnaceId === s.id) renderFurnaceModal(s);
+      if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
+      return true;
+    }
+    return false;
+  }
   doSmeltEnqueue(s, want);
   A.play('click');
   FL(s.x, s.y - 26, '🔥 +' + want + ' в очередь', '#ffb020');
   if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
   return true;
 }
+function setFurnaceMetal(metal) {
+  const s = structById(activeFurnaceId);
+  if (!s || !SMELT_RECIPES[metal]) return;
+  if ((s.smeltType || 'copper') === metal) return;
+  if ((s.oreQueue || 0) > 0) {
+    A.play('dry');
+    FL(s.x, s.y - 26, 'Сначала доплавьте текущую партию', '#ffb020');
+    return;
+  }
+  if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
+    if (typeof NET.send === 'function') NET.send('b_smelt_req', { structId: activeFurnaceId, count: 0, metal });
+    A.play('click');
+    return;
+  }
+  s.smeltType = metal;
+  A.play('click');
+  renderFurnaceModal(s);
+  if (typeof netSendBaseSyncNow === 'function') netSendBaseSyncNow();
+}
 function enqueueSmelt(times) {
   if (!isBaseRun() || !run || !run.res) return;
   const s = structById(activeFurnaceId);
   if (!s) { A.play('dry'); return; }
+  const rec = smeltRecipe(s);
   const maxN = Math.min(
-    Math.floor((run.res.ore || 0) / SMELT_ORE),
+    Math.floor((run.res[rec.ore] || 0) / SMELT_ORE),
     Math.floor((run.res.wood || 0) / SMELT_WOOD)
   );
   const want = times === 'all' ? maxN : Math.min(Math.max(1, Math.floor(times) || 1), Math.max(0, maxN));
   if (typeof NET !== 'undefined' && NET.active && !NET.isHost && isBaseRun()) {
     if (want <= 0) {
       A.play('dry');
-      FL(s.x, s.y - 26, 'Нужно 2 ⛏️ + 1 🪵', '#ff4757');
+      FL(s.x, s.y - 26, 'Нужно 2 руды + 1 дерево', '#ff4757');
       renderFurnaceModal(s);
       return;
     }
-    if (typeof NET.send === 'function') NET.send('b_smelt_req', { structId: activeFurnaceId, count: want });
+    if (typeof NET.send === 'function') NET.send('b_smelt_req', { structId: activeFurnaceId, count: want, metal: s.smeltType || 'copper' });
     A.play('click');
     return;
   }
   if (want <= 0) {
     A.play('dry');
-    FL(s.x, s.y - 26, 'Нужно 2 ⛏️ + 1 🪵', '#ff4757');
+    FL(s.x, s.y - 26, 'Нужно 2 руды + 1 дерево', '#ff4757');
     renderFurnaceModal(s);
     return;
   }
@@ -182,7 +250,7 @@ function openFurnace(s) {
 
 function resSignature() {
   if (!run || !run.res) return '';
-  return ['wood', 'stone', 'ore', 'ingot', 'chip', 'cloth'].map(k => run.res[k] || 0).join('|');
+  return ['wood', 'stone', 'ore', 'ingot', 'chip', 'cloth', 'copper', 'iron', 'gold', 'copper_ore', 'iron_ore', 'gold_ore', 'diamond'].map(k => run.res[k] || 0).join('|');
 }
 function recipeById(id) {
   for (const r of CRAFT_RECIPES) if (r.id === id) return r;
@@ -195,7 +263,7 @@ function renderWorkbenchResBar() {
   const bar = document.getElementById('wbResBar');
   if (!bar) return;
   const order = ['wood', 'stone', 'ore', 'ingot', 'chip', 'cloth'];
-  bar.innerHTML = order.map(k => '<span title="' + (RES_LABEL[k] || k) + '"><i>' + RES_ICON[k] + '</i>' + (run && run.res ? Math.floor(run.res[k] || 0) : 0) + '</span>').join('');
+  bar.innerHTML = order.map(k => '<span title="' + (RES_LABEL[k] || k) + '">' + resIconHTML(k) + (run && run.res ? Math.floor(run.res[k] || 0) : 0) + '</span>').join('');
 }
 function craftCardHTML(r) {
   const w = wbWeapon(r);
@@ -206,7 +274,7 @@ function craftCardHTML(r) {
   const cost = Object.keys(r.cost).map(k => {
     const have = run && run.res ? (run.res[k] || 0) : 0;
     const ok = have >= r.cost[k];
-    return '<b class="' + (ok ? 'ok' : 'lack') + '">' + RES_ICON[k] + ' ' + have + '/' + r.cost[k] + '</b>';
+    return '<b class="' + (ok ? 'ok' : 'lack') + '">' + resIconHTML(k) + ' ' + have + '/' + r.cost[k] + '</b>';
   }).join('');
   let act;
   if (wbPending === r.id) {
@@ -400,6 +468,12 @@ function initBaseCraftUI() {
   on('btnSmelt1', 'click', () => enqueueSmelt(1));
   on('btnSmelt5', 'click', () => enqueueSmelt(5));
   on('btnSmeltAll', 'click', () => enqueueSmelt('all'));
+  const metals = document.getElementById('furnaceMetals');
+  if (metals) metals.addEventListener('click', e => {
+    const b = e.target.closest('button[data-metal]');
+    if (!b) return;
+    setFurnaceMetal(b.dataset.metal);
+  });
   on('btnWorkbenchClose', 'click', () => { A.play('click'); closeWorkbenchModal(); });
   const tabs = document.getElementById('wbTabs');
   if (tabs) tabs.addEventListener('click', e => {

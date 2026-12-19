@@ -41,30 +41,50 @@ function costText(cost, spaced) {
   for (const k in cost) out.push((RES_SHORT[k] || k) + (spaced ? ' ' : '') + cost[k]);
   return out.join(spaced ? '  ' : ' ');
 }
-function drawCostInline(cost, cx, cy, s) {
+function costIconsMetrics(ctx, cost, s) {
+  const keys = Object.keys(cost || {});
+  const isz = 11 * s, gap = 2.5 * s, igap = 1.5 * s;
+  ctx.save();
+  ctx.font = '800 ' + (8.5 * s) + 'px Rubik,sans-serif';
+  let tw = 0;
+  for (let i = 0; i < keys.length; i++) {
+    tw += isz + igap + ctx.measureText(String(cost[keys[i]])).width + (i ? gap : 0);
+  }
+  ctx.restore();
+  return { w: tw, h: isz };
+}
+function drawCostIcons(ctx, cost, cx, cy, s, textCol) {
   const keys = Object.keys(cost || {});
   if (!keys.length) return;
-  const canIcon = typeof getResIconCanvas === 'function';
-  if (!canIcon) {
+  if (typeof getResIconCanvas !== 'function') {
+    ctx.save();
     ctx.textAlign = 'center';
-    ctx.font = '700 ' + (7.5 * s) + 'px Rubik,sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 ' + (8.5 * s) + 'px Rubik,sans-serif';
+    if (textCol) ctx.fillStyle = textCol;
     ctx.fillText(costText(cost), cx, cy);
+    ctx.restore();
     return;
   }
-  const isz = 7 * s, gap = 2 * s, igap = 1 * s;
-  ctx.font = '700 ' + (7 * s) + 'px Rubik,sans-serif';
+  const isz = 11 * s, gap = 2.5 * s, igap = 1.5 * s;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.font = '800 ' + (8.5 * s) + 'px Rubik,sans-serif';
   const nums = keys.map(k => String(cost[k]));
   const widths = nums.map(t => ctx.measureText(t).width);
   let tw = 0;
   for (let i = 0; i < keys.length; i++) tw += isz + igap + widths[i] + (i ? gap : 0);
   let x = cx - tw / 2;
   ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
   for (let i = 0; i < keys.length; i++) {
-    ctx.drawImage(getResIconCanvas(keys[i]), x, cy - isz * 0.86, isz, isz);
+    ctx.drawImage(getResIconCanvas(keys[i]), x, cy - isz / 2, isz, isz);
     x += isz + igap;
-    ctx.fillText(nums[i], x, cy);
+    if (textCol) ctx.fillStyle = textCol;
+    ctx.fillText(nums[i], x, cy + 0.5 * s);
     x += widths[i] + gap;
   }
+  ctx.restore();
 }
 function nearestStructure(range) {
   if (!player || !structures.length) return null;
@@ -147,7 +167,7 @@ function makeStructureObject(def, gx, gy, rot) {
   return {
     id: uid(), type: def.id, x: gx, y: gy,
     w: def.w, h: def.h, rot: rot || 0, hp: def.maxhp, maxhp: def.maxhp,
-    flash: 0, cd: 0, dir: 0, smelting: 0, oreQueue: 0, smeltT: 0
+    flash: 0, cd: 0, dir: 0, smelting: 0, oreQueue: 0, smeltT: 0, smeltType: 'copper'
   };
 }
 
@@ -314,14 +334,16 @@ function updateStructures(wdt) {
     if (!def) continue;
     if (netGuest) {
       if (def.id === 'furnace') {
+        const fr = (typeof SMELT_RECIPES !== 'undefined' && SMELT_RECIPES[s.smeltType || 'copper']) || null;
+        const ft = fr ? fr.time : SMELT_TIME;
         if ((s.oreQueue || 0) > 0) {
           s.smeltT = (Number(s.smeltT) || 0) + wdt;
           if (Math.random() < wdt * 9) P({ type: 'ember', x: s.x + rand(-9, 9), y: s.y - 14 + rand(-5, 3), vx: rand(-14, 14), vy: rand(-58, -24), life: rand(.35, .75), size: rand(1.6, 3.2), col: '#ffb020', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
           if (Math.random() < wdt * 3.5) P({ type: 'smoke', x: s.x + rand(-8, 8), y: s.y - 22 + rand(-4, 4), vx: rand(-12, 12), vy: rand(-40, -16), life: rand(.7, 1.25), size: rand(4, 9), col: '#5a6a5a', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
           if (Math.random() < wdt * 2.5) LT(s.x, s.y - 8, 70, .4, .18);
-          while (s.oreQueue > 0 && s.smeltT >= SMELT_TIME) {
+          while (s.oreQueue > 0 && s.smeltT >= ft) {
             s.oreQueue--;
-            s.smeltT -= SMELT_TIME;
+            s.smeltT -= ft;
           }
           if (s.oreQueue <= 0) s.smeltT = 0;
         } else if (s.smeltT) {
@@ -369,15 +391,18 @@ function updateStructures(wdt) {
         }
       }
     } else if (def.id === 'furnace') {
+      const fr = (typeof SMELT_RECIPES !== 'undefined' && SMELT_RECIPES[s.smeltType || 'copper']) || null;
+      const ft = fr ? fr.time : SMELT_TIME;
+      const outKind = fr ? fr.out : 'ingot';
       if ((s.oreQueue || 0) > 0) {
         s.smeltT = (Number(s.smeltT) || 0) + wdt;
         if (Math.random() < wdt * 9) P({ type: 'ember', x: s.x + rand(-9, 9), y: s.y - 14 + rand(-5, 3), vx: rand(-14, 14), vy: rand(-58, -24), life: rand(.35, .75), size: rand(1.6, 3.2), col: '#ffb020', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
         if (Math.random() < wdt * 3.5) P({ type: 'smoke', x: s.x + rand(-8, 8), y: s.y - 22 + rand(-4, 4), vx: rand(-12, 12), vy: rand(-40, -16), life: rand(.7, 1.25), size: rand(4, 9), col: '#5a6a5a', ph: 0, rot: 0, vr: 0, z: 0, vz: 0 });
         if (Math.random() < wdt * 2.5) LT(s.x, s.y - 8, 70, .4, .18);
-        while (s.oreQueue > 0 && s.smeltT >= SMELT_TIME) {
+        while (s.oreQueue > 0 && s.smeltT >= ft) {
           s.oreQueue--;
-          s.smeltT -= SMELT_TIME;
-          if (run && run.res) addResource('ingot', 1, s.x, s.y - 26);
+          s.smeltT -= ft;
+          if (run && run.res) addResource(outKind, 1, s.x, s.y - 26);
           if (player && dist2(player.x, player.y, s.x, s.y) < 260 * 260) A.play('ready');
           LT(s.x, s.y - 10, 90, .5, .22);
         }
@@ -582,16 +607,16 @@ function drawBuildGhost() {
   rr(ctx, -def.w / 2, -def.h / 2, def.w, def.h, 5);
   ctx.stroke();
   ctx.restore();
-  const label = costText(def.cost, true);
+  const s = uiS || 1;
   const ly = gy - Math.max(dims.w, dims.h) / 2 - 15;
+  const m = costIconsMetrics(ctx, def.cost, s);
+  const pillW = m.w + 12 * s, pillH = 15 * s;
   ctx.save();
-  ctx.font = '800 12px Rubik,sans-serif';
-  ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(6,12,7,.9)'; ctx.lineWidth = 3.4;
-  ctx.strokeText(label, gx, ly);
-  ctx.fillStyle = buildMode.valid ? '#e9f3e2' : '#ff4757';
-  ctx.fillText(label, gx, ly);
+  ctx.fillStyle = 'rgba(9, 16, 10, 0.72)';
+  rr(ctx, gx - pillW / 2, ly - pillH / 2, pillW, pillH, 7 * s); ctx.fill();
+  ctx.strokeStyle = 'rgba(141, 255, 58, 0.35)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.restore();
+  drawCostIcons(ctx, def.cost, gx, ly, s, buildMode.valid ? '#e9f3e2' : '#ff4757');
 }
 
 function drawBuildPanel(s) {
@@ -603,7 +628,7 @@ function drawBuildPanel(s) {
   const ph = clamp(44 * s, 42, 58);
   const pw = cellW * defs.length + pad * 2;
   const px = W / 2 - pw / 2;
-  const py = H - (touch ? 86 * s : 72 * s) - ph - 18 * s;
+  const py = H - (touch ? 104 * s : 76 * s) - ph - 18 * s;
   buildPanelHit.box = { x: px, y: py, w: pw, h: ph };
   buildPanelHit.items = [];
   buildPanelHit.placeBtn = null;
@@ -629,9 +654,7 @@ function drawBuildPanel(s) {
     ctx.font = '800 ' + (8 * s) + 'px Rubik,sans-serif';
     ctx.fillStyle = sel ? '#8dff3a' : '#6c8167';
     ctx.fillText(String(i + 1), cx + 3 * s, py + 10 * s);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = ok ? '#9db498' : '#ff4757';
-    drawCostInline(d.cost, cx + cellW / 2, py + ph - 4 * s, s);
+    drawCostIcons(ctx, d.cost, cx + cellW / 2, py + ph - 7 * s, s, ok ? '#9db498' : '#ff4757');
   }
   if (touch) {
     const bh = clamp(30 * s, 28, 36), bgap = 5 * s;

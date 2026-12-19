@@ -500,6 +500,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 /* ===== БАЗА: ПЛАВИЛЬНАЯ ПЕЧЬ И ВЕРСТАК ===== */
 #furnaceModal,#workbenchModal{background:radial-gradient(ellipse at 50% 38%,rgba(6,12,7,.58),rgba(3,7,4,.84));backdrop-filter:blur(2px)}
 .furnace-pn{position:relative;width:min(440px,94vw);border-color:rgba(255,176,32,.5);box-shadow:0 26px 90px rgba(0,0,0,.7),0 0 26px rgba(255,176,32,.12)}
+.furnace-metals{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.furnace-metals .fm{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:110px;margin-top:0;padding:8px 10px;font-size:12px;border:1px solid var(--ln2);font-variant-numeric:tabular-nums}
+.furnace-metals .fm.on{background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.75)}
+.furnace-metals .fm b{color:var(--tx)}
+.res-px{width:15px;height:15px;vertical-align:-3px;image-rendering:pixelated;image-rendering:crisp-edges;display:inline-block}
+.res-px,.res-ico{width:16px;height:16px;vertical-align:-3px;margin-right:3px;image-rendering:pixelated;flex:none}
 .furnace-res{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
 .furnace-res span{display:flex;align-items:center;gap:6px;background:var(--s1);border:1px solid var(--ln2);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)}
 .furnace-res b{color:var(--tx);font-variant-numeric:tabular-nums}

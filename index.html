@@ -32,7 +32,7 @@
 <button class="tb" id="btnPause" title="Пауза (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
 </div>
 <div id="weaponbar"></div>
-<div id="touchUI"><button class="ab" id="btnReload"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.01 9.09A8.5 8.5 0 0 1 19.99 9.09"/><path d="M21.02 11.91 17.75 9.37l4.14-1.5z" fill="currentColor" stroke="none"/><path d="M19.99 14.91A8.5 8.5 0 0 1 4.01 14.91"/><path d="M2.98 12.09 6.25 14.63l-4.14 1.5z" fill="currentColor" stroke="none"/><path d="M12 7.6c-1.15 0-2.1.95-2.1 2.1V11h4.2V9.7c0-1.15-.95-2.1-2.1-2.1z" fill="currentColor" stroke="none"/><path d="M9.9 11h4.2v4.6H9.9z" fill="currentColor" stroke="none"/><path d="M9.4 15.6h5.2v1.3H9.4z" fill="currentColor" stroke="none"/></svg></button><button class="ab" id="btnDash"><span>⚡</span></button><button class="ab" id="btnPing"><span>📍</span></button><button class="ab" id="btnBuild" style="display:none"><span>🔨</span></button><button class="ab" id="btnRepair" style="display:none"><span>🔧</span></button></div>
+<div id="touchUI"><button class="ab" id="btnReload"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.01 9.09A8.5 8.5 0 0 1 19.99 9.09"/><path d="M21.02 11.91 17.75 9.37l4.14-1.5z" fill="currentColor" stroke="none"/><path d="M19.99 14.91A8.5 8.5 0 0 1 4.01 14.91"/><path d="M2.98 12.09 6.25 14.63l-4.14 1.5z" fill="currentColor" stroke="none"/><path d="M12 7.6c-1.15 0-2.1.95-2.1 2.1V11h4.2V9.7c0-1.15-.95-2.1-2.1-2.1z" fill="currentColor" stroke="none"/><path d="M9.9 11h4.2v4.6H9.9z" fill="currentColor" stroke="none"/><path d="M9.4 15.6h5.2v1.3H9.4z" fill="currentColor" stroke="none"/></svg></button><button class="ab" id="btnDash"><span>⚡</span></button><button class="ab" id="btnPing"><span>📍</span></button><button class="ab" id="btnBuild" style="display:none"><span>🔨</span></button><button class="ab" id="btnRepair" style="display:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 <div id="tutTapHint" class="tut-tap-hint">👆 Нажмите в любом месте экрана, чтобы посмотреть следующий режим</div>
 <div id="tutBox" class="tutbox">
   <div class="tut-top"><span id="tutStep" class="tut-step">ШАГ 1/5</span><button id="btnTutSkip" class="tut-skip">Пропустить ×</button></div>
@@ -306,7 +306,7 @@
     <div class="te-item" data-te="reload"><span>⟳</span><small>Перезарядка</small></div>
     <div class="te-item" data-te="ping"><span>📍</span><small>Метка</small></div>
     <div class="te-item" data-te="build"><span>🔨</span><small>Стройка</small></div>
-    <div class="te-item" data-te="repair"><span>🔧</span><small>Починка</small></div>
+    <div class="te-item" data-te="repair"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><small>Действие</small></div>
     <div class="te-item te-bar" data-te="bar"><span>Слот 1 / 2 / 3</span></div>
   </div>
   <div class="te-panel">
@@ -333,15 +333,12 @@
   <div class="pn furnace-pn">
     <button class="lbd-x" id="btnFurnaceClose" aria-label="Закрыть">×</button>
     <div class="pt gold">🔥 ПЛАВИЛЬНАЯ ПЕЧЬ</div>
-    <div class="furnace-res">
-      <span>⛏️ Руда <b id="furnaceOre">0</b></span>
-      <span>🪵 Дерево <b id="furnaceWood">0</b></span>
-      <span>🔥 Слитки <b id="furnaceIngot">0</b></span>
-    </div>
+    <div class="furnace-metals" id="furnaceMetals"></div>
+    <div class="furnace-res" id="furnaceResRow"></div>
     <div class="furnace-bar"><div class="furnace-fill" id="furnaceProgBar"></div></div>
     <div class="furnace-queue" id="furnaceQueueTxt">В очереди: 0 слитков · осталось 0 с</div>
     <div class="furnace-btns">
-      <button class="btn sm" id="btnSmelt1">+1 слиток (2 ⛏️ + 1 🪵)</button>
+      <button class="btn sm" id="btnSmelt1">+1 слиток (2 руды + 1 дерево)</button>
       <button class="btn sm" id="btnSmelt5">+5 слитков</button>
       <button class="btn sm" id="btnSmeltAll">Загрузить всё</button>
     </div>
