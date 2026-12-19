@@ -97,7 +97,7 @@ $safe('btnContinue').disabled=!hasRun;
 const [wa,wb,wc]=S.loadout.map((id,i)=>WMAP[id]||WEAPONS[i]),sk=curSkin(),la=$safe('loA'),lb=$safe('loB'),lc=$safe('loC'),ls=$safe('loSkin');
 la.querySelector('.ln2').textContent=wa.name;lb.querySelector('.ln2').textContent=wb.name;lc.querySelector('.ln2').textContent=wc.name;ls.querySelector('.ln2').textContent=sk.name;
 const csk=curSkill(),lsk=$safe('loSkill');if(lsk)lsk.textContent=csk.icon+' '+csk.name;
-gunIcon(la.querySelector('canvas'),wa,1.7);gunIcon(lb.querySelector('canvas'),wb,1.7);gunIcon(lc.querySelector('canvas'),wc,1.7);
+for(const [el,w] of [[la,wa],[lb,wb],[lc,wc]]){const cv=el.querySelector('canvas');cv.width=168;cv.height=52;const cc=cv.getContext('2d');cc.imageSmoothingEnabled=false;cc.mozImageSmoothingEnabled=false;cc.webkitImageSmoothingEnabled=false;gunIcon(cv,w,2.2);}
 const sc=ls.querySelector('canvas'),scc=sc.getContext('2d');scc.setTransform(1,0,0,1,0,0);scc.clearRect(0,0,sc.width,sc.height);
 scc.save();scc.translate(sc.width/2,sc.height*.74);scc.scale(1.85,1.85);drawDude(scc,sk,.7,-.35,{w:wa,rel:0,muz:0,water:false,flash:0,victory:true});scc.restore();
 if(menuTour!==0)for(const b of $safe('diffSeg').querySelectorAll('button'))b.classList.toggle('on',b.dataset.d===S.settings.difficulty);
@@ -112,10 +112,10 @@ for(let i=0;i<S.loadout.length;i++)if(i!==slot&&S.loadout[i]===id)S.loadout[i]=S
   S.loadout[slot]=id;S.loadout=normalizeLoadout(S.loadout);save();renderArsenal();renderHub();A.play('up');toast((hasRun?'Экипировано для следующего забега: ':'Экипировано: ')+WMAP[id].name,1.5);syncHUD();if(window.NET&&NET.active&&typeof NET.updateMyLobbyState==='function')NET.updateMyLobbyState();}
 function setArsenalFilter(f){arsF=f;for(const x of $safe('arsFilter').children)x.classList.toggle('on',x.dataset.f===f);
 for(const [id,ff] of [['arsASlot','slot1'],['arsBSlot','slot2'],['arsCSlot','slot3']])$safe(id).classList.toggle('on',arsF===ff);renderArsenal();}
-const wIconCv=document.createElement('canvas');wIconCv.width=240;wIconCv.height=52;
+const wIconCv=document.createElement('canvas');wIconCv.width=360;wIconCv.height=78;{const wc=wIconCv.getContext('2d');wc.imageSmoothingEnabled=false;wc.mozImageSmoothingEnabled=false;wc.webkitImageSmoothingEnabled=false;}
 const wIconCache={};
 function weaponIconURL(w){if(!w||!w.id)return '';if(wIconCache[w.id])return wIconCache[w.id];
-  gunIcon(wIconCv,w,2.1);const url=wIconCv.toDataURL('image/png');wIconCache[w.id]=url;return url;}
+  gunIcon(wIconCv,w,3.15);const url=wIconCv.toDataURL('image/png');wIconCache[w.id]=url;return url;}
 const skPrevCv=document.createElement('canvas');skPrevCv.width=130;skPrevCv.height=120;
 const skPrevCache={};
 function skinPrevURL(sk){if(!sk||!sk.id)return '';const key=sk.id+':'+(S.loadout[0]||'');if(skPrevCache[key])return skPrevCache[key];

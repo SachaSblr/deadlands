@@ -1,7 +1,7 @@
 "use strict";
 
 // SEC: отдельный скретч-канвас на каждый вызов — без общего _scratch и реентрантных гонок
-function gunIcon(cnv,w,scale){scale=scale||2.1;const c=cnv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cnv.width,cnv.height);
+function gunIcon(cnv,w,scale){scale=scale||2.1;const c=cnv.getContext('2d');c.imageSmoothingEnabled=false;c.mozImageSmoothingEnabled=false;c.webkitImageSmoothingEnabled=false;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cnv.width,cnv.height);
 const scratch=document.createElement('canvas'),sc=scratch.getContext('2d',{willReadFrequently:true});
 const pad=30,sw=Math.ceil(cnv.width/scale)+pad*2,sh=Math.ceil(cnv.height/scale)+pad*2;
 if(scratch.width!==sw||scratch.height!==sh){scratch.width=sw;scratch.height=sh;}
