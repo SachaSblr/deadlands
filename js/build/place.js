@@ -2,7 +2,7 @@
 
 let structures = [];
 let buildMode = { active: false, idx: 0, rot: 0, gx: 0, gy: 0, valid: false, reason: '' };
-const buildPanelHit = { box: null, items: [], rotBtn: null, delBtn: null };
+const buildPanelHit = { box: null, items: [], placeBtn: null, rotBtn: null, delBtn: null };
 const BUILD_GRID = 36;
 
 const STRUCT_DEFS = [
@@ -100,14 +100,8 @@ function updateBuildGhost() {
   if (!buildMode.active || !player) return;
   const def = STRUCT_DEFS[buildMode.idx] || STRUCT_DEFS[0];
   const dims = buildDims(def, buildMode.rot);
-  let wx, wy;
-  if (typeof isTouch !== 'undefined' && isTouch) {
-    wx = player.x + Math.cos(player.dir) * 75;
-    wy = player.y + Math.sin(player.dir) * 75;
-  } else {
-    wx = (mouse.x - W / 2) / ZOOM + cam.x;
-    wy = (mouse.y - H / 2) / ZOOM + cam.y;
-  }
+  const wx = player.x + Math.cos(player.dir) * 64;
+  const wy = player.y + Math.sin(player.dir) * 64;
   const gx = Math.round(wx / BUILD_GRID) * BUILD_GRID;
   const gy = Math.round(wy / BUILD_GRID) * BUILD_GRID;
   buildMode.gx = gx; buildMode.gy = gy;
@@ -568,20 +562,18 @@ function drawBuildGhost() {
 }
 
 function drawBuildPanel(s) {
-  if (!buildMode.active || mode !== 'play') { buildPanelHit.box = null; buildPanelHit.items = []; buildPanelHit.rotBtn = null; buildPanelHit.delBtn = null; return; }
+  if (!buildMode.active || mode !== 'play') { buildPanelHit.box = null; buildPanelHit.items = []; buildPanelHit.placeBtn = null; buildPanelHit.rotBtn = null; buildPanelHit.delBtn = null; return; }
   const defs = STRUCT_DEFS;
   const pad = 6 * s;
   const touch = typeof isTouch !== 'undefined' && isTouch;
-  const bW = touch ? clamp(54 * s, 44, 64) : 0;
-  const gap = touch ? 6 * s : 0;
-  const extraW = touch ? bW + gap : 0;
-  const cellW = Math.max(38 * s, Math.min(64 * s, (W - 20 * s - extraW - pad * 2) / defs.length));
+  const cellW = Math.max(38 * s, Math.min(64 * s, (W - 20 * s - pad * 2) / defs.length));
   const ph = clamp(44 * s, 42, 58);
   const pw = cellW * defs.length + pad * 2;
-  const px = W / 2 - (pw + extraW) / 2;
+  const px = W / 2 - pw / 2;
   const py = H - (touch ? 150 * s : 92 * s) - ph - 22 * s;
   buildPanelHit.box = { x: px, y: py, w: pw, h: ph };
   buildPanelHit.items = [];
+  buildPanelHit.placeBtn = null;
   buildPanelHit.rotBtn = null;
   buildPanelHit.delBtn = null;
   ctx.save();
@@ -610,23 +602,29 @@ function drawBuildPanel(s) {
     ctx.fillText(costText(d.cost), cx + cellW / 2, py + ph - 4 * s);
   }
   if (touch) {
-    const bx = px + pw + gap, bh = (ph - 4 * s) / 2, by1 = py + 2 * s, by2 = by1 + bh + 2 * s;
-    buildPanelHit.rotBtn = { x: bx, y: by1, w: bW, h: bh };
-    buildPanelHit.delBtn = { x: bx, y: by2, w: bW, h: bh };
-    for (const [r, icon, label, col] of [[buildPanelHit.rotBtn, '🔄', 'Поворот', '#8dff3a'], [buildPanelHit.delBtn, '🗑', 'Снос', '#ffb020']]) {
-      ctx.fillStyle = 'rgba(9,16,10,.85)';
-      rr(ctx, r.x, r.y, r.w, r.h, 7 * s); ctx.fill();
-      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
+    const bh = clamp(42 * s, 34, 50), bgap = 6 * s;
+    const bw = (pw - bgap * 2) / 3, by = py - bh - bgap;
+    buildPanelHit.placeBtn = { x: px, y: by, w: bw, h: bh };
+    buildPanelHit.rotBtn = { x: px + bw + bgap, y: by, w: bw, h: bh };
+    buildPanelHit.delBtn = { x: px + (bw + bgap) * 2, y: by, w: bw, h: bh };
+    const pcol = buildMode.valid ? '#46e08a' : '#5a6b5c';
+    const pbg = buildMode.valid ? 'rgba(20,60,32,.92)' : 'rgba(20,24,20,.85)';
+    for (const [r, icon, label, col, bg] of [[buildPanelHit.placeBtn, '✅', 'Поставить', pcol, pbg], [buildPanelHit.rotBtn, '🔄', 'Поворот', '#8dff3a', 'rgba(9,16,10,.85)'], [buildPanelHit.delBtn, '🗑', 'Снос', '#ffb020', 'rgba(9,16,10,.85)']]) {
+      ctx.fillStyle = bg;
+      rr(ctx, r.x, r.y, r.w, r.h, 8 * s); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.font = (12 * s) + 'px ' + BUILD_FONT;
+      ctx.font = (14 * s) + 'px ' + BUILD_FONT;
       ctx.fillStyle = '#e9f3e2';
-      ctx.fillText(icon, r.x + r.w / 2, r.y + r.h * 0.52);
-      ctx.font = '700 ' + (6.5 * s) + 'px Rubik,sans-serif';
+      ctx.fillText(icon, r.x + r.w / 2, r.y + r.h * 0.44);
+      ctx.font = '700 ' + (7 * s) + 'px Rubik,sans-serif';
       ctx.fillStyle = col;
-      ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 2.5 * s);
+      ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 4 * s);
     }
   }
-  const hint = '[ЛКМ] Построить · [R] Повернуть · [' + keyLabel(bindOf('interact')) + '] Починить · [' + keyLabel(bindOf('demolish')) + '] Разобрать · [' + keyLabel(bindOf('build')) + '] Выход';
+  const hint = touch
+    ? '✅ Поставить · 🔄 Поворот · 🗑 Снос · [' + keyLabel(bindOf('build')) + '] Выход'
+    : '[ПКМ] Построить · [Колесо] Выбор · [R] Повернуть · [' + keyLabel(bindOf('interact')) + '] Починить · [' + keyLabel(bindOf('demolish')) + '] Разобрать · [' + keyLabel(bindOf('build')) + '] Выход';
   ctx.font = '700 ' + (8.5 * s) + 'px Rubik,sans-serif';
   const hw = ctx.measureText(hint).width + 16 * s, hy = py + ph + 3 * s;
   ctx.fillStyle = 'rgba(9,16,10,.78)';
@@ -647,6 +645,11 @@ function handleBuildPanelTap(sx, sy) {
       if (typeof updateBuildGhost === 'function') updateBuildGhost();
       return true;
     }
+  }
+  if (inR(buildPanelHit.placeBtn)) {
+    A.play('click');
+    if (typeof tryPlaceStructure === 'function') tryPlaceStructure();
+    return true;
   }
   if (inR(buildPanelHit.rotBtn)) {
     buildMode.rot = buildMode.rot ? 0 : Math.PI / 2;

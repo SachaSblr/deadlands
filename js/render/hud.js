@@ -2,6 +2,24 @@
 
 const RES_ICON_CV={};
 const RES_ICON_PIXELS={
+  wood:{pal:{K:'#111612',B:'#8d5524',L:'#b87333',E:'#e0b07a'},rows:[
+    '........',
+    '..KKKKK.',
+    '.KEEBBLK',
+    'KEEBBBBK',
+    'KEEBBBBK',
+    '.KEEBBLK',
+    '..KKKKK.',
+    '........']},
+  stone:{pal:{K:'#111612',D:'#6c7883',S:'#90a4ae',L:'#cfd8dc'},rows:[
+    '........',
+    '...KKK..',
+    '..KSSSK.',
+    '.KSLLSSK',
+    'KSSLLSSK',
+    'KSSSSDDK',
+    '.KDDDDK.',
+    '..KKKK..']},
   copper_ore:{pal:{K:'#111612',D:'#d96b27',L:'#f39c4f',G:'#2ee6a8'},rows:[
     '..KKKK..',
     '.KDLLDK.',
@@ -87,7 +105,7 @@ ctx.font=(14*s)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans
 if(build[u.id]>1){ctx.textBaseline='middle';ctx.font='800 '+(8*s)+'px Rubik,sans-serif';ctx.fillStyle='rgba(6,12,7,.92)';rr(ctx,cxp+15*s,cyp+14*s,10*s,10*s,4*s);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle=col;ctx.fillText(String(build[u.id]),cxp+20*s,cyp+19.5*s);ctx.textBaseline='alphabetic';}
 ctx.textAlign='left';cxp+=30*s;if(cxp>maxX){cxp=startX;cyp+=30*s;}}}
 if(run&&isBaseRun()&&run.res){
-  const list=[['wood','🪵'],['stone','🪨'],['copper_ore',null],['iron_ore',null],['gold_ore',null],['diamond',null],['chip','🔌'],['cloth','🧵']];
+  const list=[['wood',null],['stone',null],['copper_ore',null],['iron_ore',null],['gold_ore',null],['diamond',null],['chip','🔌'],['cloth','🧵']];
   const pad=8*s,cells=list.length;
   const maxW=Math.max(cells*24*s+pad*2,Math.min(W*.56,W-2*(14+hw)));
   const cellW=Math.max(24*s,Math.min(44*s,(maxW-pad*2)/cells)),pw=cellW*cells+pad*2,ph=28*s;

@@ -82,7 +82,7 @@ const SURVIVAL_HINT='🌲 Открытый мир: исследуйте пуст
 const diffHintText=()=>S.gameMode==='raid'?RAID_HINT:(S.gameMode==='base'?BASE_HINT:(SURVIVAL_HINT+(S.settings.speed<1?' · спокойный режим':'')));
 function renderControlsHint(){const B=S.settings.binds,t=matchMedia('(pointer:coarse)').matches||isTouch,sk=curSkill();
 let desk=`<div><kbd>${keyLabel(B.up)} ${keyLabel(B.left)} ${keyLabel(B.down)} ${keyLabel(B.right)}</kbd>движение</div><div><kbd>ЛКМ</kbd>огонь</div><div><kbd>${keyLabel(B.dash)}${isDashCode('Space')?' / SPACE':''}</kbd>${sk.name.toLowerCase()}</div><div><kbd>${keyLabel(B.reload)}</kbd>перезарядка</div><div><kbd>${keyLabel(B.slot1)} / ${keyLabel(B.slot2)} / ${keyLabel(B.slot3)} / ${keyLabel(B.nextW)}</kbd>оружие</div><div><kbd>${keyLabel(B.pause)}</kbd>пауза</div>`;
-if(S.gameMode==='base')desk+=`<div><kbd>${keyLabel(bindOf('build'))}</kbd>стройка</div><div><kbd>${keyLabel(bindOf('interact'))}</kbd>починка / крафт</div>`;
+if(S.gameMode==='base')desk+=`<div><kbd>${keyLabel(bindOf('build'))}</kbd>стройка</div><div><kbd>ПКМ</kbd>поставить</div><div><kbd>Колесо</kbd>выбор постройки</div><div><kbd>${keyLabel(bindOf('interact'))}</kbd>починка / крафт</div>`;
 const touch=`<div><kbd>ЛЕВЫЙ СТИК</kbd>движение</div><div><kbd>ПРАВЫЙ СТИК</kbd>прицел+огонь</div><div><kbd id="kTouchDashIcon">${sk.icon}</kbd><span id="kTouchDashName">${sk.name.toLowerCase()}</span></div><div><kbd>⟳</kbd>перезарядка</div>`;
 $safe('kDesk').innerHTML=desk;$safe('kTouch').innerHTML=touch;
 $safe('kDesk').style.display=t?'none':'flex';$safe('kTouch').style.display=t?'flex':'none';$safe('btnPause').title='Пауза ('+keyLabel(B.pause)+')';}
