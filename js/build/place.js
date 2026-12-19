@@ -9,14 +9,15 @@ const STRUCT_DEFS = [
   { id: 'wood_wall', name: 'Деревянная стена', icon: '🪵', w: 68, h: 20, solid: true, maxhp: 320, cost: { wood: 15 }, repairCost: { wood: 2 }, desc: 'Базовое укрытие' },
   { id: 'stone_wall', name: 'Каменная стена', icon: '🧱', w: 68, h: 22, solid: true, maxhp: 950, cost: { stone: 20, wood: 5 }, repairCost: { stone: 2 }, desc: 'Выдержит даже таран громилы' },
   { id: 'spikes', name: 'Колючие шипы', icon: '🌵', w: 56, h: 56, solid: false, maxhp: 260, cost: { wood: 10, stone: 5 }, repairCost: { wood: 2 }, desc: 'Замедляют и ранят проходящих врагов' },
-  { id: 'workbench', name: 'Верстак', icon: '🛠', w: 54, h: 36, solid: true, maxhp: 500, cost: { wood: 25, stone: 15 }, repairCost: { wood: 3 }, desc: 'Крафт оружия, патронов и аптечек [E]' },
-  { id: 'furnace', name: 'Плавильная печь', icon: '🔥', w: 48, h: 48, solid: true, maxhp: 600, cost: { stone: 30, wood: 10 }, repairCost: { stone: 3 }, desc: 'Плавка руды в слитки [E]' },
+  { id: 'workbench', name: 'Верстак', icon: '🛠', w: 54, h: 36, solid: true, maxhp: 500, cost: { wood: 25, stone: 15 }, repairCost: { wood: 3 }, desc: 'Крафт оружия, патронов и аптечек' },
+  { id: 'furnace', name: 'Плавильная печь', icon: '🔥', w: 48, h: 48, solid: true, maxhp: 600, cost: { stone: 30, wood: 10 }, repairCost: { stone: 3 }, desc: 'Плавка руды в слитки' },
   { id: 'turret', name: 'Авто-турель', icon: '🔫', w: 36, h: 36, solid: true, maxhp: 400, cost: { ingot: 12, chip: 3 }, repairCost: { ingot: 1 }, desc: 'Автоматически расстреливает зомби' },
   { id: 'campfire', name: 'Костёр-маяк', icon: '🏕', w: 42, h: 42, solid: false, maxhp: 350, cost: { wood: 15, stone: 10 }, repairCost: { wood: 2 }, desc: 'Освещает базу ночью и лечит союзников рядом' }
 ];
 const STRUCT_BY_ID = {};
 for (const d of STRUCT_DEFS) STRUCT_BY_ID[d.id] = d;
 const RES_ICON = { wood: '🪵', stone: '🪨', ore: '⛏️', ingot: '🔥', chip: '🔌', cloth: '🧬' };
+const RES_SHORT = { wood: 'Дер', stone: 'Кам', ore: 'Руда', ingot: 'Слит', chip: 'Чип', cloth: 'Плоть' };
 const BUILD_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 function buildDims(def, rot) {
@@ -37,8 +38,33 @@ function payCost(cost) {
 }
 function costText(cost, spaced) {
   const out = [];
-  for (const k in cost) out.push((RES_ICON[k] || k) + (spaced ? ' ' : '') + cost[k]);
+  for (const k in cost) out.push((RES_SHORT[k] || k) + (spaced ? ' ' : '') + cost[k]);
   return out.join(spaced ? '  ' : ' ');
+}
+function drawCostInline(cost, cx, cy, s) {
+  const keys = Object.keys(cost || {});
+  if (!keys.length) return;
+  const canIcon = typeof getResIconCanvas === 'function';
+  if (!canIcon) {
+    ctx.textAlign = 'center';
+    ctx.font = '700 ' + (7.5 * s) + 'px Rubik,sans-serif';
+    ctx.fillText(costText(cost), cx, cy);
+    return;
+  }
+  const isz = 7 * s, gap = 2 * s, igap = 1 * s;
+  ctx.font = '700 ' + (7 * s) + 'px Rubik,sans-serif';
+  const nums = keys.map(k => String(cost[k]));
+  const widths = nums.map(t => ctx.measureText(t).width);
+  let tw = 0;
+  for (let i = 0; i < keys.length; i++) tw += isz + igap + widths[i] + (i ? gap : 0);
+  let x = cx - tw / 2;
+  ctx.textAlign = 'left';
+  for (let i = 0; i < keys.length; i++) {
+    ctx.drawImage(getResIconCanvas(keys[i]), x, cy - isz * 0.86, isz, isz);
+    x += isz + igap;
+    ctx.fillText(nums[i], x, cy);
+    x += widths[i] + gap;
+  }
 }
 function nearestStructure(range) {
   if (!player || !structures.length) return null;
@@ -507,16 +533,23 @@ function drawStructure(s, ghost) {
     ctx.fillStyle = pct > .5 ? '#46e08a' : pct > .25 ? '#ffb020' : '#ff4757';
     rr(ctx, bx, by, Math.max(2, bw * pct), bh, 2); ctx.fill();
   }
-  if (player && isBaseRun() && mode === 'play' && s.hp < s.maxhp && dist2(player.x, player.y, s.x, s.y) < 75 * 75) {
-    ctx.save();
-    ctx.font = '800 ' + clamp(9.5 * (uiS || 1), 8, 13) + 'px Rubik,sans-serif';
-    ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(6,12,7,.9)'; ctx.lineWidth = 3;
-    const hint = '[' + keyLabel(bindOf('interact')) + '] Починить';
-    ctx.strokeText(hint, s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
-    ctx.fillStyle = '#46e08a';
-    ctx.fillText(hint, s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
-    ctx.restore();
+  if (player && isBaseRun() && mode === 'play' && dist2(player.x, player.y, s.x, s.y) < 75 * 75) {
+    let hint = null, hcol = '#46e08a';
+    if (s.hp < s.maxhp) hint = '[' + keyLabel(bindOf('interact')) + '] Починить';
+    else if (s.type === 'workbench' || s.type === 'furnace') {
+      hint = '[' + keyLabel(bindOf('interact')) + '] ' + (s.type === 'workbench' ? 'Верстак' : 'Печь');
+      hcol = '#8dff3a';
+    }
+    if (hint) {
+      ctx.save();
+      ctx.font = '800 ' + clamp(9.5 * (uiS || 1), 8, 13) + 'px Rubik,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(6,12,7,.9)'; ctx.lineWidth = 3;
+      ctx.strokeText(hint, s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
+      ctx.fillStyle = hcol;
+      ctx.fillText(hint, s.x, s.y - Math.max(d.w, d.h) * 0.5 - 19);
+      ctx.restore();
+    }
   }
 }
 
@@ -570,16 +603,16 @@ function drawBuildPanel(s) {
   const ph = clamp(44 * s, 42, 58);
   const pw = cellW * defs.length + pad * 2;
   const px = W / 2 - pw / 2;
-  const py = H - (touch ? 150 * s : 92 * s) - ph - 22 * s;
+  const py = H - (touch ? 86 * s : 72 * s) - ph - 18 * s;
   buildPanelHit.box = { x: px, y: py, w: pw, h: ph };
   buildPanelHit.items = [];
   buildPanelHit.placeBtn = null;
   buildPanelHit.rotBtn = null;
   buildPanelHit.delBtn = null;
   ctx.save();
-  ctx.fillStyle = 'rgba(9,16,10,.85)';
+  ctx.fillStyle = 'rgba(9, 16, 10, 0.56)';
   rr(ctx, px, py, pw, ph, 10 * s); ctx.fill();
-  ctx.strokeStyle = 'rgba(141,255,58,.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(141, 255, 58, 0.52)'; ctx.lineWidth = 1.5; ctx.stroke();
   for (let i = 0; i < defs.length; i++) {
     const d = defs[i], cx = px + pad + cellW * i, sel = i === buildMode.idx, ok = canAfford(d.cost);
     buildPanelHit.items[i] = { x: cx, y: py, w: cellW, h: ph, idx: i };
@@ -597,29 +630,38 @@ function drawBuildPanel(s) {
     ctx.fillStyle = sel ? '#8dff3a' : '#6c8167';
     ctx.fillText(String(i + 1), cx + 3 * s, py + 10 * s);
     ctx.textAlign = 'center';
-    ctx.font = '700 ' + (7.5 * s) + 'px Rubik,sans-serif';
     ctx.fillStyle = ok ? '#9db498' : '#ff4757';
-    ctx.fillText(costText(d.cost), cx + cellW / 2, py + ph - 4 * s);
+    drawCostInline(d.cost, cx + cellW / 2, py + ph - 4 * s, s);
   }
   if (touch) {
-    const bh = clamp(42 * s, 34, 50), bgap = 6 * s;
+    const bh = clamp(30 * s, 28, 36), bgap = 5 * s;
     const bw = (pw - bgap * 2) / 3, by = py - bh - bgap;
     buildPanelHit.placeBtn = { x: px, y: by, w: bw, h: bh };
     buildPanelHit.rotBtn = { x: px + bw + bgap, y: by, w: bw, h: bh };
     buildPanelHit.delBtn = { x: px + (bw + bgap) * 2, y: by, w: bw, h: bh };
     const pcol = buildMode.valid ? '#46e08a' : '#5a6b5c';
-    const pbg = buildMode.valid ? 'rgba(20,60,32,.92)' : 'rgba(20,24,20,.85)';
-    for (const [r, icon, label, col, bg] of [[buildPanelHit.placeBtn, '✅', 'Поставить', pcol, pbg], [buildPanelHit.rotBtn, '🔄', 'Поворот', '#8dff3a', 'rgba(9,16,10,.85)'], [buildPanelHit.delBtn, '🗑', 'Снос', '#ffb020', 'rgba(9,16,10,.85)']]) {
+    const pbg = buildMode.valid ? 'rgba(24, 68, 36, 0.72)' : 'rgba(9, 16, 10, 0.62)';
+    for (const [r, icon, label, col, bg] of [[buildPanelHit.placeBtn, '✅', 'Поставить', pcol, pbg], [buildPanelHit.rotBtn, '🔄', 'Поворот', '#8dff3a', 'rgba(9, 16, 10, 0.62)'], [buildPanelHit.delBtn, '🗑', 'Снос', '#ffb020', 'rgba(9, 16, 10, 0.62)']]) {
       ctx.fillStyle = bg;
       rr(ctx, r.x, r.y, r.w, r.h, 8 * s); ctx.fill();
-      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.font = (14 * s) + 'px ' + BUILD_FONT;
-      ctx.fillStyle = '#e9f3e2';
-      ctx.fillText(icon, r.x + r.w / 2, r.y + r.h * 0.44);
-      ctx.font = '700 ' + (7 * s) + 'px Rubik,sans-serif';
+      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 ' + (8.5 * s) + 'px Rubik,sans-serif';
       ctx.fillStyle = col;
-      ctx.fillText(label, r.x + r.w / 2, r.y + r.h - 4 * s);
+      const lw = ctx.measureText(label).width;
+      const isz = 11 * s;
+      ctx.font = (isz) + 'px ' + BUILD_FONT;
+      ctx.fillStyle = '#e9f3e2';
+      const iw = ctx.measureText(icon).width;
+      const gap = 3 * s, total = iw + gap + lw;
+      const sx = r.x + r.w / 2 - total / 2, cy = r.y + r.h / 2 + 0.5 * s;
+      ctx.fillText(icon, sx, cy);
+      ctx.font = '700 ' + (8.5 * s) + 'px Rubik,sans-serif';
+      ctx.fillStyle = col;
+      ctx.fillText(label, sx + iw + gap, cy);
+      ctx.restore();
     }
   }
   const hint = touch

@@ -12,7 +12,7 @@ function FL(x,y,txt,col,big){
   floats.push({x,y,txt,col,t:0,dur:big?1.1:.8,big});
   if(floats.length>45)floats.splice(0,floats.length-45);
 }
-const RES_LABEL={wood:'🪵 Дерево',stone:'🪨 Камень',ore:'⛏️ Руда',ingot:'🔥 Слиток',chip:'🔌 Микросхема',cloth:'🧬 Плоть',copper_ore:'Медная руда',iron_ore:'Железная руда',gold_ore:'Золотая руда',diamond:'Алмаз'};
+const RES_LABEL={wood:'Дерево',stone:'Камень',ore:'Руда',ingot:'Слиток',chip:'Микросхема',cloth:'Плоть',copper_ore:'Медная руда',iron_ore:'Железная руда',gold_ore:'Золотая руда',diamond:'Алмаз'};
 const RES_COL={wood:'#c99a5b',stone:'#9aa7b0',ore:'#7fb8ff',ingot:'#ff9a3c',chip:'#5ce1e6',cloth:'#c06bd6',copper_ore:'#e67e22',iron_ore:'#cfd8dc',gold_ore:'#ffd54f',diamond:'#4fc3f7'};
 function addResource(kind,amount,x,y){
   if(!isBaseRun()||!run||!run.res)return;
